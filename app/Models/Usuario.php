@@ -37,4 +37,11 @@ public function consultas()
 {
     return $this->hasMany(\App\Models\Consulta::class, 'usuario_id');
 }
+public function asignacionesHoras()
+{
+    return $this->hasMany(
+        \App\Models\AsignacionHora::class,
+        'usuario_id'
+    );
+}
 }

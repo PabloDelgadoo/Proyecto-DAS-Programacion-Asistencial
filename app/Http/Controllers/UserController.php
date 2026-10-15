@@ -13,41 +13,94 @@ use App\Models\Establecimiento;
 
 class UserController extends Controller
 {
-   public function dashboard()
+public function dashboard(Request $request)
 {
     $usuario = auth()->user();
+    
     $esAdmin = $usuario->rol === 'Administrador';
-    $establecimientos = \App\Models\Establecimiento::all();
+    
+    $establecimientos = \App\Models\Establecimiento::orderBy('nombre')->get();
     $usuarios = \App\Models\Usuario::all();
 
-    $consultas = \App\Models\Consulta::with([
-        'usuario.establecimientoAsignado'
-    ])
-    ->when(!$esAdmin, function ($query) use ($usuario) {
-        $query->where('usuario_id', $usuario->id);
-    })
-    ->get();
 
-    $asignacionesHoras = \App\Models\AsignacionHora::with([
-        'usuario.establecimientoAsignado'
-    ])
-    ->when(!$esAdmin, function ($query) use ($usuario) {
-        $query->where('usuario_id', $usuario->id);
-    })
-    ->orderByDesc('anio')
-    ->orderByDesc('mes')
-    ->get();
+    $establecimientoId = $request->input('establecimiento_id');
+    $mes = $request->input('mes');
+    $anio = $request->input('anio');
 
-    return view('dashboard', compact(
+    $query = \App\Models\AsignacionHora::with([
+        'usuario.establecimientoAsignado'
+    ]);
+
+    if (!$esAdmin) {
+        $query->where('usuario_id', $usuario->id);
+    }
+
+    // Filtrar por establecimiento (a través de la relación usuario)
+    if (!empty($establecimientoId)) {
+        $query->whereHas('usuario', function ($q) use ($establecimientoId) {
+            $q->where('establecimiento_id', $establecimientoId);
+        });
+    }
+
+    // Filtrar por mes
+    if (!empty($mes)) {
+        $query->where('mes', (int) $mes);
+    }
+
+    // Filtrar por año
+    if (!empty($anio)) {
+        $query->where('anio', (int) $anio);
+    }
+
+    $asignacionesHoras = $query->orderByDesc('anio')
+        ->orderByDesc('mes')
+        ->get();
+
+    // Obtener años disponibles para el selector
+    $aniosDisponibles = \App\Models\AsignacionHora::distinct()
+        ->orderByDesc('anio')
+        ->pluck('anio');
+
+    if ($aniosDisponibles->isEmpty()) {
+        $aniosDisponibles = collect([now()->year]);
+    }
+
+    // Totales calculados en el controlador
+    $totalProgramadas = $asignacionesHoras->sum('horas_programadas');
+    $totalEjecutadas  = $asignacionesHoras->sum('horas_ejecutadas');
+    $brechaGeneral    = $totalEjecutadas - $totalProgramadas;
+    $porcentajeGeneral = $totalProgramadas > 0
+        ? round(($totalEjecutadas / $totalProgramadas) * 100, 1)
+        : 0;
+        
+$usuariosConAsignaciones = \App\Models\Usuario::with([
+    'establecimientoAsignado',
+    'asignacionesHoras',
+    'consultas'
+])->get();
+
+$consultas = \App\Models\Consulta::with([
+    'usuario.establecimientoAsignado'
+])
+->when(!$esAdmin, function ($query) use ($usuario) {
+    $query->where('usuario_id', $usuario->id);
+})
+->get();
+
+return view('dashboard', compact(
     'usuario',
     'esAdmin',
     'usuarios',
     'consultas',
     'asignacionesHoras',
-    'establecimientos'
+    'establecimientos',
+    'usuariosConAsignaciones'
 ));
 }
-
+public function establecimientoAsignado(): BelongsTo
+{
+    return $this->belongsTo(Establecimiento::class, 'establecimiento_id');
+}
     public function usuarios()
     {
         $usuarios = Usuario::with('establecimientoAsignado')->get();
