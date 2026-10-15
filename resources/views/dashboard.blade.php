@@ -19,90 +19,6 @@
             font-size: 14px;
         }
 
-        .navbar-das {
-            background: #fff;
-            border-bottom: 1px solid #e3e9ef;
-            padding: 10px 22px;
-        }
-
-        .navbar-das .navbar-brand {
-            color: #168ac4;
-            font-size: 21px;
-            font-weight: 700;
-        }
-
-        .layout {
-            display: flex;
-            min-height: calc(100vh - 56px);
-        }
-
-.sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 220px;
-    height: 100vh;
-    box-sizing: border-box;
-    
-    /* Configuración Flex para mandar el perfil al fondo */
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between; /* Distribuye arriba y abajo */
-
-    background: #0f172a;
-    border-right: 1px solid #1e293b;
-    padding: 20px 12px;
-}
-
-/* Contenedor del menú para que tenga scroll propio si es muy largo */
-.sidebar-top {
-    flex-grow: 1;
-    overflow-y: auto;
-}
-
-/* Sección inferior fija abajo */
-.sidebar-bottom {
-    margin-top: auto; /* Empuja todo este bloque hacia abajo */
-    padding-top: 14px;
-    border-top: 1px solid #1e293b; /* Línea divisoria tenue */
-}
-
-/* Estilos de los enlaces */
-.sidebar a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    margin-bottom: 4px;
-    border-radius: 6px;
-    color: #94a3b8;
-    text-decoration: none;
-    font-size: 13px;
-    transition: all 0.2s ease;
-}
-
-.sidebar a:hover {
-    background: #1e293b;
-    color: #f1f5f9;
-}
-
-.sidebar a.active {
-    background: #1e293b;
-    color: #00bfa5;
-    border-left: 3px solid #00bfa5;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    font-weight: 600;
-}
-
-
-.main-content {
-    margin-left: 220px;
-    min-height: 100vh;
-    padding: 24px;
-}
-
         .main-content {
             flex: 1;
             min-width: 0;
@@ -246,6 +162,7 @@
             }
         }
     </style>
+    @include('partials.das-estilos')
 </head>
 <body>
 @php
@@ -328,59 +245,12 @@
     ];
 @endphp
 
-    <nav class="navbar navbar-das">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="{{ route('dashboard') }}">DAS</a>
+@include('partials.das-navbar')
 
-            <div class="d-flex align-items-center gap-3">
-                <span class="text-secondary">
-                    <i class="bi bi-person-circle me-1"></i>
-                    {{ Auth::user()->nombre ?? Auth::user()->usuario ?? Auth::user()->email ?? 'Usuario' }}
-                </span>
+<div class="ds-layout">
+    @include('partials.das-sidebar')
 
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-box-arrow-right me-1"></i>Salir
-                    </button>
-                </form>
-            </div>
-        </div>
-    </nav>
-
-    <div class="layout">
-        <aside class="sidebar">
-                <a href="{{ route('dashboard') }}" class="brand-das">DAS</a>
-            <p class="sidebar-title">Menú principal</p>
-
-            <a href="{{ route('dashboard') }}" class="active">
-                <i class="bi bi-speedometer2 me-2"></i>Dashboard
-            </a>
-
-            @if (Auth::user()?->rol === 'Administrador')
-                <a href="{{ route('usuarios') }}">
-                    <i class="bi bi-people me-2"></i>Usuarios
-                </a>
-
-                <a href="{{ url('/roles') }}">
-                    <i class="bi bi-shield-lock me-2"></i>Roles
-                </a>
-
-                <a href="{{ url('/bitacora') }}">
-                    <i class="bi bi-journal-text me-2"></i>Bitácora
-                </a>
-                    <a href="{{ url('/asignacion-horas') }}">
-                    <i class="bi bi-journal-text me-2"></i>Asignación de Horas
-                </a>
-            @endif
-            <div class="sidebar-bottom">
-                <a href="#" class="profile-link">
-                 <i class="icon-user"></i> Mi perfil
-                </a>
-            </div>
-        </aside>
-
-        <main class="main-content">
+        <main class="ds-main main-content">
             <div class="mb-3">
                 <h1 class="page-title">Monitoreo de Cumplimiento</h1>
                 <p class="page-subtitle mb-0">

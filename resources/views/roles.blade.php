@@ -14,40 +14,6 @@
             background-color: #f4f6f9;
         }
 
-        .navbar {
-            height: 60px;
-        }
-
-        .sidebar {
-            width: 250px;
-            min-height: calc(100vh - 60px);
-            background: #212529;
-        }
-
-        .sidebar-title {
-            font-size: 24px;
-            font-weight: bold;
-            letter-spacing: 1px;
-        }
-
-        .sidebar .nav-link {
-            color: #ced4da;
-            border-radius: 8px;
-            padding: 12px 15px;
-            margin-bottom: 5px;
-            transition: 0.2s;
-        }
-
-        .sidebar .nav-link:hover {
-            background-color: #343a40;
-            color: white;
-        }
-
-        .sidebar .nav-link.active {
-            background-color: #0d6efd;
-            color: white;
-        }
-
         .content {
             min-height: calc(100vh - 60px);
         }
@@ -114,86 +80,18 @@
             font-size: 14px;
         }
     </style>
+    @include('partials.das-estilos')
 </head>
 
 <body>
 
-<!-- NAVBAR SUPERIOR -->
-<nav class="navbar navbar-dark bg-primary shadow-sm">
-    <div class="container-fluid px-4">
-        <span class="navbar-brand fw-bold">DAS</span>
+@include('partials.das-navbar')
 
-        <div class="d-flex align-items-center gap-3">
-            <div class="d-none d-md-block text-white">
-                {{ Auth::user()->nombre }} {{ Auth::user()->apellido }}
-            </div>
-
-            <span class="badge bg-light text-primary">
-                {{ Auth::user()->rol }}
-            </span>
-
-            <form method="POST" action="{{ url('/logout') }}" class="m-0">
-                @csrf
-                <button type="submit" class="btn btn-light btn-sm px-3">
-                    Salir
-                </button>
-            </form>
-        </div>
-    </div>
-</nav>
-
-<div class="d-flex">
-
-    <!-- SIDEBAR -->
-    <aside class="sidebar d-flex flex-column p-3 shadow">
-        <div class="text-center text-white mb-4">
-            <div class="user-icon mx-auto mb-2">
-                {{ strtoupper(substr(Auth::user()->nombre, 0, 1)) }}
-            </div>
-            <div class="sidebar-title">DAS</div>
-            <small class="text-secondary">Sistema de Administración</small>
-        </div>
-
-        <ul class="nav nav-pills flex-column mb-auto">
-            <li class="nav-item">
-                <a href="{{ route('dashboard') }}" class="nav-link">
-                    <i class="bi bi-house me-2"></i> Dashboard
-                </a>
-            </li>
-            <li>
-                <a href="{{ route('usuarios') }}" class="nav-link">
-                    <i class="bi bi-people me-2"></i> Usuarios
-                </a>
-            </li>
-            <li>
-                <a href="/roles" class="nav-link active" aria-current="page">
-                    <i class="bi bi-shield-check me-2"></i> Roles
-                </a>
-            </li>
-            <li>
-                <a href="/bitacora" class="nav-link">
-                    <i class="bi bi-file-earmark-text me-2"></i> Bitácora
-                </a>
-            </li>
-            <li>
-                <a href="{{ route('perfil') }}" class="nav-link">
-                    <i class="bi bi-person me-2"></i> Mi perfil
-                </a>
-            </li>
-        </ul>
-
-        <hr class="text-secondary">
-
-        <form action="{{ url('/logout') }}" method="POST">
-            @csrf
-            <button type="submit" class="btn btn-outline-light w-100">
-                <i class="bi bi-box-arrow-right me-1"></i> Cerrar sesión
-            </button>
-        </form>
-    </aside>
+<div class="ds-layout">
+    @include('partials.das-sidebar')
 
     <!-- CONTENIDO PRINCIPAL -->
-    <main class="content flex-grow-1 p-4">
+    <main class="ds-main content p-4">
         <div class="container-fluid">
 
             <!-- Título y subtítulo -->
