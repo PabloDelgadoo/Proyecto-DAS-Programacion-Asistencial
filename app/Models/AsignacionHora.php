@@ -14,6 +14,7 @@ class AsignacionHora extends Model
 
     protected $fillable = [
         'usuario_id',
+        'nombre',
         'mes',
         'anio',
         'horas_programadas',

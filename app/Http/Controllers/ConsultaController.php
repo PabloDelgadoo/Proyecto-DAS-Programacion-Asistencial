@@ -90,4 +90,36 @@ class ConsultaController extends Controller
         ->route('usuarios')
         ->with('success', 'Consulta quitada correctamente del usuario.');
 }
+public function index(Request $request)
+    {
+        $usuarioActual = Auth::user();
+
+        $query = Consulta::with(['solicitante', 'establecimiento'])
+            ->where('asignado_a', $usuarioActual->id);
+
+
+        if ($request->filled('estado')) {
+            $query->where('estado', $request->estado);
+        }
+
+        if ($request->filled('buscar')) {
+            $query->where(function($q) use ($request) {
+                $q->where('asunto', 'like', '%' . $request->buscar . '%')
+                  ->orWhere('codigo', 'like', '%' . $request->buscar . '%');
+            });
+        }
+
+        $metricas = [
+            'pendientes'  => (clone $query)->where('estado', 'pendiente')->count(),
+            'en_revision' => (clone $query)->where('estado', 'en_revision')->count(),
+            'urgentes'    => (clone $query)->where('prioridad', 'alta')->where('estado', '!=', 'resuelta')->count(),
+            'resueltas'   => (clone $query)->where('estado', 'resuelta')->count(),
+        ];
+
+        $consultas = $query->orderByRaw("FIELD(prioridad, 'alta', 'media', 'baja')")
+                           ->latest()
+                           ->paginate(10);
+
+        return view('consultas.index', compact('consultas', 'metricas', 'usuarioActual'));
+    }
 }

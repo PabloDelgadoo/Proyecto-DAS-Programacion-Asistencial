@@ -273,12 +273,12 @@
         <aside class="sidebar">
                 <a href="{{ route('dashboard') }}" class="brand-das">DAS</a>
             <p class="sidebar-title">Menú principal</p>
-
+            @if (Auth::user()?->rol === 'Administrador')
             <a href="{{ route('dashboard') }}" class="active">
                 <i class="bi bi-speedometer2 me-2"></i>Dashboard
             </a>
 
-            @if (Auth::user()?->rol === 'Administrador')
+
                 <a href="{{ route('usuarios') }}">
                     <i class="bi bi-people me-2"></i>Usuarios
                 </a>
@@ -293,6 +293,12 @@
                     <a href="{{ url('/asignacion-horas') }}">
                     <i class="bi bi-journal-text me-2"></i>Asignación de Horas
                 </a>
+                
+            @endif
+            @if (Auth::user()?->rol === 'Usuario')
+            <a href="/mis-consultas">
+                <i class="bi  me-2"></i>Mis consultas
+            </a>
             @endif
             <div class="sidebar-bottom">
                 <a href="/perfil" class="profile-link">
@@ -300,7 +306,7 @@
                 </a>
             </div>
         </aside>
-
+            @if (Auth::user()?->rol === 'Administrador')
         <main class="main-content">
             <div class="mb-3">
                 <h1 class="page-title">Monitoreo de Cumplimiento</h1>
@@ -487,7 +493,7 @@
                         <th>Estado</th>
                     </tr>
                 </thead>
-                <tbody>
+<tbody>
     @forelse ($usuariosConAsignaciones as $u)
         @if ($u->asignacionesHoras->isNotEmpty())
             @foreach ($u->asignacionesHoras as $asignacion)
@@ -502,14 +508,29 @@
 
                 <tr>
                     <td>{{ $u->nombre }} {{ $u->apellido }}</td>
+
                     <td>{{ $u->rut }}</td>
+
                     <td>
                         {{ $u->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
                     </td>
-                    <td>{{ $asignacion->nombre ?? 'Asignación de horas' }}</td>
-                    <td>{{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}</td>
-                    <td>{{ number_format($programadas, 1, ',', '.') }} h</td>
-                    <td>{{ number_format($ejecutadas, 1, ',', '.') }} h</td>
+
+                    <td>
+                        {{ $asignacion->nombre ?: 'Sin tarea asignada' }}
+                    </td>
+
+                    <td>
+                        {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}
+                    </td>
+
+                    <td>
+                        {{ number_format($programadas, 1, ',', '.') }} h
+                    </td>
+
+                    <td>
+                        {{ number_format($ejecutadas, 1, ',', '.') }} h
+                    </td>
+
                     <td>
                         @if ($porcentaje >= 80)
                             <span class="badge bg-success">Adecuado</span>
@@ -546,7 +567,7 @@
     </div>
 </div>
 </section>
-
+            @endif
         </main>
     </div>
 

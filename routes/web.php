@@ -11,7 +11,7 @@ use App\Models\AsignacionHora;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Consulta;
 use App\Http\Controllers\ExportacionController;
-
+use App\Http\Controllers\MisConsultasController;
 // Rutas de Autenticación
 Route::get('/', [AuthController::class, 'index'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
@@ -68,7 +68,7 @@ Route::get('/usuarios', [UserController::class, 'index'])
     Route::get('/exportar/pdf', [ExportacionController::class, 'exportarPdf'])->name('exportar.pdf');
     Route::get('/exportar/excel', [ExportacionController::class, 'exportarExcel'])->name('exportar.excel');
 
-
+    Route::get('/mis-consultas', [MisConsultasController::class, 'index'])->name('mis-consultas');
 });
 
     // Crear usuario

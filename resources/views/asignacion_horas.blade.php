@@ -212,7 +212,23 @@
                                    value="{{ old('fecha_limite', now()->endOfMonth()->format('Y-m-d')) }}"
                                    required>
                         </div>
-
+                            <div class="mb-3">
+                                <label for="nombre" class="form-label">Nombre de la tarea</label>
+                            
+                                <input
+                                    type="text"
+                                    name="nombre"
+                                    id="nombre"
+                                    class="form-control @error('nombre') is-invalid @enderror"
+                                    value="{{ old('nombre') }}"
+                                    placeholder="Ej. Atención de consultas de salud mental"
+                                    required
+                                >
+                            
+                                @error('nombre')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
                         <div class="col-md-4 d-flex align-items-end">
                             <button type="submit" class="btn btn-primary w-100">
                                 <i class="bi bi-plus-circle"></i>
