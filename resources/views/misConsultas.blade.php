@@ -3,270 +3,202 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DAS Talcahuano - Mis Consultas Asignadas</title>
+    <title>Mis Consultas - DAS</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        :root {
-            --sidebar-bg: #0c1427;
-            --sidebar-active-bg: #16243d;
-            --sidebar-text: #c7d2e3;
-            --sidebar-muted: #4f6385;
-            --sidebar-icon: #8da2c0;
-            --accent-green: #00d394;
-            --badge-red: #e52538;
-        }
+        .content-das{padding:28px}
+        .page-title{margin-bottom:5px;font-size:27px;font-weight:700}
+        .page-subtitle{color:#718394;margin-bottom:0}
+        .chip-asignado{display:inline-flex;align-items:center;gap:6px;background:#e6f5fc;color:#087eb5;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;white-space:nowrap}
 
-        body {
-            background-color: #f4f6f9;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            overflow-x: hidden;
-        }
+        /* Tarjetas de resumen */
+        .resumen-card{background:#fff;border:1px solid #e3edf4;border-radius:12px;padding:18px;display:flex;align-items:center;gap:14px;height:100%}
+        .resumen-icono{width:46px;height:46px;border-radius:12px;background:#e6f5fc;color:#087eb5;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0}
+        .resumen-valor{font-size:24px;font-weight:700;line-height:1.1;color:#263746}
+        .resumen-label{color:#718394;font-size:13px}
 
-        .sidebar-container {
-            width: 260px;
-            min-width: 260px;
-            min-height: 100vh;
-            background-color: var(--sidebar-bg);
-            padding: 1.5rem 0.85rem 1.25rem 0.85rem;
-            user-select: none;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
+        /* Panel, filtros y botones */
+        .panel-das{background:#fff;border:1px solid #e3edf4;border-radius:12px}
+        .filtros{padding:16px 20px;border-bottom:1px solid #eef3f7}
+        .form-control,.form-select{border-radius:7px;min-height:40px;border-color:#dbe6ee}
+        .form-control:focus,.form-select:focus{border-color:#168ac4;box-shadow:0 0 0 .2rem rgba(22,138,196,.15)}
+        .btn-das{background:#168ac4;color:#fff;border:none}
+        .btn-das:hover{background:#0875a9;color:#fff}
+        .btn-light-das{background:#e8f5fc;color:#087eb5;border:none}
+        .btn-light-das:hover{background:#d5edf9;color:#075f88}
 
-        .sidebar-header-title {
-            font-size: 0.72rem;
-            font-weight: 700;
-            color: var(--sidebar-muted);
-            letter-spacing: 0.08em;
-            padding-left: 0.75rem;
-            margin-bottom: 0.5rem;
-            display: block;
-        }
+        /* Tabla */
+        .table{margin:0;vertical-align:middle}
+        .table thead th{background:#eaf5fb;color:#375467;font-weight:600;font-size:13px;white-space:nowrap;padding:12px 16px;border-bottom:none}
+        .table td{padding:14px 16px;border-color:#eef3f7}
+        .consulta-nombre{font-weight:600;color:#263746}
+        .barra{height:7px;border-radius:999px;background:#e8eef3;overflow:hidden;min-width:90px}
+        .barra > div{height:100%;border-radius:999px;background:#168ac4}
+        .barra.cumplida > div{background:#2a9d61}
+        .chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+        .tono-cumplida{background:#e4f5eb;color:#187545}
+        .tono-curso{background:#fff4dc;color:#946200}
+        .tono-sin{background:#fdecec;color:#b42318}
+        .tono-neutro{background:#eef2f6;color:#526675}
 
-        .sidebar-nav .nav-link {
-            display: flex;
-            align-items: center;
-            color: var(--sidebar-text);
-            font-size: 0.92rem;
-            font-weight: 500;
-            padding: 0.65rem 0.85rem;
-            border-radius: 8px;
-            margin-bottom: 0.2rem;
-            transition: all 0.18s ease-in-out;
-            text-decoration: none;
-        }
+        .estado-vacio{text-align:center;padding:50px 20px;color:#718394}
+        .estado-vacio .bi{font-size:42px;color:#b9d9ea;display:block;margin-bottom:10px}
 
-        .sidebar-nav .nav-link i {
-            font-size: 1.15rem;
-            color: var(--sidebar-icon);
-            transition: color 0.18s ease-in-out;
-        }
-
-        .sidebar-nav .nav-link:hover {
-            color: #ffffff;
-            background-color: rgba(255, 255, 255, 0.04);
-        }
-
-        .sidebar-nav .nav-link.active {
-            background-color: var(--sidebar-active-bg);
-            color: var(--accent-green);
-            font-weight: 600;
-        }
-
-        .sidebar-nav .nav-link.active i {
-            color: var(--accent-green);
-        }
-
-        .badge-counter {
-            background-color: var(--badge-red);
-            color: #ffffff;
-            font-size: 0.72rem;
-            font-weight: 700;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .sidebar-divider {
-            border-top: 1px solid rgba(255, 255, 255, 0.07);
-            margin: 1.25rem 0.5rem;
-        }
-
-        .main-content {
-            flex-grow: 1;
-            padding: 2rem;
-            overflow-y: auto;
-            max-height: 100vh;
-        }
+        @media(max-width:850px){ .content-das{padding:18px} }
     </style>
+    @include('partials.das-estilos')
 </head>
-<body class="d-flex">
+<body>
+@php
+    $nombreUsuario = trim(($usuarioActual->nombre ?? '') . ' ' . ($usuarioActual->apellido ?? '')) ?: ($usuarioActual->usuario ?? 'Usuario');
 
-    <aside class="sidebar-container">
-        <div>
-            <div class="sidebar-section">
-                <span class="sidebar-header-title">GENERAL</span>
-                <ul class="nav flex-column sidebar-nav">
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
-                            <i class="bi bi-grid me-3"></i>
-                            <span>Dashboard</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link active">
-                            <i class="bi bi-clipboard-check me-3"></i>
-                            <span>Mis Consultas</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
-                            <i class="bi bi-graph-up-arrow me-3"></i>
-                            <span>Mi Cumplimiento</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link justify-content-between">
-                            <div class="d-flex align-items-center">
-                                <i class="bi bi-bell me-3"></i>
-                                <span>Mis Alertas</span>
-                            </div>
-                            <span class="badge-counter">{{ $metricas['urgentes'] ?? 3 }}</span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
+    // Estado de cada consulta según su avance del mes.
+    $estadoConsulta = function ($consulta): array {
+        $meta = (int) $consulta->meta_mensual;
+        $hechas = (int) $consulta->realizadas;
 
-            <hr class="sidebar-divider">
-        </div>
-        <div class="sidebar-footer">
-            <hr class="sidebar-divider mb-3">
-            <div class="d-flex align-items-center justify-content-between px-2">
-                <div class="d-flex align-items-center gap-2 overflow-hidden">
-                    <i class="bi bi-person-circle fs-3 text-secondary"></i>
-                    <div class="text-truncate">
-                        <span class="d-block fw-semibold text-white text-truncate" style="font-size: 0.92rem;">
-                            {{ $usuarioActual->name ?? 'Juan Pérez' }}
-                        </span>
-                        <span class="d-block text-muted" style="font-size: 0.78rem;">
-                            {{ $usuarioActual->role ?? 'Programador DAS' }}
-                        </span>
-                    </div>
-                </div>
-                
-                <form action="#" method="POST" class="m-0">
-                    <button type="button" class="btn btn-link p-0 text-secondary text-decoration-none" title="Cerrar sesión">
-                        <i class="bi bi-box-arrow-right fs-5"></i>
-                    </button>
-                </form>
-            </div>
-        </div>
-    </aside>
+        if ($meta <= 0) return ['Sin meta', 'tono-neutro'];
+        if ($hechas >= $meta) return ['Cumplida', 'tono-cumplida'];
+        if ($hechas > 0) return ['En curso', 'tono-curso'];
+        return ['Sin avance', 'tono-sin'];
+    };
+@endphp
 
-    <main class="main-content">
-        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+@include('partials.das-navbar')
+
+<div class="ds-layout">
+    @include('partials.das-sidebar')
+
+    <main class="ds-main content-das">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
             <div>
-                <h3 class="fw-bold text-dark mb-1">
-                    <i class="bi bi-chat-left-text-fill text-primary me-2"></i> Mis Consultas Asignadas
-                </h3>
-                <p class="text-muted small mb-0">
-                    Mostrando únicamente los requerimientos dirigidos a <strong>{{ $usuarioActual->name ?? 'Juan Pérez' }}</strong>.
-                </p>
+                <h1 class="page-title">Mis consultas</h1>
+                <p class="page-subtitle">Consultas asignadas a <strong>{{ $nombreUsuario }}</strong> y su avance del mes.</p>
             </div>
-            <div>
-                <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">
-                    <i class="bi bi-person-check-fill text-success me-1"></i> Asignado a mí
-                </span>
-            </div>
+            <span class="chip-asignado"><i class="bi bi-person-check"></i>Asignadas a mí</span>
         </div>
 
+        {{-- Resumen --}}
         <div class="row g-3 mb-4">
-            <div class="col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm border-start border-primary border-4 p-3">
-                    <span class="text-muted small fw-semibold text-uppercase">Pendientes</span>
-                    <div class="d-flex justify-content-between align-items-center mt-2">
-                        <h4 class="fw-bold mb-0 text-primary">{{ $metricas['pendientes'] ?? 2 }}</h4>
-                        <span class="badge bg-primary-subtle text-primary rounded-circle p-2"><i class="bi bi-clock-history"></i></span>
+            <div class="col-6 col-lg-3">
+                <div class="resumen-card">
+                    <div class="resumen-icono"><i class="bi bi-clipboard-check"></i></div>
+                    <div>
+                        <div class="resumen-valor">{{ $metricas['asignadas'] }}</div>
+                        <div class="resumen-label">Consultas asignadas</div>
                     </div>
                 </div>
             </div>
-            <div class="col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm border-start border-warning border-4 p-3">
-                    <span class="text-muted small fw-semibold text-uppercase">En Revisión</span>
-                    <div class="d-flex justify-content-between align-items-center mt-2">
-                        <h4 class="fw-bold mb-0 text-warning">{{ $metricas['en_revision'] ?? 1 }}</h4>
-                        <span class="badge bg-warning-subtle text-warning rounded-circle p-2"><i class="bi bi-arrow-repeat"></i></span>
+            <div class="col-6 col-lg-3">
+                <div class="resumen-card">
+                    <div class="resumen-icono"><i class="bi bi-bullseye"></i></div>
+                    <div>
+                        <div class="resumen-valor">{{ number_format($metricas['meta'], 0, ',', '.') }}</div>
+                        <div class="resumen-label">Meta mensual total</div>
                     </div>
                 </div>
             </div>
-            <div class="col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm border-start border-danger border-4 p-3">
-                    <span class="text-muted small fw-semibold text-uppercase">Urgentes</span>
-                    <div class="d-flex justify-content-between align-items-center mt-2">
-                        <h4 class="fw-bold mb-0 text-danger">{{ $metricas['urgentes'] ?? 1 }}</h4>
-                        <span class="badge bg-danger-subtle text-danger rounded-circle p-2"><i class="bi bi-exclamation-triangle"></i></span>
+            <div class="col-6 col-lg-3">
+                <div class="resumen-card">
+                    <div class="resumen-icono"><i class="bi bi-check2-circle"></i></div>
+                    <div>
+                        <div class="resumen-valor">{{ number_format($metricas['realizadas'], 0, ',', '.') }}</div>
+                        <div class="resumen-label">Realizadas</div>
                     </div>
                 </div>
             </div>
-            <div class="col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm border-start border-success border-4 p-3">
-                    <span class="text-muted small fw-semibold text-uppercase">Resueltas</span>
-                    <div class="d-flex justify-content-between align-items-center mt-2">
-                        <h4 class="fw-bold mb-0 text-success">{{ $metricas['resueltas'] ?? 14 }}</h4>
-                        <span class="badge bg-success-subtle text-success rounded-circle p-2"><i class="bi bi-check2-circle"></i></span>
+            <div class="col-6 col-lg-3">
+                <div class="resumen-card">
+                    <div class="resumen-icono"><i class="bi bi-graph-up-arrow"></i></div>
+                    <div>
+                        <div class="resumen-valor">{{ $metricas['cumplimiento'] }}%</div>
+                        <div class="resumen-label">Cumplimiento · {{ $metricas['cumplidas'] }} de {{ $metricas['asignadas'] }} cumplidas</div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm rounded-3">
-            <div class="card-header bg-white py-3 border-bottom">
-                <form method="GET" action="#" class="row g-2 align-items-center">
-                    <div class="col-md-7">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                            <input type="text" name="buscar" class="form-control bg-light border-start-0" placeholder="Buscar en mis consultas asignadas...">
-                        </div>
+        {{-- Listado --}}
+        <section class="panel-das">
+            <form method="GET" action="{{ route('mis-consultas') }}" class="filtros row g-2 align-items-center">
+                <div class="col-12 col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                        <input type="text" name="buscar" class="form-control" value="{{ request('buscar') }}"
+                               placeholder="Buscar en mis consultas…" maxlength="100">
                     </div>
-                    <div class="col-md-3">
-                        <select name="estado" class="form-select form-select-sm">
-                            <option value="">Todos mis estados</option>
-                            <option value="pendiente">Pendiente</option>
-                            <option value="en_revision">En Revisión</option>
-                            <option value="resuelta">Resuelta</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2 text-end">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100">
-                            <i class="bi bi-funnel me-1"></i> Filtrar
-                        </button>
-                    </div>
-                </form>
-            </div>
+                </div>
+                <div class="col-7 col-md-3">
+                    <select name="estado" class="form-select">
+                        <option value="">Todos los estados</option>
+                        <option value="cumplida" @selected(request('estado') === 'cumplida')>Cumplida</option>
+                        <option value="en_curso" @selected(request('estado') === 'en_curso')>En curso</option>
+                        <option value="sin_avance" @selected(request('estado') === 'sin_avance')>Sin avance</option>
+                    </select>
+                </div>
+                <div class="col-5 col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-das flex-grow-1"><i class="bi bi-funnel me-1"></i>Filtrar</button>
+                    @if($hayFiltros)
+                        <a href="{{ route('mis-consultas') }}" class="btn btn-light-das" title="Quitar filtros"><i class="bi bi-x-lg"></i></a>
+                    @endif
+                </div>
+            </form>
 
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light text-secondary small text-uppercase">
-                        <tr>
-                            <th scope="col" style="width: 15%;">Código / Prioridad</th>
-                            <th scope="col" style="width: 25%;">Establecimiento / Solicitante</th>
-                            <th scope="col" style="width: 35%;">Asunto y Requerimiento</th>
-                            <th scope="col" style="width: 15%;">Fecha Ingreso</th>
-                            <th scope="col" style="width: 10%;" class="text-end pe-3">Acción</th>
-                        </tr>
-                    </thead>
-                   
-                </table>
-            </div>
-        </div>
+            @if($consultas->isEmpty())
+                <div class="estado-vacio">
+                    <i class="bi bi-inbox"></i>
+                    @if($hayFiltros)
+                        No hay consultas que coincidan con los filtros.
+                    @else
+                        Aún no tienes consultas asignadas. Cuando el administrador te asigne una, aparecerá aquí.
+                    @endif
+                </div>
+            @else
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Consulta</th>
+                                <th class="text-center">Meta mensual</th>
+                                <th class="text-center">Realizadas</th>
+                                <th class="text-center">Pendientes</th>
+                                <th style="min-width:170px">Avance</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($consultas as $consulta)
+                                @php
+                                    [$estadoTexto, $estadoTono] = $estadoConsulta($consulta);
+                                    $meta = (int) $consulta->meta_mensual;
+                                    $hechas = (int) $consulta->realizadas;
+                                    $porcentaje = $meta > 0 ? min(100, round($hechas / $meta * 100)) : 0;
+                                @endphp
+                                <tr>
+                                    <td class="consulta-nombre">{{ $consulta->nombre }}</td>
+                                    <td class="text-center">{{ $meta }}</td>
+                                    <td class="text-center">{{ $hechas }}</td>
+                                    <td class="text-center">{{ max(0, $meta - $hechas) }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="barra flex-grow-1 {{ $estadoTexto === 'Cumplida' ? 'cumplida' : '' }}">
+                                                <div style="width: {{ $porcentaje }}%"></div>
+                                            </div>
+                                            <span class="small fw-semibold text-secondary" style="min-width:38px">{{ $porcentaje }}%</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="chip {{ $estadoTono }}">{{ $estadoTexto }}</span></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
     </main>
+</div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

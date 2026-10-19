@@ -10,6 +10,12 @@ class Consulta extends Model
     protected $table = 'consultas';
 
     protected $fillable = [
+        // Campos que usa hoy el sistema (asignación desde Usuarios y "Mis consultas").
+        'usuario_id',
+        'nombre',
+        'meta_mensual',
+        'realizadas',
+        // Campos del nuevo modelo de consultas (aún sin migración).
         'codigo',
         'establecimiento_id',
         'solicitante_id',
