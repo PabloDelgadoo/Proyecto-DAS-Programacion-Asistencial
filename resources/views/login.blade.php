@@ -5,11 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DAS - Iniciar Sesión</title>
     
-    <!-- Bootstrap 5.3 & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    
-    <!-- Fuente Inter para estilo moderno de dashboard -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -61,7 +58,6 @@
             margin-bottom: 8px;
         }
 
-        /* Isotipo Cruz DAS bicolor */
         .das-cross {
             position: relative;
             width: 32px;
@@ -190,7 +186,6 @@
             transform: translateY(0);
         }
 
-        /* Alertas tematizadas */
         .alert-dark-danger {
             background: rgba(239, 68, 68, 0.12);
             border: 1px solid rgba(239, 68, 68, 0.3);
@@ -220,7 +215,6 @@
 
 <div class="login-card">
     <div class="p-4 p-sm-5 pb-4">
-        <!-- Logo y cabecera con el isotipo de la imagen -->
         <div class="text-center mb-4">
             <div class="brand-logo-container">
                 <div class="das-cross">
@@ -258,7 +252,6 @@
             </div>
         @endif
 
-        <!-- Formulario -->
         <form method="POST" action="{{ url('/login') }}">
             @csrf
             
