@@ -127,12 +127,6 @@
                     </li>
                     <li class="nav-item">
                         <a href="#" class="nav-link">
-                            <i class="bi bi-calendar-event me-3"></i>
-                            <span>Mi Programación</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
                             <i class="bi bi-graph-up-arrow me-3"></i>
                             <span>Mi Cumplimiento</span>
                         </a>
@@ -150,15 +144,6 @@
             </div>
 
             <hr class="sidebar-divider">
-            <div class="sidebar-section">
-                <span class="sidebar-header-title">GESTIÓN</span>
-                <ul class="nav flex-column sidebar-nav">
-                    <li class="nav-item"><a href="#" class="nav-link"><i class="bi bi-people me-3"></i><span>Profesionales</span></a></li>
-                    <li class="nav-item"><a href="#" class="nav-link"><i class="bi bi-hospital me-3"></i><span>Establecimientos</span></a></li>
-                    <li class="nav-item"><a href="#" class="nav-link"><i class="bi bi-file-earmark-bar-graph me-3"></i><span>Reportes</span></a></li>
-                    <li class="nav-item"><a href="#" class="nav-link"><i class="bi bi-gear me-3"></i><span>Administración</span></a></li>
-                </ul>
-            </div>
         </div>
         <div class="sidebar-footer">
             <hr class="sidebar-divider mb-3">
