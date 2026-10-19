@@ -73,14 +73,13 @@
     </div>
 </nav>
 
-<div class="layout-das">
+<div class="layout">
     <aside class="sidebar-das">
         <a href="{{ route('dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
         <a href="{{ route('usuarios') }}" class="active"><i class="bi bi-people me-2"></i>Usuarios</a>
         <a href="{{ route('roles') }}"><i class="bi bi-shield-lock me-2"></i>Roles</a>
         <a href="{{ route('bitacora') }}"><i class="bi bi-journal-text me-2"></i>Bitácora</a>
-        <a href="{{ route('perfil') }}"><i class="bi bi-person me-2"></i>Mi perfil</a>
-        
+        <a href="{{ route('perfil') }}"><i class="sidebar-bottom"></i>Mi perfil</a>    
     </aside>
 
     <main class="content-das">
