@@ -387,23 +387,7 @@
     $establecimientos = $establecimientos ?? collect();
 @endphp
 
-<nav class="navbar-das">
-    <a href="{{ route('dashboard') }}" class="brand-das">DAS</a>
-    <div class="user-info">
-        @if(Auth::user()?->foto_perfil)
-            <img src="{{ asset('storage/' . Auth::user()->foto_perfil) }}" class="user-photo" alt="Foto de perfil">
-        @else
-            <i class="bi bi-person-circle fs-3 text-secondary"></i>
-        @endif
-        <span>{{ Auth::user()->nombre ?? Auth::user()->usuario ?? 'Usuario' }}</span>
-        <form action="{{ route('logout') }}" method="POST" class="m-0">
-            @csrf
-            <button type="submit" class="btn btn-light-das btn-sm">
-                <i class="bi bi-box-arrow-right"></i> Salir
-            </button>
-        </form>
-    </div>
-</nav>
+@include('partials.das-navbar')
 
 <div class="layout-das">
     <aside class="sidebar">

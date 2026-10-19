@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\AsignacionHora;
+use App\Models\Bitacora;
 use App\Exports\CumplimientoExport;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -45,6 +46,8 @@ class ExportacionController extends Controller
 {
     $asignaciones = $this->obtenerAsignaciones($request);
 
+    Bitacora::registrar('Exportación', 'Reportes', 'Descargó el reporte de cumplimiento en PDF');
+
     $pdf = Pdf::loadView('Exportaciones.cumplimiento-pdf', [
         'asignaciones' => $asignaciones,
         'filtros' => $request->only([
@@ -60,6 +63,8 @@ class ExportacionController extends Controller
 public function exportarExcel(Request $request)
 {
     $asignaciones = $this->obtenerAsignaciones($request);
+
+    Bitacora::registrar('Exportación', 'Reportes', 'Descargó el reporte de cumplimiento en Excel');
 
     return Excel::download(
         new CumplimientoExport($asignaciones),

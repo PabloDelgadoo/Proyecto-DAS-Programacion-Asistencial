@@ -46,7 +46,7 @@ Route::get('/usuarios', [UserController::class, 'index'])
 
     Route::put('/perfil', [UserController::class, 'actualizarPerfil'])->name('perfil.actualizar');
     Route::post('/perfil/foto', [UserController::class, 'subirFoto'])->name('perfil.foto');
-    Route::get('/bitacora', function () {$usuarios = Usuario::all(); return view('bitacora', compact('usuarios'));})->name('bitacora');
+    Route::get('/bitacora', [BitacoraController::class, 'index'])->name('bitacora');
 
     Route::get('/roles', function () {return view('roles');})->name('roles');
 

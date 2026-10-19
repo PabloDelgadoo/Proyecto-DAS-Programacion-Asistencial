@@ -16,74 +16,6 @@
         color: #343a40;
     }
 
-    .navbar-das {
-        background: #126dcc;
-        border-bottom: 1px solid #0e5fb5;
-    }
-
-    .navbar-das .navbar-brand {
-        color: #fff;
-        font-weight: 700;
-    }
-
-    .navbar-das .navbar-brand:hover {
-        color: #eaf4ff;
-    }
-
-    .navbar-das .navbar-text,
-    .navbar-das .nav-link {
-        color: #fff;
-    }
-
-    .navbar-das .nav-link:hover {
-        color: #d9ecff;
-    }
-
-    .navbar-das .btn-outline-primary {
-        color: #fff;
-        border-color: rgba(255,255,255,.65);
-    }
-
-    .navbar-das .btn-outline-primary:hover {
-        background: #fff;
-        color: #126dcc;
-    }
-
-    .sidebar {
-        min-height: calc(100vh - 56px);
-        background: #eaf4ff;
-        border-right: 1px solid #cfe4fa;
-        padding: 20px 12px;
-    }
-
-    .sidebar a {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 14px;
-        margin-bottom: 5px;
-        border-radius: 8px;
-        text-decoration: none;
-        color: #34516e;
-        transition: .2s;
-    }
-
-    .sidebar a:hover {
-        background: #d5eaff;
-        color: #126dcc;
-    }
-
-    .sidebar a.active {
-        background: #126dcc;
-        color: #fff;
-        font-weight: 600;
-        box-shadow: 0 3px 8px rgba(18,109,204,.15);
-    }
-
-    .sidebar a i {
-        font-size: 17px;
-    }
-
     .main-content {
         padding: 30px;
     }
@@ -217,6 +149,7 @@
         }
     }
 </style>
+    @include('partials.das-estilos')
 </head>
 <body>
     @php
@@ -227,70 +160,13 @@
         $estaActivo = $estadoActual === 'Activo' || $estadoActual == 1;
     @endphp
 
-    <!-- Barra superior -->
-    <nav class="navbar navbar-das px-3">
-        <a class="navbar-brand" href="{{ route('dashboard') }}">
-            <i class="bi bi-grid-1x2-fill me-2"></i>DAS
-        </a>
+@include('partials.das-navbar')
 
-        <div class="ms-auto d-flex align-items-center gap-3">
-            <span class="text-muted d-none d-sm-inline">
-                {{ $nombreMostrar }}
-            </span>
-
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="btn btn-outline-danger btn-sm">
-                    <i class="bi bi-box-arrow-right me-1"></i>Salir
-                </button>
-            </form>
-        </div>
-    </nav>
-
-    <div class="container-fluid">
-        <div class="row">
-            <!-- Menú lateral -->
-            <aside class="col-md-3 col-lg-2 sidebar">
-                <div class="text-center mb-4">
-                    @if($usuarioActual->foto_perfil)
-                        <img
-                            src="{{ asset('storage/' . $usuarioActual->foto_perfil) }}"
-                            alt="Foto de perfil"
-                            class="foto-sidebar mb-2"
-                        >
-                    @else
-                        <div class="foto-sidebar d-inline-flex align-items-center justify-content-center bg-primary-subtle text-primary mb-2">
-                            <i class="bi bi-person-fill fs-5"></i>
-                        </div>
-                    @endif
-
-                    <div class="fw-semibold">{{ $nombreMostrar }}</div>
-                    <small class="text-muted">{{ $usuarioActual->rol ?? 'Usuario' }}</small>
-                </div>
-
-                <a href="/dashboard">
-                    <i class="bi bi-speedometer2 me-2"></i>Dashboard
-                </a>
-
-                <a href="/usuarios">
-                    <i class="bi bi-people me-2"></i>Usuarios
-                </a>
-
-                <a href="/roles">
-                    <i class="bi bi-shield-check me-2"></i>Roles
-                </a>
-
-                <a href="/bitacora">
-                    <i class="bi bi-journal-text me-2"></i>Bitácora
-                </a>
-
-                <a href="{{ route('perfil') }}" class="active">
-                    <i class="bi bi-person-circle me-2"></i>Mi perfil
-                </a>
-            </aside>
+<div class="ds-layout">
+    @include('partials.das-sidebar')
 
             <!-- Contenido principal -->
-            <main class="col-md-9 col-lg-10 main-content">
+            <main class="ds-main main-content">
                 <div class="mb-4">
                     <h3 class="fw-bold mb-1">Mi perfil</h3>
                     <p class="text-muted mb-0">
@@ -455,8 +331,7 @@
                     </div>
                 </div>
             </main>
-        </div>
-    </div>
+</div>
 
     <!-- Modal para editar datos y foto -->
     <div class="modal fade" id="modalEditarPerfil" tabindex="-1" aria-labelledby="tituloEditarPerfil" aria-hidden="true">

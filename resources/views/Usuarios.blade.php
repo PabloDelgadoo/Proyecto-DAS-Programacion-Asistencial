@@ -9,14 +9,7 @@
     <link href="{{ asset('css/das.css') }}" rel="stylesheet">
     <style>
         body{margin:0;background:#f4f8fc;color:#263746;font-family:Arial,sans-serif}
-        .navbar-das{background:#fff;min-height:64px;padding:12px 25px;display:flex;justify-content:space-between;align-items:center}
-        .brand-das{color:#168ac4;font-size:23px;font-weight:bold;text-decoration:none}
-        .user-info{display:flex;align-items:center;gap:10px}
         .user-photo{width:38px;height:38px;border-radius:50%;object-fit:cover}
-        .layout-das{display:flex;min-height:calc(100vh - 64px)}
-        .sidebar-das{width:230px;background:#fff;padding:25px 15px;flex-shrink:0}
-        .sidebar-das a{display:block;padding:12px 15px;margin-bottom:6px;color:#465b6b;text-decoration:none;border-radius:7px}
-        .sidebar-das a:hover,.sidebar-das a.active{background:#e6f5fc;color:#087eb5}
         .content-das{flex:1;min-width:0;padding:28px}
         .page-title{margin-bottom:5px;font-size:27px;font-weight:700}
         .page-subtitle{color:#718394;margin-bottom:25px}
@@ -40,12 +33,10 @@
         .modal-footer{padding-top:5px}
         .acciones{display:flex;gap:6px;flex-wrap:wrap;min-width:240px}
         @media(max-width:850px){
-            .layout-das{flex-direction:column}
-            .sidebar-das{width:100%;padding:10px}
-            .sidebar-das a{display:inline-block;margin:3px}
             .content-das{padding:18px}
         }
     </style>
+    @include('partials.das-estilos')
 </head>
 <body>
 @php
@@ -55,23 +46,7 @@
     $establecimientos = $establecimientos ?? collect();
 @endphp
 
-<nav class="navbar-das">
-    <a href="{{ route('dashboard') }}" class="brand-das">DAS</a>
-    <div class="user-info">
-        @if(Auth::user()?->foto_perfil)
-            <img src="{{ asset('storage/' . Auth::user()->foto_perfil) }}" class="user-photo" alt="Foto de perfil">
-        @else
-            <i class="bi bi-person-circle fs-3 text-secondary"></i>
-        @endif
-        <span>{{ Auth::user()->nombre ?? Auth::user()->usuario ?? 'Usuario' }}</span>
-        <form action="{{ route('logout') }}" method="POST" class="m-0">
-            @csrf
-            <button type="submit" class="btn btn-light-das btn-sm">
-                <i class="bi bi-box-arrow-right"></i> Salir
-            </button>
-        </form>
-    </div>
-</nav>
+@include('partials.das-navbar')
 
 <div class="layout">
     <aside class="sidebar-das">
@@ -82,7 +57,7 @@
         <a href="{{ route('perfil') }}"><i class="sidebar-bottom"></i>Mi perfil</a>    
     </aside>
 
-    <main class="content-das">
+    <main class="ds-main content-das">
         <h1 class="page-title">Gestión de usuarios</h1>
         <p class="page-subtitle">Administra usuarios, establecimientos y consultas asignadas.</p>
 

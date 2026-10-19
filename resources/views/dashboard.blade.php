@@ -19,90 +19,6 @@
             font-size: 14px;
         }
 
-        .navbar-das {
-            background: #fff;
-            border-bottom: 1px solid #e3e9ef;
-            padding: 10px 22px;
-        }
-
-        .navbar-das .navbar-brand {
-            color: #168ac4;
-            font-size: 21px;
-            font-weight: 700;
-        }
-
-        .layout {
-            display: flex;
-            min-height: calc(100vh - 56px);
-        }
-
-.sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 220px;
-    height: 100vh;
-    box-sizing: border-box;
-    
-    /* Configuración Flex para mandar el perfil al fondo */
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between; /* Distribuye arriba y abajo */
-
-    background: #0f172a;
-    border-right: 1px solid #1e293b;
-    padding: 20px 12px;
-}
-
-/* Contenedor del menú para que tenga scroll propio si es muy largo */
-.sidebar-top {
-    flex-grow: 1;
-    overflow-y: auto;
-}
-
-/* Sección inferior fija abajo */
-.sidebar-bottom {
-    margin-top: auto; /* Empuja todo este bloque hacia abajo */
-    padding-top: 14px;
-    border-top: 1px solid #1e293b; /* Línea divisoria tenue */
-}
-
-/* Estilos de los enlaces */
-.sidebar a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    margin-bottom: 4px;
-    border-radius: 6px;
-    color: #94a3b8;
-    text-decoration: none;
-    font-size: 13px;
-    transition: all 0.2s ease;
-}
-
-.sidebar a:hover {
-    background: #1e293b;
-    color: #f1f5f9;
-}
-
-.sidebar a.active {
-    background: #1e293b;
-    color: #00bfa5;
-    border-left: 3px solid #00bfa5;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    font-weight: 600;
-}
-
-
-.main-content {
-    margin-left: 220px;
-    min-height: 100vh;
-    padding: 24px;
-}
-
         .main-content {
             flex: 1;
             min-width: 0;
@@ -246,6 +162,7 @@
             }
         }
     </style>
+    @include('partials.das-estilos')
 </head>
 <body>
 
