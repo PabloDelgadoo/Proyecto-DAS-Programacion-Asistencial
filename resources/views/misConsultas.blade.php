@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DAS Talcahuano - Mis Consultas Asignadas</title>
-    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <style>
@@ -26,7 +24,6 @@
             overflow-x: hidden;
         }
 
-        /* --- SIDEBAR --- */
         .sidebar-container {
             width: 260px;
             min-width: 260px;
@@ -111,10 +108,8 @@
 </head>
 <body class="d-flex">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar-container">
         <div>
-            <!-- SECCIÓN GENERAL -->
             <div class="sidebar-section">
                 <span class="sidebar-header-title">GENERAL</span>
                 <ul class="nav flex-column sidebar-nav">
@@ -155,8 +150,6 @@
             </div>
 
             <hr class="sidebar-divider">
-
-            <!-- SECCIÓN GESTIÓN -->
             <div class="sidebar-section">
                 <span class="sidebar-header-title">GESTIÓN</span>
                 <ul class="nav flex-column sidebar-nav">
@@ -167,19 +160,15 @@
                 </ul>
             </div>
         </div>
-
-        <!-- PIE CON EL USUARIO DINÁMICO (EJ: JUAN PÉREZ) -->
         <div class="sidebar-footer">
             <hr class="sidebar-divider mb-3">
             <div class="d-flex align-items-center justify-content-between px-2">
                 <div class="d-flex align-items-center gap-2 overflow-hidden">
                     <i class="bi bi-person-circle fs-3 text-secondary"></i>
                     <div class="text-truncate">
-                        <!-- Nombre del usuario con sesión activa -->
                         <span class="d-block fw-semibold text-white text-truncate" style="font-size: 0.92rem;">
                             {{ $usuarioActual->name ?? 'Juan Pérez' }}
                         </span>
-                        <!-- Rol o perfil del usuario -->
                         <span class="d-block text-muted" style="font-size: 0.78rem;">
                             {{ $usuarioActual->role ?? 'Programador DAS' }}
                         </span>
@@ -195,9 +184,7 @@
         </div>
     </aside>
 
-    <!-- ÁREA DE CONTENIDO -->
     <main class="main-content">
-        <!-- Título y bienvenida contextual al usuario -->
         <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
             <div>
                 <h3 class="fw-bold text-dark mb-1">
@@ -214,7 +201,6 @@
             </div>
         </div>
 
-        <!-- Métricas Rápidas calculadas para este usuario -->
         <div class="row g-3 mb-4">
             <div class="col-sm-6 col-xl-3">
                 <div class="card border-0 shadow-sm border-start border-primary border-4 p-3">
@@ -254,7 +240,6 @@
             </div>
         </div>
 
-        <!-- Tabla con Consultas Asignadas -->
         <div class="card border-0 shadow-sm rounded-3">
             <div class="card-header bg-white py-3 border-bottom">
                 <form method="GET" action="#" class="row g-2 align-items-center">
