@@ -261,56 +261,7 @@
                             <th scope="col" style="width: 10%;" class="text-end pe-3">Acción</th>
                         </tr>
                     </thead>
-                    <tbody class="small">
-                        <tr class="table-danger-subtle">
-                            <td>
-                                <span class="fw-bold d-block text-dark">#REQ-1042</span>
-                                <span class="badge bg-danger text-uppercase">Alta</span>
-                            </td>
-                            <td>
-                                <span class="fw-semibold text-dark">CESFAM San Vicente</span>
-                                <small class="d-block text-muted">Solicitado por: Dr. M. Soto</small>
-                            </td>
-                            <td>
-                                <span class="fw-semibold text-dark d-block">Ajuste de cupos médicos</span>
-                                <span class="text-muted text-truncate d-inline-block" style="max-width: 340px;">
-                                    Asignado para revisión de reprogramación de bloques vespertinos.
-                                </span>
-                            </td>
-                            <td>
-                                <div>16/10/2026</div>
-                                <small class="text-muted">Hace 25 min</small>
-                            </td>
-                            <td class="text-end pe-3">
-                                <button class="btn btn-sm btn-primary">Atender</button>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>
-                                <span class="fw-bold d-block text-dark">#REQ-1039</span>
-                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle text-uppercase">Media</span>
-                            </td>
-                            <td>
-                                <span class="fw-semibold text-dark">CECOSF Los Cerros</span>
-                                <small class="d-block text-muted">Solicitado por: Enf. C. Valenzuela</small>
-                            </td>
-                            <td>
-                                <span class="fw-semibold text-dark d-block">Validación Odontología</span>
-                                <span class="text-muted text-truncate d-inline-block" style="max-width: 340px;">
-                                    Confirmar las horas del jueves asignadas a este profesional.
-                                </span>
-                            </td>
-                            <td>
-                                <div>15/10/2026</div>
-                                <small class="text-muted">Ayer</small>
-                            </td>
-                            <td class="text-end pe-3">
-                                <button class="btn btn-sm btn-outline-primary">Ver</button>
-                            </td>
-                        </tr>
-
-                    </tbody>
+                   
                 </table>
             </div>
         </div>
