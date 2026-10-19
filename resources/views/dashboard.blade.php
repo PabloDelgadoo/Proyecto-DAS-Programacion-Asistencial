@@ -165,8 +165,93 @@
     @include('partials.das-estilos')
 </head>
 <body>
+
+    <nav class="navbar navbar-das">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ route('dashboard') }}">DAS</a>
+
+            <div class="d-flex align-items-center gap-3">
+                <span class="text-secondary">
+                    <i class="bi bi-person-circle me-1"></i>
+                    {{ Auth::user()->nombre ?? Auth::user()->usuario ?? Auth::user()->email ?? 'Usuario' }}
+                </span>
+
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-box-arrow-right me-1"></i>Salir
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="layout">
+        <aside class="sidebar">
+                <a href="{{ route('dashboard') }}" class="brand-das">DAS</a>
+            <p class="sidebar-title">Menú principal</p>
+            @if (Auth::user()?->rol === 'Administrador')
+            <a href="{{ route('dashboard') }}" class="active">
+                <i class="bi bi-speedometer2 me-2"></i>Dashboard
+            </a>
+
+
+                <a href="{{ route('usuarios') }}">
+                    <i class="bi bi-people me-2"></i>Usuarios
+                </a>
+
+                <a href="{{ url('/roles') }}">
+                    <i class="bi bi-shield-lock me-2"></i>Roles
+                </a>
+
+                <a href="{{ url('/bitacora') }}">
+                    <i class="bi bi-journal-text me-2"></i>Bitácora
+                </a>
+                    <a href="{{ url('/asignacion-horas') }}">
+                    <i class="bi bi-journal-text me-2"></i>Asignación de Horas
+                </a>
+                
+            @endif
+            @if (Auth::user()?->rol === 'Usuario')
+            <a href="/mis-consultas">
+                <i class="bi  me-2"></i>Mis consultas
+            </a>
+            @endif
+            <div class="sidebar-bottom">
+                <a href="/perfil" class="profile-link">
+                 <i class="icon-user"></i> Mi perfil
+                </a>
+            </div>
+        </aside>
+            @if (Auth::user()?->rol === 'Administrador')
+        <main class="main-content">
+            <div class="mb-3">
+                <h1 class="page-title">Monitoreo de Cumplimiento</h1>
+                <p class="page-subtitle mb-0">
+                    Horas programadas y ejecutadas por establecimiento.
+                </p>
+            </div>
+
+            @if (session('success'))
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    {{ session('success') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <ul class="mb-0">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            @endif
+
 @php
-    $establecimientoFiltro = request('establecimiento', '');
+    $establecimientoFiltro = request('establecimiento_id', '');
     $mesFiltro = request('mes', '');
     $anioFiltro = request('anio', '');
 
@@ -188,14 +273,14 @@
 
         if (
             $mesFiltro !== '' &&
-            (int) $asignacion->mes !== (int) $mesFiltro
+            (int) ($asignacion->mes ?? 0) !== (int) $mesFiltro
         ) {
             return false;
         }
 
         if (
             $anioFiltro !== '' &&
-            (int) $asignacion->anio !== (int) $anioFiltro
+            (int) ($asignacion->anio ?? 0) !== (int) $anioFiltro
         ) {
             return false;
         }
@@ -245,298 +330,161 @@
     ];
 @endphp
 
-@include('partials.das-navbar')
+<form method="GET" action="{{ route('dashboard') }}" class="filter-card">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="establecimiento_id" class="form-label">Establecimiento</label>
+            <select name="establecimiento_id" id="establecimiento_id" class="form-select">
+                <option value="">Todos los establecimientos</option>
+                @foreach ($establecimientos as $establecimiento)
+                    <option value="{{ $establecimiento->id }}" @selected(request('establecimiento_id') == $establecimiento->id)>
+                        {{ $establecimiento->nombre }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
 
-<div class="ds-layout">
-    @include('partials.das-sidebar')
+        <div class="col-md-3">
+            <label for="mes" class="form-label">Mes</label>
+            <select name="mes" id="mes" class="form-select">
+                <option value="">Todos los meses</option>
+                @foreach ([1=>'Enero', 2=>'Febrero', 3=>'Marzo', 4=>'Abril', 5=>'Mayo', 6=>'Junio', 7=>'Julio', 8=>'Agosto', 9=>'Septiembre', 10=>'Octubre', 11=>'Noviembre', 12=>'Diciembre'] as $numero => $nombreMes)
+                    <option value="{{ $numero }}" @selected(request('mes') == $numero)>
+                        {{ $nombreMes }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
 
-        <main class="ds-main main-content">
-            <div class="mb-3">
-                <h1 class="page-title">Monitoreo de Cumplimiento</h1>
-                <p class="page-subtitle mb-0">
-                    Horas programadas y ejecutadas por establecimiento.
-                </p>
-            </div>
+        <div class="col-md-2">
+            <label for="anio" class="form-label">Año</label>
+            <select name="anio" id="anio" class="form-select">
+                <option value="">Todos</option>
+                @foreach ($aniosDisponibles as $anio)
+                    <option value="{{ $anio }}" @selected(request('anio') == $anio)>
+                        {{ $anio }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
 
-            @if (session('success'))
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    {{ session('success') }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-                </div>
-            @endif
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-funnel me-1"></i>Filtrar
+            </button>
+            <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Limpiar</a>
+        </div>
+    </div>
+</form>
 
-            @if ($errors->any())
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <ul class="mb-0">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-                </div>
-            @endif
-
-            <form method="GET" action="{{ route('dashboard') }}" class="filter-card">
-                <div class="row g-2 align-items-end">
-                    <div class="col-md-4">
-                        <label for="establecimiento" class="form-label">Establecimiento</label>
-                            <select name="establecimiento_id" id="establecimiento_id" class="form-select">
-                                <option value="">Todos los establecimientos</option>
-
-                                @foreach (($establecimientos ?? collect()) as $establecimiento)
-                                    <option value="{{ $establecimiento->id }}"
-                                        {{ request('establecimiento_id') == $establecimiento->id ? 'selected' : '' }}>
-                                        {{ $establecimiento->nombre }}
-                                    </option>
-                                @endforeach
-                            </select>
-                    </div>
-
-                    <div class="col-md-3">
-                        <label for="mes" class="form-label">Mes</label>
-                        <select name="mes" id="mes" class="form-select">
-                            <option value="">Todos los meses</option>
-                            @foreach ($meses as $numero => $nombreMes)
-                                <option value="{{ $numero }}"
-                                    @selected((string) $mesFiltro === (string) $numero)>
-                                    {{ $nombreMes }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="col-md-2">
-                        <label for="anio" class="form-label">Año</label>
-                        <select name="anio" id="anio" class="form-select">
-                            <option value="">Todos</option>
-                            @foreach ($aniosDisponibles as $anio)
-                                <option value="{{ $anio }}"
-                                    @selected((string) $anioFiltro === (string) $anio)>
-                                    {{ $anio }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="col-md-3 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-funnel me-1"></i>Filtrar
-                        </button>
-                        <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">
-                            Limpiar
-                        </a>
-                    </div>
-                </div>
-            </form>
-
-            <div class="row g-3 mb-4">
-                <div class="col-6 col-xl-3">
-                    <div class="metric-card">
-                        <div class="metric-label">Horas programadas</div>
-                        <div class="metric-value">
-                            {{ number_format($totalProgramadas, 1, ',', '.') }}
-                            <small class="text-secondary fs-6">h</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-6 col-xl-3">
-                    <div class="metric-card">
-                        <div class="metric-label">Horas ejecutadas</div>
-                        <div class="metric-value">
-                            {{ number_format($totalEjecutadas, 1, ',', '.') }}
-                            <small class="text-secondary fs-6">h</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-6 col-xl-3">
-                    <div class="metric-card">
-                        <div class="metric-label">Brecha de horas</div>
-                        <div class="metric-value {{ $brechaGeneral < 0 ? 'text-danger' : ($brechaGeneral > 0 ? 'text-success' : '') }}">
-                            {{ $brechaGeneral > 0 ? '+' : '' }}{{ number_format($brechaGeneral, 1, ',', '.') }}
-                            <small class="text-secondary fs-6">h</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-6 col-xl-3">
-                    <div class="metric-card">
-                        <div class="metric-label">Cumplimiento global</div>
-                        <div class="metric-value">
-                            {{ number_format($porcentajeGeneral, 1, ',', '.') }}%
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            
+<!-- Contador y Tabla -->
 <section class="table-card">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
             <h5 class="mb-1">Detalle de cumplimiento de horas</h5>
             <small class="text-secondary">
-                {{ ($asignacionesHoras ?? collect())->count() }}
-                {{ ($asignacionesHoras ?? collect())->count() === 1 ? 'asignación' : 'asignaciones' }}
+                {{ $asignacionesHoras->count() }} {{ $asignacionesHoras->count() === 1 ? 'asignación' : 'asignaciones' }}
             </small>
         </div>
-
-        <div class="d-flex gap-2">
-            @if (Route::has('dashboard.exportar.pdf'))
-                <a href="{{ route('dashboard.exportar.pdf', request()->query()) }}"
-                   class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-file-earmark-pdf me-1"></i>PDF
-                </a>
-            @endif
-
-            @if (Route::has('dashboard.exportar.excel'))
-                <a href="{{ route('dashboard.exportar.excel', request()->query()) }}"
-                   class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-file-earmark-excel me-1"></i>Excel
-                </a>
-            @endif
-        </div>
+    </div>
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-white border-0 px-4 pt-4">
+        <h5 class="fw-bold mb-1">Usuarios con tareas asignadas</h5>
+        <p class="text-muted small mb-3">
+            Listado de usuarios, establecimientos y horas asignadas.
+        </p>
     </div>
 
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
+    <div class="card-body px-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Usuario</th>
+                        <th>RUT</th>
+                        <th>Establecimiento</th>
+                        <th>Tarea</th>
+                        <th>Período</th>
+                        <th>Horas programadas</th>
+                        <th>Horas ejecutadas</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+<tbody>
+    @forelse ($usuariosConAsignaciones as $u)
+        @if ($u->asignacionesHoras->isNotEmpty())
+            @foreach ($u->asignacionesHoras as $asignacion)
+                @php
+                    $programadas = (float) $asignacion->horas_programadas;
+                    $ejecutadas = (float) $asignacion->horas_ejecutadas;
+
+                    $porcentaje = $programadas > 0
+                        ? round(($ejecutadas / $programadas) * 100, 1)
+                        : 0;
+                @endphp
+
                 <tr>
-                    <th>Acciones</th>
-                    <th>Persona</th>
-                    <th>Establecimiento</th>
-                    <th>Período</th>
-                    <th>Fecha límite</th>
-                    <th>Horas programadas</th>
-                    <th>Horas ejecutadas</th>
-                    <th>Brecha</th>
-                    <th>Cumplimiento</th>
-                    <th>Estado</th>
+                    <td>{{ $u->nombre }} {{ $u->apellido }}</td>
+
+                    <td>{{ $u->rut }}</td>
+
+                    <td>
+                        {{ $u->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
+                    </td>
+
+                    <td>
+                        {{ $asignacion->nombre ?: 'Sin tarea asignada' }}
+                    </td>
+
+                    <td>
+                        {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}
+                    </td>
+
+                    <td>
+                        {{ number_format($programadas, 1, ',', '.') }} h
+                    </td>
+
+                    <td>
+                        {{ number_format($ejecutadas, 1, ',', '.') }} h
+                    </td>
+
+                    <td>
+                        @if ($porcentaje >= 80)
+                            <span class="badge bg-success">Adecuado</span>
+                        @elseif ($porcentaje >= 50)
+                            <span class="badge bg-warning text-dark">En seguimiento</span>
+                        @else
+                            <span class="badge bg-danger">Crítico</span>
+                        @endif
+                    </td>
                 </tr>
-            </thead>
-
-            <tbody>
-    @forelse (($asignacionesHoras ?? collect()) as $asignacion)
-        @php
-            $programadas = (float) ($asignacion->horas_programadas ?? 0);
-            $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
-            $brecha = $ejecutadas - $programadas;
-
-            $porcentaje = $programadas > 0
-                ? round(($ejecutadas / $programadas) * 100, 1)
-                : 0;
-
-            if ($porcentaje < 50) {
-                $estado = 'Crítico';
-                $claseEstado = 'status-critico';
-                $claseBarra = 'bg-danger';
-            } elseif ($porcentaje < 80) {
-                $estado = 'En seguimiento';
-                $claseEstado = 'status-seguimiento';
-                $claseBarra = 'bg-warning';
-            } else {
-                $estado = 'Adecuado';
-                $claseEstado = 'status-cumplido';
-                $claseBarra = 'bg-success';
-            }
-
-            $persona = trim(
-                ($asignacion->usuario?->nombre ?? '') . ' ' .
-                ($asignacion->usuario?->apellido ?? '')
-            );
-
-            $meses = [
-                1 => 'Enero',
-                2 => 'Febrero',
-                3 => 'Marzo',
-                4 => 'Abril',
-                5 => 'Mayo',
-                6 => 'Junio',
-                7 => 'Julio',
-                8 => 'Agosto',
-                9 => 'Septiembre',
-                10 => 'Octubre',
-                11 => 'Noviembre',
-                12 => 'Diciembre',
-            ];
-        @endphp
-
-        <tr>
-            <td class="fw-semibold">
-                {{ $persona !== '' ? $persona : ($asignacion->usuario?->usuario ?? 'Usuario no encontrado') }}
-            </td>
-
-            <td>
-                {{ $asignacion->usuario?->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
-            </td>
-
-            <td>
-                {{ $meses[(int) $asignacion->mes] ?? 'Mes no válido' }}
-                {{ $asignacion->anio }}
-            </td>
-
-            <td>
-                {{ $asignacion->fecha_limite
-                    ? $asignacion->fecha_limite->format('d/m/Y')
-                    : 'Sin fecha' }}
-            </td>
-
-            <td class="fw-semibold text-primary">
-                {{ number_format($programadas, 1, ',', '.') }} h
-            </td>
-
-            <td>
-                {{ number_format($ejecutadas, 1, ',', '.') }} h
-            </td>
-
-            <td class="fw-semibold {{ $brecha < 0 ? 'text-danger' : ($brecha > 0 ? 'text-success' : '') }}">
-                {{ $brecha > 0 ? '+' : '' }}{{ number_format($brecha, 1, ',', '.') }} h
-            </td>
-
-            <td>
-                <div class="d-flex align-items-center gap-2">
-                    <div class="progress flex-grow-1">
-                        <div
-                            class="progress-bar {{ $claseBarra }}"
-                            role="progressbar"
-                            style="width: {{ min(100, max(0, $porcentaje)) }}%"
-                            aria-valuenow="{{ $porcentaje }}"
-                            aria-valuemin="0"
-                            aria-valuemax="100">
-                        </div>
-                    </div>
-                    <span class="text-nowrap">
-                        {{ number_format($porcentaje, 1, ',', '.') }}%
-                    </span>
-                </div>
-            </td>
-
-            <td>
-                <span class="status {{ $claseEstado }}">
-                    {{ $estado }}
-                </span>
-            </td>
-        </tr>
+            @endforeach
+        @else
+            <tr>
+                <td>{{ $u->nombre }} {{ $u->apellido }}</td>
+                <td>{{ $u->rut }}</td>
+                <td>
+                    {{ $u->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
+                </td>
+                <td colspan="5" class="text-muted">
+                    Sin tareas ni horas asignadas
+                </td>
+            </tr>
+        @endif
     @empty
         <tr>
-            <td colspan="9" class="empty-state text-center py-4">
-                <i class="bi bi-clock-history fs-3 d-block mb-2"></i>
-                No hay horas asignadas para mostrar.
-                <div class="mt-2">
-                    <a href="{{ route('asignacion-horas.index') }}"
-                       class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-plus-circle me-1"></i>
-                        Ir a Asignación de Horas
-                    </a>
-                </div>
+            <td colspan="8" class="text-center text-muted py-4">
+                No hay usuarios registrados.
             </td>
         </tr>
     @endforelse
 </tbody>
-        </table>
+            </table>
+        </div>
     </div>
+</div>
 </section>
-
+            @endif
         </main>
     </div>
 

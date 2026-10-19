@@ -9,27 +9,31 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AsignacionHorasController extends Controller
 {
-   public function index()
-    {
-        $esAdmin = auth()->check()
-            && auth()->user()->rol === 'Administrador';
-
-        $usuarios = $esAdmin ? Usuario::all() : collect();
-
-        $asignaciones = AsignacionHora::with('usuario')
-            ->when(!$esAdmin, function ($query) {
-                $query->where('usuario_id', Auth::id());
-            })
-            ->orderByDesc('anio')
-            ->orderByDesc('mes')
-            ->get();
-
-        return view('asignacion_horas', compact(
-            'usuarios',
-            'asignaciones',
-            'esAdmin'
-        ));
-    }
+        public function index()
+        {
+            $esAdmin = auth()->check()
+                && auth()->user()->rol === 'Administrador';
+        
+            $usuarios = $esAdmin
+                ? Usuario::all()
+                : collect();
+        
+            $asignaciones = AsignacionHora::with([
+                'usuario.establecimientoAsignado'
+            ])
+                ->when(!$esAdmin, function ($query) {
+                    $query->where('usuario_id', Auth::id());
+                })
+                ->orderByDesc('anio')
+                ->orderByDesc('mes')
+                ->get();
+        
+            return view('asignacion_horas', compact(
+                'usuarios',
+                'asignaciones',
+                'esAdmin'
+            ));
+        }
     
 public function update(Request $request, AsignacionHora $asignacionHora)
 {

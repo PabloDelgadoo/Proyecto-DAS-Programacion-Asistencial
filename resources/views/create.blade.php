@@ -8,74 +8,376 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <link href="{{ asset('css/das.css') }}" rel="stylesheet">
-    <style>
-        body{margin:0;background:#f4f8fc;color:#263746;font-family:Arial,sans-serif}
-        .user-photo{width:38px;height:38px;border-radius:50%;object-fit:cover}
-        .content-das{flex:1;min-width:0;padding:28px}
-        .page-title{margin-bottom:5px;font-size:27px;font-weight:700}
-        .page-subtitle{color:#718394;margin-bottom:25px}
-        .section-title{font-size:19px;font-weight:700;margin-bottom:20px}
-        .form-control,.form-select{border-radius:7px;min-height:40px}
-        .btn-das{background:#168ac4;color:#fff;border:none}
-        .btn-das:hover{background:#0875a9;color:#fff}
-        .btn-light-das{background:#e8f5fc;color:#087eb5;border:none}
-        .btn-light-das:hover{background:#d5edf9;color:#075f88}
-        .table{vertical-align:middle;margin-bottom:0}
-        .table thead th{background:#eaf5fb;color:#375467;font-weight:600;white-space:nowrap}
-        .table td,.table th{padding:13px 12px}
-        .table-responsive{overflow-x:auto}
-        .estado-activo{color:#16834a;font-weight:600}
-        .estado-inactivo{color:#c0392b;font-weight:600}
-        .consulta-item{display:block;margin-bottom:4px;color:#405666}
-        .modal-content{border:none;border-radius:12px}
-        .modal-header,.modal-footer{border:none}
-        .modal-header{padding-bottom:5px}
-        .modal-body{padding:20px 24px}
-        .modal-footer{padding-top:5px}
-        .acciones{display:flex;gap:6px;flex-wrap:wrap;min-width:240px}
-        .modal-content {
-    border: none;
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.modal-header,
-.modal-footer {
-    min-height: auto;
-}
-
-.modal-title {
-    font-size: 17px;
-}
-
-.modal-body .form-label {
-    margin-bottom: 4px;
-    font-size: 13px;
-}
-
-.form-control-clean {
-    min-height: 36px;
-    padding: 6px 10px;
-    font-size: 13px;
-    border-radius: 6px;
-}
-
-.modal-footer .btn {
-    padding: 7px 12px;
-    font-size: 13px;
-}
-
-@media (max-width: 576px) {
-    .modal-body {
-        padding: 12px !important;
+<style>
+    body {
+        margin: 0;
+        background: #f4f8fc;
+        color: #263746;
+        font-family: Arial, sans-serif;
     }
+
+    .layout-das {
+        display: flex;
+        width: 100%;
+        min-height: 100vh;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 250px;
+        height: 100vh;
+        box-sizing: border-box;
+        background: #0f172a;
+        border-right: 1px solid #1e293b;
+        padding: 20px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        z-index: 1000;
+    }
+
+.sidebar-top {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
-        @media(max-width:850px){
-            .content-das{padding:18px}
+
+    .sidebar .brand-das {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 12px 22px;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        color: #ffffff;
+        text-decoration: none;
+        border-bottom: 1px solid #1e293b;
+        margin-bottom: 16px;
+    }
+
+    .sidebar .brand-das span.subbrand {
+        display: block;
+        font-size: 10px;
+        color: #38bdf8;
+        font-weight: 600;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+    }
+
+    .sidebar-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        padding: 16px 10px 8px;
+        margin: 0;
+    }
+
+    .sidebar-title .step-badge {
+        background: #1e293b;
+        color: #94a3b8;
+        font-size: 10px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-weight: 700;
+    }
+
+    .sidebar a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 10px 12px;
+        margin-bottom: 4px;
+        border-radius: 6px;
+        color: #94a3b8;
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 500;
+        transition: all 0.2s ease-in-out;
+    }
+
+    .sidebar a:hover {
+        background: #1e293b;
+        color: #f1f5f9;
+    }
+
+    .sidebar a.active {
+        background: #132337;
+        color: #00bfa5;
+        font-weight: 600;
+        border-left: 3px solid #00bfa5;
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+    }
+
+    .sidebar a.active i,
+    .sidebar a.active svg {
+        color: #00bfa5;
+    }
+
+    .sidebar .sidebar-subitem {
+        padding-left: 32px;
+        font-size: 13px;
+        position: relative;
+    }
+
+    .sidebar .sidebar-subitem::before {
+        content: "";
+        position: absolute;
+        left: 18px;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: #1e293b;
+    }
+
+
+.sidebar-top {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid #1e293b;
+    flex-shrink: 0;
+}
+
+
+    .main-wrapper {
+        margin-left: 250px;
+        width: calc(100% - 250px);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .navbar-das {
+        background: #ffffff;
+        min-height: 64px;
+        padding: 0 28px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #e1ecf4;
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .user-photo {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .content-das {
+        flex: 1;
+        padding: 28px;
+    }
+
+    .page-title {
+        margin-bottom: 5px;
+        font-size: 27px;
+        font-weight: 700;
+    }
+
+    .page-subtitle {
+        color: #718394;
+        margin-bottom: 25px;
+    }
+
+    .section-title {
+        font-size: 19px;
+        font-weight: 700;
+        margin-bottom: 20px;
+    }
+
+    .form-control,
+    .form-select {
+        border-radius: 7px;
+        min-height: 40px;
+    }
+
+    .form-control-clean {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 13px;
+        border-radius: 6px;
+    }
+
+    .btn-das {
+        background: #00bfa5;
+        color: #0f172a;
+        font-weight: 600;
+        border: none;
+    }
+
+    .btn-das:hover {
+        background: #009e89;
+        color: #ffffff;
+    }
+
+    .btn-light-das {
+        background: #e8f5fc;
+        color: #087eb5;
+        border: none;
+    }
+
+    .btn-light-das:hover {
+        background: #d5edf9;
+        color: #075f88;
+    }
+
+    .table {
+        vertical-align: middle;
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        background: #eaf5fb;
+        color: #375467;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .table td,
+    .table th {
+        padding: 13px 12px;
+    }
+
+    .table-responsive {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .estado-activo {
+        color: #00bfa5;
+        font-weight: 600;
+    }
+
+    .estado-inactivo {
+        color: #e11d48;
+        font-weight: 600;
+    }
+
+    .consulta-item {
+        display: block;
+        margin-bottom: 4px;
+        color: #405666;
+    }
+
+    .acciones {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        min-width: 240px;
+    }
+
+    .modal-content {
+        border: none;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .modal-header,
+    .modal-footer {
+        border: none;
+        min-height: auto;
+    }
+
+    .modal-header {
+        padding-bottom: 5px;
+    }
+
+    .modal-title {
+        font-size: 17px;
+    }
+
+    .modal-body {
+        padding: 20px 24px;
+    }
+
+    .modal-body .form-label {
+        margin-bottom: 4px;
+        font-size: 13px;
+    }
+
+    .modal-footer {
+        padding-top: 5px;
+    }
+
+    .modal-footer .btn {
+        padding: 7px 12px;
+        font-size: 13px;
+    }
+
+    @media (max-width: 850px) {
+        .layout-das {
+            flex-direction: column;
         }
-        
-    </style>
-    @include('partials.das-estilos')
+
+        .sidebar {
+            position: relative;
+            top: auto;
+            left: auto;
+            bottom: auto;
+            width: 100%;
+            height: auto;
+            min-height: auto;
+            padding: 12px;
+            border-right: none;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .sidebar a {
+            display: inline-flex;
+            width: auto;
+            max-width: 100%;
+            margin: 2px;
+        }
+
+        .sidebar-bottom {
+            margin-top: 10px;
+        }
+
+        .main-wrapper {
+            margin-left: 0;
+            width: 100%;
+            min-height: auto;
+        }
+
+        .navbar-das {
+            padding: 10px 18px;
+        }
+
+        .content-das {
+            padding: 18px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .modal-body {
+            padding: 12px !important;
+        }
+    }
+</style>
 </head>
 <body>
 @php
@@ -87,10 +389,68 @@
 
 @include('partials.das-navbar')
 
-<div class="ds-layout">
-    @include('partials.das-sidebar')
+<div class="layout-das">
+    <aside class="sidebar">
+        <div class="sidebar-top">
+            <div class="brand-das">
+                <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="#00bfa5" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <div>
+                    DAS
+                    <span class="subbrand">Programación</span>
+                </div>
+            </div>
 
-    <main class="ds-main content-das">
+            <a href="{{ route('dashboard') }}" class="sidebar-item">
+                <i class="bi bi-house"></i> Panel Principal
+            </a>
+
+            <div class="sidebar-title">
+                <span class="step-badge">01</span> Asignación
+            </div>
+            @if (Auth::user()?->rol === 'Administrador')
+            <a href="{{ route('dashboard') }}" class="active">
+                <i class="bi bi-speedometer2 me-2"></i>Dashboard
+            </a>
+
+
+                <a href="{{ route('usuarios') }}">
+                    <i class="bi bi-people me-2"></i>Usuarios
+                </a>
+
+                <a href="{{ url('/roles') }}">
+                    <i class="bi bi-shield-lock me-2"></i>Roles
+                </a>
+
+                <a href="{{ url('/bitacora') }}">
+                    <i class="bi bi-journal-text me-2"></i>Bitácora
+                </a>
+                    <a href="{{ url('/asignacion-horas') }}">
+                    <i class="bi bi-journal-text me-2"></i>Asignación de Horas
+                </a>
+                
+            @endif
+            @if (Auth::user()?->rol === 'Usuario')
+            <a href="/mis-consultas">
+                <i class="bi  me-2"></i>Mis consultas
+            </a>
+            @endif
+ <div class="sidebar-bottom">
+        <a href="{{ route('perfil') }}">
+            <i class="bi bi-person-circle me-2"></i>
+            Mi perfil
+        </a>
+    </div>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="navbar-das">
+            <div>
+                <span style="font-weight: 600; color: #465b6b;">Red Asistencial Comunal</span>
+            </div>
+        </header>
+
+    <main class="content-das">
         <h1 class="page-title">Gestión de usuarios</h1>
         <p class="page-subtitle">Administra usuarios, establecimientos y consultas asignadas.</p>
 
