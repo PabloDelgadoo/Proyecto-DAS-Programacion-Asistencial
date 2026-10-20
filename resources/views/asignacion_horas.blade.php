@@ -105,50 +105,10 @@
     $establecimientos = $establecimientos ?? collect();
 @endphp
 
-<nav class="navbar-das">
-    <a href="{{ route('dashboard') }}" class="brand-das">DAS</a>
-    <div class="user-info">
-        @if(Auth::user()?->foto_perfil)
-            <img src="{{ asset('storage/' . Auth::user()->foto_perfil) }}" class="user-photo" alt="Foto de perfil">
-        @else
-            <i class="bi bi-person-circle fs-3 text-secondary"></i>
-        @endif
-        <span>{{ Auth::user()->nombre ?? Auth::user()->usuario ?? 'Usuario' }}</span>
-        <form action="{{ route('logout') }}" method="POST" class="m-0">
-            @csrf
-            <button type="submit" class="btn btn-light-das btn-sm">
-                <i class="bi bi-box-arrow-right"></i> Salir
-            </button>
-        </form>
-    </div>
-</nav>
+@include('partials.das-navbar')
 
-<div class="layout-das">
-           <aside class="sidebar">
-                <a href="{{ route('dashboard') }}" class="brand-das">DAS</a>
-            <p class="sidebar-title">Menú principal</p>
-            @if (Auth::user()?->rol === 'Administrador')
-            <a href="{{ route('dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
-            <a href="{{ route('usuarios') }}"><i class="bi bi-people me-2"></i>Usuarios</a>
-            <a href="{{ url('/roles') }}"><i class="bi bi-shield-lock me-2"></i>Roles</a>
-            <a href="{{ url('/bitacora') }}"><i class="bi bi-journal-text me-2"></i>Bitácora
-            </a><a href="{{ url('/asignacion-horas') }}" class="active"><i class="bi bi-journal-text me-2"></i>Asignación de Horas</a>
-                
-            @endif
-            @if (Auth::user()?->rol === 'Usuario')
-            <a href="/mis-consultas">
-                <i class="bi  me-2"></i>Mis consultas
-            </a>
-            @endif
-            <div class="sidebar-bottom">
-                <a href="/perfil" class="profile-link">
-                 <i class="icon-user"></i> Mi perfil
-                </a>
-            </div>
-        </aside>
-    <main class="content-das">
-        <h1 class="page-title">Gestión de usuarios</h1>
-        <p class="page-subtitle">Administra usuarios, establecimientos y consultas asignadas.</p>
+<div class="ds-layout">
+    @include('partials.das-sidebar')
 
     <main class="ds-main content-das">
 

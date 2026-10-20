@@ -166,65 +166,12 @@
 </head>
 <body>
 
-    <nav class="navbar navbar-das">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="{{ route('dashboard') }}">DAS</a>
+@include('partials.das-navbar')
 
-            <div class="d-flex align-items-center gap-3">
-                <span class="text-secondary">
-                    <i class="bi bi-person-circle me-1"></i>
-                    {{ Auth::user()->nombre ?? Auth::user()->usuario ?? Auth::user()->email ?? 'Usuario' }}
-                </span>
+<div class="ds-layout">
+    @include('partials.das-sidebar')
 
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-box-arrow-right me-1"></i>Salir
-                    </button>
-                </form>
-            </div>
-        </div>
-    </nav>
-
-    <div class="layout">
-        <aside class="sidebar">
-                <a href="{{ route('dashboard') }}" class="brand-das">DAS</a>
-            <p class="sidebar-title">Menú principal</p>
-            @if (Auth::user()?->rol === 'Administrador')
-            <a href="{{ route('dashboard') }}" class="active">
-                <i class="bi bi-speedometer2 me-2"></i>Dashboard
-            </a>
-
-
-                <a href="{{ route('usuarios') }}">
-                    <i class="bi bi-people me-2"></i>Usuarios
-                </a>
-
-                <a href="{{ url('/roles') }}">
-                    <i class="bi bi-shield-lock me-2"></i>Roles
-                </a>
-
-                <a href="{{ url('/bitacora') }}">
-                    <i class="bi bi-journal-text me-2"></i>Bitácora
-                </a>
-                    <a href="{{ url('/asignacion-horas') }}">
-                    <i class="bi bi-journal-text me-2"></i>Asignación de Horas
-                </a>
-                
-            @endif
-            @if (Auth::user()?->rol === 'Usuario')
-            <a href="/mis-consultas">
-                <i class="bi  me-2"></i>Mis consultas
-            </a>
-            @endif
-            <div class="sidebar-bottom">
-                <a href="/perfil" class="profile-link">
-                 <i class="icon-user"></i> Mi perfil
-                </a>
-            </div>
-        </aside>
-            @if (Auth::user()?->rol === 'Administrador')
-        <main class="main-content">
+        <main class="ds-main main-content">
             <div class="mb-3">
                 <h1 class="page-title">Monitoreo de Cumplimiento</h1>
                 <p class="page-subtitle mb-0">
@@ -484,7 +431,6 @@
     </div>
 </div>
 </section>
-            @endif
         </main>
     </div>
 

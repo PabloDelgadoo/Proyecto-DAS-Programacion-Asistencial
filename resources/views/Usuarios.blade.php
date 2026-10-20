@@ -48,14 +48,8 @@
 
 @include('partials.das-navbar')
 
-<div class="layout">
-    <aside class="sidebar-das">
-        <a href="{{ route('dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
-        <a href="{{ route('usuarios') }}" class="active"><i class="bi bi-people me-2"></i>Usuarios</a>
-        <a href="{{ route('roles') }}"><i class="bi bi-shield-lock me-2"></i>Roles</a>
-        <a href="{{ route('bitacora') }}"><i class="bi bi-journal-text me-2"></i>Bitácora</a>
-        <a href="{{ route('perfil') }}"><i class="sidebar-bottom"></i>Mi perfil</a>    
-    </aside>
+<div class="ds-layout">
+    @include('partials.das-sidebar')
 
     <main class="ds-main content-das">
         <h1 class="page-title">Gestión de usuarios</h1>
