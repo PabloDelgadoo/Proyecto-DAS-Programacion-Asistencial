@@ -10,6 +10,7 @@ use App\Models\Asignacion;
 use App\Models\Consulta;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Establecimiento;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -27,7 +28,10 @@ public function dashboard(Request $request)
     $establecimientos = \App\Models\Establecimiento::orderBy('nombre')->get();
     $usuarios = \App\Models\Usuario::all();
 
-
+    $consultasUsuario = \App\Models\Consulta::where(
+    'usuario_id',
+    $usuario->id
+    )->get();
     $establecimientoId = $request->input('establecimiento_id');
     $mes = $request->input('mes');
     $anio = $request->input('anio');
@@ -97,6 +101,7 @@ return view('dashboard', compact(
     'esAdmin',
     'usuarios',
     'consultas',
+    'consultasUsuario',
     'asignacionesHoras',
     'establecimientos',
     'usuariosConAsignaciones'
@@ -111,11 +116,15 @@ public function establecimientoAsignado(): BelongsTo
         $usuarios = Usuario::with('establecimientoAsignado')->get();
     $consultas = Consulta::all();
     $establecimientos = Establecimiento::orderBy('nombre')->get();
-
+    $consultasUsuario = \App\Models\Consulta::where(
+    'usuario_id',
+    auth()->id()
+    )->get();
     return view('Usuarios', compact(
         'usuarios',
         'consultas',
-        'establecimientos'
+        'establecimientos',
+        'consultasUsuario'
     ));
     }
 
@@ -129,6 +138,7 @@ public function establecimientoAsignado(): BelongsTo
         'usuarios',
         'consultas',
         'establecimientos'
+        
     ));
     }
 
@@ -193,36 +203,48 @@ public function establecimientoAsignado(): BelongsTo
         return redirect()->route('usuarios')
             ->with('success', 'Usuario creado correctamente.');
     }
+public function actualizar(Request $request, $id)
+{
+    abort_unless(
+        Auth::user()?->rol === 'Administrador',
+        403
+    );
 
-    public function actualizar(Request $request, $id)
-    {
-        if (Auth::user()?->rol !== 'Administrador') {
-            abort(403, 'No tienes permiso para editar usuarios.');
-        }
+    $usuario = Usuario::findOrFail($id);
 
-        $usuario = Usuario::findOrFail($id);
+    $datos = $request->validate([
+        'nombre' => 'required|string|max:255',
+        'apellido' => 'required|string|max:255',
+        'rut' => [
+            'required',
+            'string',
+            Rule::unique('usuarios', 'rut')->ignore($usuario->id),
+        ],
+        'usuario' => [
+            'required',
+            'string',
+            Rule::unique('usuarios', 'usuario')->ignore($usuario->id),
+        ],
+        'rol' => 'required|in:Administrador,Usuario',
+        'establecimiento_id' => 'nullable|exists:establecimientos,id',
+        'estado' => 'required|boolean',
+    ]);
 
-        $datos = $request->validate([
-            'nombre' => 'required|string|max:255',
-            'apellido' => 'required|string|max:255',
-            'rut' => 'required|string|max:20|unique:usuarios,rut,' . $usuario->id,
-            'usuario' => 'required|string|max:255|unique:usuarios,usuario,' . $usuario->id,
-            'rol' => 'required|in:Administrador,Usuario',
-            'establecimiento_id' => 'nullable|exists:establecimientos,id',
-        ]);
+    $usuario->nombre = $datos['nombre'];
+    $usuario->apellido = $datos['apellido'];
+    $usuario->rut = $datos['rut'];
+    $usuario->usuario = $datos['usuario'];
+    $usuario->rol = $datos['rol'];
+    $usuario->establecimiento_id =
+        $datos['establecimiento_id'] ?? null;
+    $usuario->estado = $datos['estado'];
 
-        $usuario->nombre = $datos['nombre'];
-        $usuario->apellido = $datos['apellido'];
-        $usuario->rut = $datos['rut'];
-        $usuario->usuario = $datos['usuario'];
-        $usuario->rol = $datos['rol'];
-        $usuario->establecimiento_id = $datos['establecimiento_id'];
+    $usuario->save();
 
-        $usuario->save();
-
-        return redirect()->route('usuarios')
-            ->with('success', 'Usuario actualizado correctamente.');
-    }
+    return redirect()
+        ->route('usuarios')
+        ->with('success', 'Usuario actualizado correctamente.');
+}
 
     public function actualizarPerfil(Request $request)
     {

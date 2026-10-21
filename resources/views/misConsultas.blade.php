@@ -167,31 +167,24 @@
                                 <th>Estado</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            @foreach($consultas as $consulta)
-                                @php
-                                    [$estadoTexto, $estadoTono] = $estadoConsulta($consulta);
-                                    $meta = (int) $consulta->meta_mensual;
-                                    $hechas = (int) $consulta->realizadas;
-                                    $porcentaje = $meta > 0 ? min(100, round($hechas / $meta * 100)) : 0;
-                                @endphp
-                                <tr>
-                                    <td class="consulta-nombre">{{ $consulta->nombre }}</td>
-                                    <td class="text-center">{{ $meta }}</td>
-                                    <td class="text-center">{{ $hechas }}</td>
-                                    <td class="text-center">{{ max(0, $meta - $hechas) }}</td>
-                                    <td>
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="barra flex-grow-1 {{ $estadoTexto === 'Cumplida' ? 'cumplida' : '' }}">
-                                                <div style="width: {{ $porcentaje }}%"></div>
-                                            </div>
-                                            <span class="small fw-semibold text-secondary" style="min-width:38px">{{ $porcentaje }}%</span>
-                                        </div>
-                                    </td>
-                                    <td><span class="chip {{ $estadoTono }}">{{ $estadoTexto }}</span></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
+                       <tbody>
+    @forelse($consultas as $consulta)
+        <tr>
+            <td>{{ $consulta->nombre ?? 'Sin nombre' }}</td>
+            <td>{{ $consulta->meta_mensual ?? 0 }}</td>
+            <td>{{ $consulta->realizadas ?? 0 }}</td>
+            <td>
+                {{ max(0, ($consulta->meta_mensual ?? 0) - ($consulta->realizadas ?? 0)) }}
+            </td>
+        </tr>
+    @empty
+        <tr>
+            <td colspan="4" class="text-center py-4">
+                Todavía no tienes consultas asignadas.
+            </td>
+        </tr>
+    @endforelse
+</tbody>
                     </table>
                 </div>
             @endif
