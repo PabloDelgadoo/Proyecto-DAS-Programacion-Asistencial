@@ -5,6 +5,10 @@
         <a href="{{ route('dashboard') }}" class="{{ request()->is('dashboard*') ? 'active' : '' }}">
             <i class="bi bi-speedometer2 me-2"></i>Dashboard
         </a>
+    @if($esAdminMenu)
+        <a href="{{ route('dashboard') }}" class="{{ request()->is('dashboard*') ? 'active' : '' }}">
+            <i class="bi bi-speedometer2 me-2"></i>Dashboard
+        </a>
         <a href="{{ route('usuarios') }}" class="{{ request()->is('usuarios*') ? 'active' : '' }}">
             <i class="bi bi-people me-2"></i>Usuarios
         </a>

@@ -69,6 +69,10 @@ Route::get('/usuarios', [UserController::class, 'index'])
     Route::get('/exportar/excel', [ExportacionController::class, 'exportarExcel'])->name('exportar.excel');
 
     Route::get('/mis-consultas', [MisConsultasController::class, 'index'])->name('mis-consultas');
+<<<<<<< HEAD
+    Route::delete('/asignacion-horas/{asignacionHora}',[AsignacionHorasController::class, 'destroy'])->name('asignacion-horas.destroy');
+=======
+>>>>>>> b2cd6ceffcfe8cd4e705bc4ff01b238f9060b6ad
 });
 
     // Crear usuario

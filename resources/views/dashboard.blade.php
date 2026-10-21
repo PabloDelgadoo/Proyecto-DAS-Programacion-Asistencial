@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -18,6 +17,90 @@
             color: #263746;
             font-size: 14px;
         }
+
+        .navbar-das {
+            background: #fff;
+            border-bottom: 1px solid #e3e9ef;
+            padding: 10px 22px;
+        }
+
+        .navbar-das .navbar-brand {
+            color: #168ac4;
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .layout {
+            display: flex;
+            min-height: calc(100vh - 56px);
+        }
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 220px;
+    height: 100vh;
+    box-sizing: border-box;
+    
+    /* Configuración Flex para mandar el perfil al fondo */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* Distribuye arriba y abajo */
+
+    background: #0f172a;
+    border-right: 1px solid #1e293b;
+    padding: 20px 12px;
+}
+
+/* Contenedor del menú para que tenga scroll propio si es muy largo */
+.sidebar-top {
+    flex-grow: 1;
+    overflow-y: auto;
+}
+
+/* Sección inferior fija abajo */
+.sidebar-bottom {
+    margin-top: auto; /* Empuja todo este bloque hacia abajo */
+    padding-top: 14px;
+    border-top: 1px solid #1e293b; /* Línea divisoria tenue */
+}
+
+/* Estilos de los enlaces */
+.sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 4px;
+    border-radius: 6px;
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 13px;
+    transition: all 0.2s ease;
+}
+
+.sidebar a:hover {
+    background: #1e293b;
+    color: #f1f5f9;
+}
+
+.sidebar a.active {
+    background: #1e293b;
+    color: #00bfa5;
+    border-left: 3px solid #00bfa5;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    font-weight: 600;
+}
+
+
+.main-content {
+    margin-left: 220px;
+    min-height: 100vh;
+    padding: 24px;
+}
 
         .main-content {
             flex: 1;
@@ -166,12 +249,81 @@
 </head>
 <body>
 
-@include('partials.das-navbar')
+    <nav class="navbar navbar-das">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ route('dashboard') }}">DAS</a>
 
-<div class="ds-layout">
-    @include('partials.das-sidebar')
+            <div class="d-flex align-items-center gap-3">
+                <span class="text-secondary">
+                    <i class="bi bi-person-circle me-1"></i>
+                    {{ Auth::user()->nombre ?? Auth::user()->usuario ?? Auth::user()->email ?? 'Usuario' }}
+                </span>
 
-        <main class="ds-main main-content">
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-box-arrow-right me-1"></i>Salir
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="layout">
+ <aside class="sidebar">
+        <div class="sidebar-top">
+            <div class="brand-das">
+                <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="#00bfa5" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <div>
+                    DAS
+                    <span class="subbrand">Programación</span>
+                </div>
+            </div>
+
+            <a href="{{ route('dashboard') }}" class="sidebar-item">
+                <i class="bi bi-house"></i> Panel Principal
+            </a>
+
+            <div class="sidebar-title">
+                <span class="step-badge">01</span> Asignación
+            </div>
+            @if (Auth::user()?->rol === 'Administrador')
+            <a href="{{ route('dashboard') }}" class="active">
+                <i class="bi bi-speedometer2 me-2"></i>Dashboard
+            </a>
+
+
+                <a href="{{ route('usuarios') }}">
+                    <i class="bi bi-people me-2"></i>Usuarios
+                </a>
+
+                <a href="{{ url('/roles') }}">
+                    <i class="bi bi-shield-lock me-2"></i>Roles
+                </a>
+
+                <a href="{{ url('/bitacora') }}">
+                    <i class="bi bi-journal-text me-2"></i>Bitácora
+                </a>
+                    <a href="{{ url('/asignacion-horas') }}">
+                    <i class="bi bi-journal-text me-2"></i>Asignación de Horas
+                </a>
+                
+            @endif
+            @if (Auth::user()?->rol === 'Usuario')
+            <a href="/mis-consultas">
+                <i class="bi  me-2"></i>Mis consultas
+            </a>
+            @endif
+ <div class="sidebar-bottom">
+        <a href="{{ route('perfil') }}">
+            <i class="bi bi-person-circle me-2"></i>
+            Mi perfil
+        </a>
+    </div>
+        </div>
+    </aside>
+            @if (Auth::user()?->rol === 'Administrador')
+        <main class="main-content">
             <div class="mb-3">
                 <h1 class="page-title">Monitoreo de Cumplimiento</h1>
                 <p class="page-subtitle mb-0">
@@ -198,6 +350,26 @@
             @endif
 
 @php
+ $totalProgramadas = $asignacionesHoras->sum('horas_programadas');
+    $totalEjecutadas = $asignacionesHoras->sum('horas_ejecutadas');
+
+    $porcentajeCumplimiento = $totalProgramadas > 0
+        ? round(($totalEjecutadas / $totalProgramadas) * 100)
+        : 0;
+
+    if ($porcentajeCumplimiento < 50) {
+        $estadoSemaforo = 'rojo';
+        $textoEstado = 'Crítico';
+        $colorEstado = '#dc3545';
+    } elseif ($porcentajeCumplimiento < 80) {
+        $estadoSemaforo = 'naranja';
+        $textoEstado = 'En progreso';
+        $colorEstado = '#fd7e14';
+    } else {
+        $estadoSemaforo = 'verde';
+        $textoEstado = 'Cumplimiento adecuado';
+        $colorEstado = '#198754';
+    }
     $establecimientoFiltro = request('establecimiento_id', '');
     $mesFiltro = request('mes', '');
     $anioFiltro = request('anio', '');
@@ -326,14 +498,71 @@
 
 <!-- Contador y Tabla -->
 <section class="table-card">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-        <div>
-            <h5 class="mb-1">Detalle de cumplimiento de horas</h5>
-            <small class="text-secondary">
-                {{ $asignacionesHoras->count() }} {{ $asignacionesHoras->count() === 1 ? 'asignación' : 'asignaciones' }}
-            </small>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <h5 class="mb-1">Detalle de cumplimiento de horas</h5>
+        <small class="text-secondary">
+            {{ $asignacionesHoras->count() }}
+            {{ $asignacionesHoras->count() === 1 ? 'asignación' : 'asignaciones' }}
+        </small>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+        <div class="row align-items-center g-4">
+
+            {{-- SEMÁFORO --}}
+            <div class="col-auto">
+                <div class="semaforo">
+                    <span class="luz roja {{ $estadoSemaforo === 'rojo' ? 'encendida' : '' }}"></span>
+                    <span class="luz naranja {{ $estadoSemaforo === 'naranja' ? 'encendida' : '' }}"></span>
+                    <span class="luz verde {{ $estadoSemaforo === 'verde' ? 'encendida' : '' }}"></span>
+                </div>
+            </div>
+
+            {{-- INFORMACIÓN DEL CUMPLIMIENTO --}}
+            <div class="col">
+                <small class="text-secondary">Cumplimiento general</small>
+
+                <div class="d-flex align-items-baseline flex-wrap gap-2">
+                    <h2 class="fw-bold mb-1" style="color: {{ $colorEstado }};">
+                        {{ $porcentajeCumplimiento }}%
+                    </h2>
+
+                    <span class="badge rounded-pill"
+                          style="background: {{ $colorEstado }};">
+                        {{ $textoEstado }}
+                    </span>
+                </div>
+
+                <div class="progress mt-2" style="height: 10px;">
+                    <div
+                        class="progress-bar"
+                        role="progressbar"
+                        style="width: {{ min(100, max(0, $porcentajeCumplimiento)) }}%; background: {{ $colorEstado }};"
+                        aria-valuenow="{{ $porcentajeCumplimiento }}"
+                        aria-valuemin="0"
+                        aria-valuemax="100">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between flex-wrap gap-2 mt-3">
+                    <small class="text-secondary">
+                        Ejecutadas:
+                        <strong>{{ number_format($totalEjecutadas, 1, ',', '.') }} h</strong>
+                    </small>
+
+                    <small class="text-secondary">
+                        Programadas:
+                        <strong>{{ number_format($totalProgramadas, 1, ',', '.') }} h</strong>
+                    </small>
+                </div>
+            </div>
+
         </div>
     </div>
+</div>
 <div class="card border-0 shadow-sm rounded-4 mb-4">
     <div class="card-header bg-white border-0 px-4 pt-4">
         <h5 class="fw-bold mb-1">Usuarios con tareas asignadas</h5>
@@ -357,75 +586,87 @@
                         <th>Estado</th>
                     </tr>
                 </thead>
+
 <tbody>
-    @forelse ($usuariosConAsignaciones as $u)
-        @if ($u->asignacionesHoras->isNotEmpty())
-            @foreach ($u->asignacionesHoras as $asignacion)
-                @php
-                    $programadas = (float) $asignacion->horas_programadas;
-                    $ejecutadas = (float) $asignacion->horas_ejecutadas;
+    @foreach ($usuariosConAsignaciones as $u)
+        @foreach ($u->asignacionesHoras as $asignacion)
+            @php
+                // Aplicar los filtros del dashboard
+                $establecimientoFiltro = request('establecimiento_id', '');
+                $mesFiltro = request('mes', '');
+                $anioFiltro = request('anio', '');
 
-                    $porcentaje = $programadas > 0
-                        ? round(($ejecutadas / $programadas) * 100, 1)
-                        : 0;
-                @endphp
+                if (
+                    $establecimientoFiltro !== '' &&
+                    (string) ($u->establecimiento_id ?? '') !== (string) $establecimientoFiltro
+                ) {
+                    continue;
+                }
 
-                <tr>
-                    <td>{{ $u->nombre }} {{ $u->apellido }}</td>
+                if (
+                    $mesFiltro !== '' &&
+                    (int) $asignacion->mes !== (int) $mesFiltro
+                ) {
+                    continue;
+                }
 
-                    <td>{{ $u->rut }}</td>
+                if (
+                    $anioFiltro !== '' &&
+                    (int) $asignacion->anio !== (int) $anioFiltro
+                ) {
+                    continue;
+                }
 
-                    <td>
-                        {{ $u->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
-                    </td>
+                // No mostrar registros sin nombre de tarea
+                if (empty(trim($asignacion->nombre ?? ''))) {
+                    continue;
+                }
 
-                    <td>
-                        {{ $asignacion->nombre ?: 'Sin tarea asignada' }}
-                    </td>
+                $programadas = (float) ($asignacion->horas_programadas ?? 0);
+                $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
 
-                    <td>
-                        {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}
-                    </td>
+                $porcentaje = $programadas > 0
+                    ? round(($ejecutadas / $programadas) * 100, 1)
+                    : 0;
+            @endphp
 
-                    <td>
-                        {{ number_format($programadas, 1, ',', '.') }} h
-                    </td>
-
-                    <td>
-                        {{ number_format($ejecutadas, 1, ',', '.') }} h
-                    </td>
-
-                    <td>
-                        @if ($porcentaje >= 80)
-                            <span class="badge bg-success">Adecuado</span>
-                        @elseif ($porcentaje >= 50)
-                            <span class="badge bg-warning text-dark">En seguimiento</span>
-                        @else
-                            <span class="badge bg-danger">Crítico</span>
-                        @endif
-                    </td>
-                </tr>
-            @endforeach
-        @else
             <tr>
                 <td>{{ $u->nombre }} {{ $u->apellido }}</td>
+
                 <td>{{ $u->rut }}</td>
+
                 <td>
-                    {{ $u->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
+                    {{ $u->establecimientoAsignado?->nombre ?? '' }}
                 </td>
-                <td colspan="5" class="text-muted">
-                    Sin tareas ni horas asignadas
+
+                <td>{{ $asignacion->nombre }}</td>
+
+                <td>
+                    {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}
+                </td>
+
+                <td>{{ number_format($programadas, 1, ',', '.') }} h</td>
+
+@php
+    $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
+@endphp
+
+<td>{{ number_format($ejecutadas, 1, ',', '.') }} h</td>
+
+                <td>
+                    @if ($porcentaje >= 80)
+                        <span class="badge bg-success">Adecuado</span>
+                    @elseif ($porcentaje >= 50)
+                        <span class="badge bg-warning text-dark">En seguimiento</span>
+                    @else
+                        <span class="badge bg-danger">Crítico</span>
+                    @endif
                 </td>
             </tr>
-        @endif
-    @empty
-        <tr>
-            <td colspan="8" class="text-center text-muted py-4">
-                No hay usuarios registrados.
-            </td>
-        </tr>
-    @endforelse
+        @endforeach
+    @endforeach
 </tbody>
+
             </table>
         </div>
     </div>
@@ -437,4 +678,3 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
-

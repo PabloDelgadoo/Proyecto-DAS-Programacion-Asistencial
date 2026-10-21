@@ -328,6 +328,35 @@
         font-size: 13px;
     }
 
+/* Columna Acciones */
+.col-acciones {
+    width: 290px;
+    min-width: 290px;
+    vertical-align: middle;
+    text-align: center;
+}
+
+/* Alineación uniforme de los botones */
+.acciones {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    width: 100%;
+    max-width: 200px;
+    margin: 0 auto;
+}
+
+.acciones .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 34px;
+    white-space: nowrap;
+}
+
     @media (max-width: 850px) {
         .layout-das {
             flex-direction: column;
@@ -390,8 +419,59 @@
 
 @include('partials.das-navbar')
 
-<div class="ds-layout">
-    @include('partials.das-sidebar')
+<div class="layout-das">
+    <aside class="sidebar">
+        <div class="sidebar-top">
+            <div class="brand-das">
+                <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="#00bfa5" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <div>
+                    DAS
+                    <span class="subbrand">Programación</span>
+                </div>
+            </div>
+
+            <a href="{{ route('dashboard') }}" class="sidebar-item">
+                <i class="bi bi-house"></i> Panel Principal
+            </a>
+
+            <div class="sidebar-title">
+                <span class="step-badge">01</span> Asignación
+            </div>
+            @if (Auth::user()?->rol === 'Administrador')
+            <a href="{{ route('dashboard') }}">
+                <i class="bi bi-speedometer2 me-2"></i>Dashboard
+            </a>
+
+
+                <a href="{{ route('usuarios') }}" class="active">
+                    <i class="bi bi-people me-2"></i>Usuarios
+                </a>
+
+                <a href="{{ url('/roles') }}">
+                    <i class="bi bi-shield-lock me-2"></i>Roles
+                </a>
+
+                <a href="{{ url('/bitacora') }}">
+                    <i class="bi bi-journal-text me-2"></i>Bitácora
+                </a>
+                    <a href="{{ url('/asignacion-horas') }}">
+                    <i class="bi bi-journal-text me-2"></i>Asignación de Horas
+                </a>
+                
+            @endif
+            @if (Auth::user()?->rol === 'Usuario')
+            <a href="/mis-consultas">
+                <i class="bi  me-2"></i>Mis consultas
+            </a>
+            @endif
+ <div class="sidebar-bottom">
+        <a href="{{ route('perfil') }}">
+            <i class="bi bi-person-circle me-2"></i>
+            Mi perfil
+        </a>
+    </div>
+        </div>
+    </aside>
 
     <main class="ds-main content-das">
         <h1 class="page-title">Gestión de usuarios</h1>
@@ -523,10 +603,6 @@
                                                 data-bs-toggle="modal" data-bs-target="#editarUsuario{{ $u->id }}">
                                                 <i class="bi bi-pencil"></i> Editar
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-das"
-                                                data-bs-toggle="modal" data-bs-target="#agregarConsulta{{ $u->id }}">
-                                                <i class="bi bi-plus-lg"></i> Consulta
-                                            </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger"
                                                 data-bs-toggle="modal" data-bs-target="#quitarConsulta{{ $u->id }}">
                                                 <i class="bi bi-dash-circle"></i> Quitar consulta
@@ -614,71 +690,97 @@
     </div>
 </div>
 
-        <div class="modal fade" id="agregarConsulta{{ $u->id }}" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
-                    <form action="{{ route('consultas.store') }}" method="POST">
-                        @csrf
-                        <input type="hidden" name="usuario_id" value="{{ $u->id }}">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Agregar consulta a {{ $u->nombre }} {{ $u->apellido }}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="mb-3">
-                                <label class="form-label">Nombre de la consulta</label>
-                                <input type="text" name="nombre" class="form-control" placeholder="Ej. Atención Primaria" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Meta mensual</label>
-                                <input type="number" name="meta_mensual" class="form-control" min="0" value="0" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Realizadas</label>
-                                <input type="number" name="realizadas" class="form-control" min="0" value="0" required>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-light-das" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="submit" class="btn btn-das"><i class="bi bi-plus-lg me-1"></i>Asignar consulta</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+       
 
-        <div class="modal fade" id="quitarConsulta{{ $u->id }}" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
-                    <form action="{{ route('consultas.quitar', $u->id) }}" method="POST">
-                        @csrf
-                        @method('DELETE')
-                        <div class="modal-header">
-                            <h5 class="modal-title">Quitar consulta de {{ $u->nombre }} {{ $u->apellido }}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+<div class="modal fade" id="quitarConsulta{{ $u->id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+
+            <form action="{{ route('asignacion-horas.destroy', $u->id) }}" method="POST">
+                @csrf
+                @method('DELETE')
+
+                <!-- Encabezado -->
+                <div class="modal-header border-0 pb-2">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center"
+                             style="width: 46px; height: 46px; background: #fdecec; color: #dc3545;">
+                            <i class="bi bi-trash3 fs-4"></i>
                         </div>
-                        <div class="modal-body">
-                            <label class="form-label">Selecciona la consulta que deseas quitar</label>
-                            <select name="consulta_id" class="form-select" required>
-                                <option value="">Seleccionar consulta</option>
-                                @foreach($consultas->where('usuario_id', $u->id) as $consulta)
-                                    <option value="{{ $consulta->id }}">{{ $consulta->nombre }}</option>
-                                @endforeach
-                            </select>
-                            <p class="text-secondary mt-3 mb-0">
-                                La consulta seleccionada se eliminará de este usuario.
-                            </p>
+
+                        <div>
+                            <h5 class="modal-title fw-bold mb-1">
+                                Quitar tarea asignada
+                            </h5>
+                            <small class="text-secondary">
+                                {{ $u->nombre }} {{ $u->apellido }}
+                            </small>
                         </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-light-das" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="submit" class="btn btn-danger">
-                                <i class="bi bi-trash me-1"></i>Quitar consulta
-                            </button>
-                        </div>
-                    </form>
+                    </div>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
-            </div>
+
+                <!-- Contenido -->
+                <div class="modal-body pt-3">
+                    <p class="text-secondary mb-3">
+                        Selecciona la tarea que deseas quitar de este usuario.
+                    </p>
+
+                    <label for="asignacion_id_{{ $u->id }}" class="form-label fw-semibold">
+                        Tarea asignada
+                    </label>
+
+                    <select
+                        name="asignacion_id"
+                        id="asignacion_id_{{ $u->id }}"
+                        class="form-select"
+                        required
+                    >
+                        <option value="">Seleccionar tarea...</option>
+                        @foreach($u->asignacionesHoras as $asignacion)
+                            <option value="{{ $asignacion->id }}">
+                                {{ $asignacion->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    @if($u->asignacionesHoras->isEmpty())
+                        <div class="alert alert-light border mt-3 mb-0 small text-secondary">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Este usuario no tiene tareas asignadas para quitar.
+                        </div>
+                    @else
+                        <div class="mt-3 small text-secondary">
+                            <i class="bi bi-info-circle me-1"></i>
+                            La tarea seleccionada se eliminará de forma permanente.
+                        </div>
+                    @endif
+                </div>
+
+                <!-- Botones -->
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light border"
+                            data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn-danger"
+                        @disabled($u->asignacionesHoras->isEmpty())
+                    >
+                        <i class="bi bi-trash3 me-1"></i>
+                        Quitar tarea
+                    </button>
+                </div>
+
+            </form>
         </div>
+    </div>
+</div>
+
     @endforeach
 @endif
 

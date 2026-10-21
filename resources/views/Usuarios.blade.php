@@ -160,13 +160,15 @@
                                 <td>{{ $u->usuario }}</td>
                                 <td>{{ $u->rol }}</td>
                                 <td>{{ $u->establecimientoAsignado?->nombre ?? $u->establecimiento ?? 'Sin establecimiento' }}</td>
-                                <td>
-                                    @forelse($consultasUsuario as $consulta)
-                                        <span class="consulta-item">{{ $consulta->nombre }}</span>
-                                    @empty
-                                        <span class="text-secondary">Sin consultas</span>
-                                    @endforelse
-                                </td>
+<td>
+    @forelse($consultasUsuario as $consulta)
+        <span class="consulta-item">
+            {{ $consulta->nombre ?? 'Consulta sin nombre' }}
+        </span>
+    @empty
+        <span class="text-secondary">Sin consultas asignadas</span>
+    @endforelse
+</td>
                                 <td>
                                     @if((int)$u->estado === 1)
                                         <span class="estado-activo">● Activo</span>
