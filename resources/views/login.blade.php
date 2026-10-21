@@ -224,7 +224,7 @@
                 </div>
                 <div class="text-start">
                     <h1 class="brand-title">DAS</h1>
-                    <div class="brand-subtitle">DROGUERÍA</div>
+                    <div class="brand-subtitle">PROGRAMACIÓN</div>
                 </div>
             </div>
             <p class="text-muted small mb-0">Sistema de Gestión y Control Asistencial</p>

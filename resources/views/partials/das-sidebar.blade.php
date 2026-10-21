@@ -1,33 +1,42 @@
-{{-- Sidebar compartido: la pestaña activa se marca sola según la URL --}}
+{{-- Menú lateral compartido: la pestaña activa se marca sola según la URL --}}
 @php($esAdminMenu = Auth::user()?->rol === 'Administrador')
 <aside class="ds-sidebar">
-    @if($esAdminMenu)
-        <a href="{{ route('dashboard') }}" class="{{ request()->is('dashboard*') ? 'active' : '' }}">
-            <i class="bi bi-speedometer2 me-2"></i>Dashboard
+    <div class="ds-sidebar-top">
+        <a href="{{ route('dashboard') }}" class="ds-sidebar-marca">
+            <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="#00bfa5" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <div>DAS<span>Programación</span></div>
         </a>
-    @if($esAdminMenu)
-        <a href="{{ route('dashboard') }}" class="{{ request()->is('dashboard*') ? 'active' : '' }}">
-            <i class="bi bi-speedometer2 me-2"></i>Dashboard
+
+        <p class="ds-sidebar-titulo">Menú principal</p>
+
+        @if($esAdminMenu)
+            <a href="{{ route('dashboard') }}" class="ds-link {{ request()->is('dashboard*') ? 'active' : '' }}">
+                <i class="bi bi-speedometer2"></i>Dashboard
+            </a>
+            <a href="{{ route('usuarios') }}" class="ds-link {{ request()->is('usuarios*') ? 'active' : '' }}">
+                <i class="bi bi-people"></i>Usuarios
+            </a>
+            <a href="{{ route('roles') }}" class="ds-link {{ request()->is('roles*') ? 'active' : '' }}">
+                <i class="bi bi-shield-lock"></i>Roles
+            </a>
+            <a href="{{ route('bitacora') }}" class="ds-link {{ request()->is('bitacora*') ? 'active' : '' }}">
+                <i class="bi bi-journal-text"></i>Bitácora
+            </a>
+            <a href="{{ route('asignacion-horas.index') }}" class="ds-link {{ request()->is('asignacion-horas*') ? 'active' : '' }}">
+                <i class="bi bi-clock-history"></i>Asignación de Horas
+            </a>
+        @endif
+
+        @if(Auth::user()?->rol === 'Usuario')
+            <a href="{{ route('mis-consultas') }}" class="ds-link {{ request()->is('mis-consultas*') ? 'active' : '' }}">
+                <i class="bi bi-clipboard-check"></i>Mis consultas
+            </a>
+        @endif
+    </div>
+
+    <div class="ds-sidebar-bottom">
+        <a href="{{ route('perfil') }}" class="ds-link {{ request()->is('perfil*') ? 'active' : '' }}">
+            <i class="bi bi-person-circle"></i>Mi perfil
         </a>
-        <a href="{{ route('usuarios') }}" class="{{ request()->is('usuarios*') ? 'active' : '' }}">
-            <i class="bi bi-people me-2"></i>Usuarios
-        </a>
-        <a href="{{ route('roles') }}" class="{{ request()->is('roles*') ? 'active' : '' }}">
-            <i class="bi bi-shield-lock me-2"></i>Roles
-        </a>
-        <a href="{{ route('bitacora') }}" class="{{ request()->is('bitacora*') ? 'active' : '' }}">
-            <i class="bi bi-journal-text me-2"></i>Bitácora
-        </a>
-        <a href="{{ route('asignacion-horas.index') }}" class="{{ request()->is('asignacion-horas*') ? 'active' : '' }}">
-            <i class="bi bi-clock-history me-2"></i>Asignación de Horas
-        </a>
-    @endif
-    @if(Auth::user()?->rol === 'Usuario')
-        <a href="{{ route('mis-consultas') }}" class="{{ request()->is('mis-consultas*') ? 'active' : '' }}">
-            <i class="bi bi-clipboard-check me-2"></i>Mis consultas
-        </a>
-    @endif
-    <a href="{{ route('perfil') }}" class="{{ request()->is('perfil*') ? 'active' : '' }}">
-        <i class="bi bi-person me-2"></i>Mi perfil
-    </a>
+    </div>
 </aside>
