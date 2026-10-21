@@ -407,6 +407,7 @@
         }
     }
 </style>
+    @include('partials.das-estilos')
 </head>
 <body>
 @php
@@ -472,14 +473,7 @@
         </div>
     </aside>
 
-    <div class="main-wrapper">
-        <header class="navbar-das">
-            <div>
-                <span style="font-weight: 600; color: #465b6b;">Red Asistencial Comunal</span>
-            </div>
-        </header>
-
-    <main class="content-das">
+    <main class="ds-main content-das">
         <h1 class="page-title">Gestión de usuarios</h1>
         <p class="page-subtitle">Administra usuarios, establecimientos y consultas asignadas.</p>
 

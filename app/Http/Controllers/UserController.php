@@ -19,7 +19,12 @@ public function dashboard(Request $request)
     $usuario = auth()->user();
     
     $esAdmin = $usuario->rol === 'Administrador';
-    
+
+    // El Dashboard es solo para el Administrador; el Usuario va a "Mis consultas".
+    if (!$esAdmin) {
+        return redirect()->route('mis-consultas');
+    }
+
     $establecimientos = \App\Models\Establecimiento::orderBy('nombre')->get();
     $usuarios = \App\Models\Usuario::all();
 
