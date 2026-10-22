@@ -408,6 +408,7 @@
                                     id="nombre"
                                     class="form-control"
                                     value="{{ old('nombre', $usuarioActual->nombre ?? $usuarioActual->name ?? '') }}"
+                                    maxlength="50"
                                     required
                                 >
                             </div>
@@ -420,6 +421,7 @@
                                     id="apellido"
                                     class="form-control"
                                     value="{{ old('apellido', $usuarioActual->apellido ?? '') }}"
+                                    maxlength="50"
                                     required
                                 >
                             </div>
@@ -432,6 +434,9 @@
                                     id="rut"
                                     class="form-control"
                                     value="{{ old('rut', $usuarioActual->rut ?? '') }}"
+                                    maxlength="12"
+                                    placeholder="12.345.678-9"
+                                    data-rut
                                     required
                                 >
                             </div>
@@ -445,6 +450,7 @@
                                         id="email"
                                         class="form-control"
                                         value="{{ old('email', $usuarioActual->email) }}"
+                                        maxlength="100"
                                         required
                                     >
                                 </div>
@@ -457,6 +463,7 @@
                                         id="usuario"
                                         class="form-control"
                                         value="{{ old('usuario', $usuarioActual->usuario ?? '') }}"
+                                        maxlength="30"
                                         required
                                     >
                                 </div>
@@ -531,5 +538,6 @@
             });
         }, 3000);
     </script>
+@include('partials.rut-formato')
 </body>
 </html>
