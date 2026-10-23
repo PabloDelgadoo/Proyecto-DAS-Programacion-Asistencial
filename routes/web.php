@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Consulta;
 use App\Http\Controllers\ExportacionController;
 use App\Http\Controllers\MisConsultasController;
+use App\Http\Controllers\NotificacionController;
 // Rutas de Autenticación
 Route::get('/', [AuthController::class, 'index'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
@@ -69,6 +70,11 @@ Route::get('/usuarios', [UserController::class, 'index'])
     Route::get('/exportar/excel', [ExportacionController::class, 'exportarExcel'])->name('exportar.excel');
 
     Route::get('/mis-consultas', [MisConsultasController::class, 'index'])->name('mis-consultas');
+
+    // Notificaciones del administrador
+    Route::get('/notificaciones', [NotificacionController::class, 'index'])->name('notificaciones.index');
+    Route::post('/notificaciones/leer-todas', [NotificacionController::class, 'leerTodas'])->name('notificaciones.leer-todas');
+    Route::post('/notificaciones/{notificacion}/leer', [NotificacionController::class, 'leer'])->name('notificaciones.leer');
     Route::delete('/asignacion-horas/{asignacionHora}',[AsignacionHorasController::class, 'destroy'])->name('asignacion-horas.destroy');
 });
 

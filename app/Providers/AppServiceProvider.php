@@ -12,6 +12,10 @@ use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
+use App\Models\Notificacion;
+use App\Services\MotorNotificaciones;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -34,6 +38,40 @@ class AppServiceProvider extends ServiceProvider
         Consulta::observe(BitacoraObserver::class);
         AsignacionHora::observe(BitacoraObserver::class);
         Establecimiento::observe(BitacoraObserver::class);
+
+        // Notificaciones: avisar cuando una tarea asignada se completa.
+        AsignacionHora::updated(function (AsignacionHora $asignacion) {
+            MotorNotificaciones::alActualizarAsignacion($asignacion);
+            MotorNotificaciones::revisarAsignacion($asignacion);
+        });
+
+        // Notificaciones: si se crea una tarea con fecha límite cercana o pasada, avisar al tiro.
+        AsignacionHora::created(function (AsignacionHora $asignacion) {
+            MotorNotificaciones::revisarAsignacion($asignacion);
+        });
+
+        // Notificaciones: datos para la campana (barra superior) y el menú lateral.
+        View::composer(['partials.das-navbar', 'partials.das-sidebar'], function ($view) {
+            $noLeidas = 0;
+            $recientes = collect();
+
+            if (Auth::user()?->rol === 'Administrador') {
+                try {
+                    MotorNotificaciones::revisarVencimientos();
+
+                    $noLeidas = Notificacion::where('usuario_id', Auth::id())->noLeidas()->count();
+                    $recientes = Notificacion::where('usuario_id', Auth::id())
+                        ->orderByDesc('created_at')
+                        ->orderByDesc('id')
+                        ->limit(6)
+                        ->get();
+                } catch (\Throwable $e) {
+                    report($e); // si falta la tabla, la página igual carga
+                }
+            }
+
+            $view->with('notifNoLeidas', $noLeidas)->with('notifRecientes', $recientes);
+        });
 
         // Bitácora: inicios y cierres de sesión.
         Event::listen(Login::class, function (Login $evento) {

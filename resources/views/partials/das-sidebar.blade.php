@@ -25,6 +25,12 @@
             <a href="{{ route('asignacion-horas.index') }}" class="ds-link {{ request()->is('asignacion-horas*') ? 'active' : '' }}">
                 <i class="bi bi-clock-history"></i>Asignación de Horas
             </a>
+            <a href="{{ route('notificaciones.index') }}" class="ds-link {{ request()->is('notificaciones*') ? 'active' : '' }}">
+                <i class="bi bi-bell"></i>Notificaciones
+                @if(($notifNoLeidas ?? 0) > 0)
+                    <span class="ds-link-contador">{{ $notifNoLeidas > 9 ? '9+' : $notifNoLeidas }}</span>
+                @endif
+            </a>
         @endif
 
         @if(Auth::user()?->rol === 'Usuario')
