@@ -50,7 +50,7 @@
 </head>
 <body>
     <h1>Reporte de Cumplimiento DAS</h1>
-    <p class="subtitulo">Estado de cumplimiento de consultas</p>
+    <p class="subtitulo">Programación vs. ejecución de horas por profesional</p>
 
     <p>
         <strong>Fecha de generación:</strong>
@@ -67,21 +67,23 @@
     <table>
         <thead>
             <tr>
-                <th>Consulta</th>
+                <th>Tarea</th>
                 <th>Usuario</th>
                 <th>Establecimiento</th>
-                <th>Meta mensual</th>
-                <th>Realizadas</th>
+                <th>Horas programadas</th>
+                <th>Horas ejecutadas</th>
+                <th>Brecha (hrs)</th>
                 <th>Cumplimiento</th>
             </tr>
         </thead>
         <tbody>
            @forelse ($asignaciones as $asignacion)
                 @php
-                    $meta = (float) ($asignacion->meta_mensual ?? 0);
-                    $realizadas = (float) ($asignacion->realizadas ?? 0);
-                    $porcentaje = $meta > 0
-                        ? round(($realizadas / $meta) * 100, 1)
+                    $programadas = (float) ($asignacion->horas_programadas ?? 0);
+                    $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
+                    $brecha = $ejecutadas - $programadas;
+                    $porcentaje = $programadas > 0
+                        ? round(($ejecutadas / $programadas) * 100, 1)
                         : 0;
                 @endphp
 
@@ -93,14 +95,15 @@
                     <td>
                         {{ $asignacion->usuario?->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
                     </td>
-                    <td>{{ number_format($meta, 1, ',', '.') }}</td>
-                    <td>{{ number_format($realizadas, 1, ',', '.') }}</td>
+                    <td>{{ number_format($programadas, 1, ',', '.') }}</td>
+                    <td>{{ number_format($ejecutadas, 1, ',', '.') }}</td>
+                    <td>{{ number_format($brecha, 1, ',', '.') }}</td>
                     <td>{{ number_format($porcentaje, 1, ',', '.') }}%</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="vacio">
-                        No existen consultas para los filtros seleccionados.
+                    <td colspan="7" class="vacio">
+                        No existen registros para los filtros seleccionados.
                     </td>
                 </tr>
             @endforelse

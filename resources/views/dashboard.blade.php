@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Monitoreo de Cumplimiento - DAS</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
 
     <style>
         
@@ -281,26 +281,12 @@
             @endif
 
 @php
- $totalProgramadas = $asignacionesHoras->sum('horas_programadas');
+    $umbralAmarillo = $umbrales['amarillo'] ?? 50;
+    $umbralVerde = $umbrales['verde'] ?? 80;
+
+    $totalProgramadas = $asignacionesHoras->sum('horas_programadas');
     $totalEjecutadas = $asignacionesHoras->sum('horas_ejecutadas');
 
-    $porcentajeCumplimiento = $totalProgramadas > 0
-        ? round(($totalEjecutadas / $totalProgramadas) * 100)
-        : 0;
-
-    if ($porcentajeCumplimiento < 50) {
-        $estadoSemaforo = 'rojo';
-        $textoEstado = 'Crítico';
-        $colorEstado = '#dc3545';
-    } elseif ($porcentajeCumplimiento < 80) {
-        $estadoSemaforo = 'naranja';
-        $textoEstado = 'En progreso';
-        $colorEstado = '#fd7e14';
-    } else {
-        $estadoSemaforo = 'verde';
-        $textoEstado = 'Cumplimiento adecuado';
-        $colorEstado = '#198754';
-    }
     $establecimientoFiltro = request('establecimiento_id', '');
     $mesFiltro = request('mes', '');
     $anioFiltro = request('anio', '');
@@ -351,6 +337,22 @@
     $porcentajeGeneral = $totalProgramadas > 0
         ? round(($totalEjecutadas / $totalProgramadas) * 100, 1)
         : 0;
+
+    $porcentajeCumplimiento = $porcentajeGeneral;
+
+    if ($porcentajeCumplimiento < $umbralAmarillo) {
+        $estadoSemaforo = 'rojo';
+        $textoEstado = 'Crítico';
+        $colorEstado = '#dc3545';
+    } elseif ($porcentajeCumplimiento < $umbralVerde) {
+        $estadoSemaforo = 'naranja';
+        $textoEstado = 'En progreso';
+        $colorEstado = '#fd7e14';
+    } else {
+        $estadoSemaforo = 'verde';
+        $textoEstado = 'Cumplimiento adecuado';
+        $colorEstado = '#198754';
+    }
 
     $aniosDisponibles = $asignaciones
         ->pluck('anio')
@@ -503,12 +505,18 @@
     </div>
 
 <div class="d-flex justify-content-start align-items-center gap-2 mb-4 ms-3">
-    <a href="{{ route('dashboard.exportar.excel') }}"
+    @php
+        $filtrosExportacion = array_filter(
+            request()->only(['establecimiento_id', 'mes', 'anio']),
+            fn ($valor) => $valor !== null && $valor !== ''
+        );
+    @endphp
+    <a href="{{ route('dashboard.exportar.excel', $filtrosExportacion) }}"
        class="btn btn-success">
         <i class="bi bi-file-earmark-excel me-2"></i>
         Exportar Excel
     </a>
-    <a href="{{ route('dashboard.exportar.pdf') }}"
+    <a href="{{ route('dashboard.exportar.pdf', $filtrosExportacion) }}"
        class="btn btn-danger">
         <i class="bi bi-file-earmark-pdf me-2"></i>
         Exportar PDF
@@ -598,9 +606,9 @@
 <td>{{ number_format($ejecutadas, 1, ',', '.') }} h</td>
 
                 <td>
-                    @if ($porcentaje >= 80)
+                    @if ($porcentaje >= $umbralVerde)
                         <span class="badge bg-success">Adecuado</span>
-                    @elseif ($porcentaje >= 50)
+                    @elseif ($porcentaje >= $umbralAmarillo)
                         <span class="badge bg-warning text-dark">En seguimiento</span>
                     @else
                         <span class="badge bg-danger">Crítico</span>
@@ -619,6 +627,6 @@
         </main>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 </body>
 </html>

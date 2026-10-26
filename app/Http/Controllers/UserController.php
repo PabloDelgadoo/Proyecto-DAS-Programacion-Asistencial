@@ -97,6 +97,8 @@ $consultas = \App\Models\Consulta::with([
 })
 ->get();
 
+$umbrales = \App\Models\Configuracion::umbrales();
+
 return view('dashboard', compact(
     'usuario',
     'esAdmin',
@@ -105,7 +107,8 @@ return view('dashboard', compact(
     'consultasUsuario',
     'asignacionesHoras',
     'establecimientos',
-    'usuariosConAsignaciones'
+    'usuariosConAsignaciones',
+    'umbrales'
 ));
 }
 public function establecimientoAsignado(): BelongsTo

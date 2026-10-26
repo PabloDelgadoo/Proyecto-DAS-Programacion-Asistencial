@@ -3,6 +3,7 @@
 use App\Http\Controllers\AsignacionHorasController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BitacoraController;
+use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\ConsultaController;
 use App\Http\Controllers\ExportacionController;
 use App\Http\Controllers\MisConsultasController;
@@ -37,6 +38,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/usuarios/{id}', [UserController::class, 'actualizar'])->name('usuarios.actualizar');
         Route::patch('/usuarios/{usuario}/estado', [UserController::class, 'cambiarEstado'])->name('usuarios.estado');
         Route::get('/roles', fn () => view('roles'))->name('roles');
+
+        Route::get('/configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
+        Route::post('/configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
 
         Route::post('/asignacion-horas', [AsignacionHorasController::class, 'store'])->name('asignacion-horas.store');
         Route::put('/asignacion-horas/{asignacionHora}', [AsignacionHorasController::class, 'update'])->name('asignacion-horas.update');

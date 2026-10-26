@@ -19,6 +19,9 @@
             <a href="{{ route('roles') }}" class="ds-link {{ request()->is('roles*') ? 'active' : '' }}">
                 <i class="bi bi-shield-lock"></i>Roles
             </a>
+            <a href="{{ route('configuracion.index') }}" class="ds-link {{ request()->is('configuracion*') ? 'active' : '' }}">
+                <i class="bi bi-sliders"></i>Configuración
+            </a>
             <a href="{{ route('bitacora') }}" class="ds-link {{ request()->is('bitacora*') ? 'active' : '' }}">
                 <i class="bi bi-journal-text"></i>Bitácora
             </a>
