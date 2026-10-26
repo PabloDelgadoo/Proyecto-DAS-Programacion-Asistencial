@@ -11,6 +11,7 @@ use App\Models\Consulta;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Establecimiento;
 use Illuminate\Validation\Rule;
+use App\Rules\RutValido;
 
 class UserController extends Controller
 {
@@ -179,14 +180,18 @@ public function establecimientoAsignado(): BelongsTo
             abort(403, 'No tienes permiso para crear usuarios.');
         }
 
+        // El RUT se guarda siempre con el mismo formato (12345678-9) para no duplicarlo.
+        $request->merge(['rut' => RutValido::formatear($request->input('rut'))]);
+
         $datos = $request->validate([
-            'nombre' => 'required|string|max:255',
-            'apellido' => 'required|string|max:255',
-            'rut' => 'required|string|max:20|unique:usuarios,rut',
-            'usuario' => 'required|string|max:255|unique:usuarios,usuario',
+            'nombre' => 'required|string|max:50',
+            'apellido' => 'required|string|max:50',
+            'rut' => ['required', 'string', 'max:12', new RutValido(), 'unique:usuarios,rut'],
+            'usuario' => 'required|string|max:30|unique:usuarios,usuario',
+            'email' => 'required|email|max:100|unique:usuarios,email',
             'rol' => 'required|in:Administrador,Usuario',
             'establecimiento_id' => 'required|integer|exists:establecimientos,id',
-        ]);
+        ], $this->mensajesValidacion(), $this->nombresCampos());
 
         $usuario = new Usuario();
 
@@ -194,6 +199,7 @@ public function establecimientoAsignado(): BelongsTo
         $usuario->apellido = $datos['apellido'];
         $usuario->rut = $datos['rut'];
         $usuario->usuario = $datos['usuario'];
+        $usuario->email = $datos['email'];
         $usuario->password = Hash::make($datos['rut']);
         $usuario->rol = $datos['rol'];
         $usuario->establecimiento_id = $datos['establecimiento_id'];
@@ -212,28 +218,42 @@ public function actualizar(Request $request, $id)
 
     $usuario = Usuario::findOrFail($id);
 
+    $request->merge(['rut' => RutValido::formatear($request->input('rut'))]);
+
     $datos = $request->validate([
-        'nombre' => 'required|string|max:255',
-        'apellido' => 'required|string|max:255',
+        'nombre' => 'required|string|max:50',
+        'apellido' => 'required|string|max:50',
         'rut' => [
             'required',
             'string',
+            'max:12',
+            new RutValido(),
             Rule::unique('usuarios', 'rut')->ignore($usuario->id),
         ],
         'usuario' => [
             'required',
             'string',
+            'max:30',
             Rule::unique('usuarios', 'usuario')->ignore($usuario->id),
+        ],
+        'email' => [
+            'nullable',
+            'email',
+            'max:100',
+            Rule::unique('usuarios', 'email')->ignore($usuario->id),
         ],
         'rol' => 'required|in:Administrador,Usuario',
         'establecimiento_id' => 'nullable|exists:establecimientos,id',
         'estado' => 'required|boolean',
-    ]);
+    ], $this->mensajesValidacion(), $this->nombresCampos());
 
     $usuario->nombre = $datos['nombre'];
     $usuario->apellido = $datos['apellido'];
     $usuario->rut = $datos['rut'];
     $usuario->usuario = $datos['usuario'];
+    if (!empty($datos['email'])) {
+        $usuario->email = $datos['email'];
+    }
     $usuario->rol = $datos['rol'];
     $usuario->establecimiento_id =
         $datos['establecimiento_id'] ?? null;
@@ -250,18 +270,28 @@ public function actualizar(Request $request, $id)
     {
         $usuario = Auth::user();
 
+        $request->merge(['rut' => RutValido::formatear($request->input('rut'))]);
+
+        // El formulario de perfil muestra "correo" o "usuario" según la cuenta,
+        // por eso los dos son opcionales aquí (se valida el que venga).
         $datos = $request->validate([
-            'nombre' => 'required|string|max:255',
-            'apellido' => 'required|string|max:255',
-            'rut' => 'required|string|max:20',
-            'usuario' => 'required|string|max:255',
+            'nombre' => 'required|string|max:50',
+            'apellido' => 'required|string|max:50',
+            'rut' => ['required', 'string', 'max:12', new RutValido(), Rule::unique('usuarios', 'rut')->ignore($usuario->id)],
+            'usuario' => ['sometimes', 'required', 'string', 'max:30', Rule::unique('usuarios', 'usuario')->ignore($usuario->id)],
+            'email' => ['sometimes', 'required', 'email', 'max:100', Rule::unique('usuarios', 'email')->ignore($usuario->id)],
             'foto' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-        ]);
+        ], $this->mensajesValidacion(), $this->nombresCampos());
 
         $usuario->nombre = $datos['nombre'];
         $usuario->apellido = $datos['apellido'];
         $usuario->rut = $datos['rut'];
-        $usuario->usuario = $datos['usuario'];
+        if (isset($datos['usuario'])) {
+            $usuario->usuario = $datos['usuario'];
+        }
+        if (isset($datos['email'])) {
+            $usuario->email = $datos['email'];
+        }
 
         if ($request->hasFile('foto')) {
             if ($usuario->foto_perfil) {
@@ -302,5 +332,35 @@ public function actualizar(Request $request, $id)
 
         return redirect()->route('perfil')
             ->with('success', 'Foto de perfil actualizada correctamente.');
+    }
+
+    /** Mensajes de validación en español para los formularios de usuarios. */
+    private function mensajesValidacion(): array
+    {
+        return [
+            'required' => 'El campo :attribute es obligatorio.',
+            'max' => 'El campo :attribute no puede tener más de :max caracteres.',
+            'email' => 'Ingresa un correo electrónico válido.',
+            'unique' => 'El :attribute ingresado ya está registrado.',
+            'exists' => 'El :attribute seleccionado no es válido.',
+            'in' => 'El :attribute seleccionado no es válido.',
+            'image' => 'La foto debe ser una imagen.',
+            'mimes' => 'La foto debe ser JPG o PNG.',
+            'foto.max' => 'La foto no puede pesar más de 2 MB.',
+        ];
+    }
+
+    /** Nombres que se muestran en los mensajes de error. */
+    private function nombresCampos(): array
+    {
+        return [
+            'nombre' => 'nombre',
+            'apellido' => 'apellido',
+            'rut' => 'RUT',
+            'usuario' => 'nombre de usuario',
+            'email' => 'correo',
+            'rol' => 'rol',
+            'establecimiento_id' => 'establecimiento',
+        ];
     }
 }

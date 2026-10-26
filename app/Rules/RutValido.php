@@ -7,6 +7,21 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 class RutValido implements ValidationRule
 {
+    /**
+     * Deja el RUT en un solo formato para guardarlo: 12345678-9
+     * (sin puntos, con guion y la K en mayúscula).
+     */
+    public static function formatear(?string $rut): string
+    {
+        $limpio = strtoupper(str_replace(['.', '-', ' '], '', (string) $rut));
+
+        if (strlen($limpio) < 2) {
+            return $limpio;
+        }
+
+        return substr($limpio, 0, -1) . '-' . substr($limpio, -1);
+    }
+
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         // Eliminar puntos, guiones y espacios

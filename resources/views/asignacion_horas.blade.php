@@ -459,91 +459,12 @@
     ];
 @endphp
 
-<nav class="navbar-das">
-    <a href="{{ route('dashboard') }}" class="brand-das">
-        <span class="brand-icon">
-            <i class="bi bi-hospital"></i>
-        </span>
-        <span>DAS</span>
-    </a>
+@include('partials.das-navbar')
 
-    <div class="user-info">
-        <div class="user-profile">
-            @if(Auth::user()?->foto_perfil)
-                <img
-                    src="{{ asset('storage/' . Auth::user()->foto_perfil) }}"
-                    class="user-photo"
-                    alt="Foto de perfil">
-            @else
-                <div class="user-photo user-photo-default">
-                    <i class="bi bi-person-fill"></i>
-                </div>
-            @endif
+<div class="ds-layout">
+    @include('partials.das-sidebar')
 
-            <div class="user-details">
-                <span class="user-name">
-                    {{ Auth::user()->nombre ?? Auth::user()->usuario ?? 'Usuario' }}
-                </span>
-                <span class="user-role">
-                    {{ Auth::user()->rol ?? 'Usuario' }}
-                </span>
-            </div>
-        </div>
-
-        <div class="navbar-divider"></div>
-
-        <form action="{{ route('logout') }}" method="POST" class="logout-form">
-            @csrf
-            <button type="submit" class="btn-salir-das">
-                <i class="bi bi-box-arrow-right"></i>
-                <span>Salir</span>
-            </button>
-        </form>
-    </div>
-</nav>
-
-<aside class="sidebar">
-    <a href="{{ route('dashboard') }}" class="brand-das">DAS</a>
-
-    <div class="sidebar-top">
-        <p class="sidebar-title">Menú principal</p>
-
-        @if($esAdmin)
-            <a href="{{ route('dashboard') }}">
-                <i class="bi bi-speedometer2"></i> Dashboard
-            </a>
-
-            <a href="{{ route('usuarios') }}">
-                <i class="bi bi-people"></i> Usuarios
-            </a>
-
-            <a href="{{ url('/roles') }}">
-                <i class="bi bi-shield-lock"></i> Roles
-            </a>
-
-            <a href="{{ url('/bitacora') }}">
-                <i class="bi bi-journal-text"></i> Bitácora
-            </a>
-
-            <a href="{{ url('/asignacion-horas') }}" class="active">
-                <i class="bi bi-clock-history"></i> Asignación de Horas
-            </a>
-        @else
-            <a href="{{ url('/mis-consultas') }}">
-                <i class="bi bi-clipboard2-pulse"></i> Mis consultas
-            </a>
-        @endif
-    </div>
-
-    <div class="sidebar-bottom">
-        <a href="{{ url('/perfil') }}">
-            <i class="bi bi-person"></i> Mi perfil
-        </a>
-    </div>
-</aside>
-
-<div class="layout-das">
-    <main class="content-das">
+    <main class="ds-main content-das">
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>

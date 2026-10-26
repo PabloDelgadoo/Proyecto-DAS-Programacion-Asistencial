@@ -266,6 +266,7 @@
                         class="form-control-custom"
                         placeholder="ejemplo@das.cl"
                         value="{{ old('email') }}"
+                        maxlength="100"
                         required
                         autofocus
                     >
@@ -282,6 +283,7 @@
                         name="password"
                         class="form-control-custom"
                         placeholder="12.345.678-9"
+                        maxlength="12"
                         required
                     >
                 </div>

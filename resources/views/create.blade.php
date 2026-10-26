@@ -419,59 +419,8 @@
 
 @include('partials.das-navbar')
 
-<div class="layout-das">
-    <aside class="sidebar">
-        <div class="sidebar-top">
-            <div class="brand-das">
-                <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="#00bfa5" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                <div>
-                    DAS
-                    <span class="subbrand">Programación</span>
-                </div>
-            </div>
-
-            <a href="{{ route('dashboard') }}" class="sidebar-item">
-                <i class="bi bi-house"></i> Panel Principal
-            </a>
-
-            <div class="sidebar-title">
-                <span class="step-badge">01</span> Asignación
-            </div>
-            @if (Auth::user()?->rol === 'Administrador')
-            <a href="{{ route('dashboard') }}">
-                <i class="bi bi-speedometer2 me-2"></i>Dashboard
-            </a>
-
-
-                <a href="{{ route('usuarios') }}" class="active">
-                    <i class="bi bi-people me-2"></i>Usuarios
-                </a>
-
-                <a href="{{ url('/roles') }}">
-                    <i class="bi bi-shield-lock me-2"></i>Roles
-                </a>
-
-                <a href="{{ url('/bitacora') }}">
-                    <i class="bi bi-journal-text me-2"></i>Bitácora
-                </a>
-                    <a href="{{ url('/asignacion-horas') }}">
-                    <i class="bi bi-journal-text me-2"></i>Asignación de Horas
-                </a>
-                
-            @endif
-            @if (Auth::user()?->rol === 'Usuario')
-            <a href="/mis-consultas">
-                <i class="bi  me-2"></i>Mis consultas
-            </a>
-            @endif
- <div class="sidebar-bottom">
-        <a href="{{ route('perfil') }}">
-            <i class="bi bi-person-circle me-2"></i>
-            Mi perfil
-        </a>
-    </div>
-        </div>
-    </aside>
+<div class="ds-layout">
+    @include('partials.das-sidebar')
 
     <main class="ds-main content-das">
         <h1 class="page-title">Gestión de usuarios</h1>
@@ -503,21 +452,25 @@
                     <div class="row g-3">
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label">Nombre</label>
-                            <input type="text" name="nombre" class="form-control" value="{{ old('nombre') }}" required>
+                            <input type="text" name="nombre" class="form-control" value="{{ old('nombre') }}" maxlength="50" required>
                         </div>
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label">Apellido</label>
-                            <input type="text" name="apellido" class="form-control" value="{{ old('apellido') }}" required>
+                            <input type="text" name="apellido" class="form-control" value="{{ old('apellido') }}" maxlength="50" required>
                         </div>
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label">RUT</label>
-                            <input type="text" name="rut" class="form-control" value="{{ old('rut') }}" required>
+                            <input type="text" name="rut" class="form-control" value="{{ old('rut') }}" maxlength="12" placeholder="12.345.678-9" data-rut required>
                         </div>
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label">Usuario</label>
-                            <input type="text" name="usuario" class="form-control" value="{{ old('usuario') }}" required>
+                            <input type="text" name="usuario" class="form-control" value="{{ old('usuario') }}" maxlength="30" required>
                         </div>
                         <div class="col-md-6 col-lg-4">
+                            <label class="form-label">Correo electrónico</label>
+                            <input type="email" name="email" class="form-control" value="{{ old('email') }}" maxlength="100" placeholder="usuario@das.cl" required>
+                        </div>
+                        <div class="col-md-6 col-lg-2">
                             <label class="form-label">Rol</label>
                             <select name="rol" class="form-select" required>
                                 <option value="">Seleccionar rol</option>
@@ -525,7 +478,7 @@
                                 <option value="Usuario">Usuario</option>
                             </select>
                         </div>
-                        <div class="col-md-6 col-lg-5">
+                        <div class="col-md-6 col-lg-3">
                             <label class="form-label">Establecimiento</label>
                             <select name="establecimiento_id" class="form-select" required>
                                 <option value="">Seleccionar establecimiento</option>
@@ -642,19 +595,23 @@
         <div class="row g-2">
             <div class="col-md-6">
                 <label for="nombre{{ $u->id }}" class="form-label">Nombre</label>
-                <input type="text" id="nombre{{ $u->id }}" name="nombre" class="form-control form-control-clean" value="{{ $u->nombre }}" placeholder="Ej. Juan" autocomplete="given-name" required>
+                <input type="text" id="nombre{{ $u->id }}" name="nombre" class="form-control form-control-clean" value="{{ $u->nombre }}" maxlength="50" placeholder="Ej. Juan" autocomplete="given-name" required>
             </div>
             <div class="col-md-6">
                 <label for="apellido{{ $u->id }}" class="form-label">Apellido</label>
-                <input type="text" id="apellido{{ $u->id }}" name="apellido" class="form-control form-control-clean" value="{{ $u->apellido }}" placeholder="Ej. Pérez" autocomplete="family-name" required>
+                <input type="text" id="apellido{{ $u->id }}" name="apellido" class="form-control form-control-clean" value="{{ $u->apellido }}" maxlength="50" placeholder="Ej. Pérez" autocomplete="family-name" required>
             </div>
             <div class="col-md-6">
                 <label for="rut{{ $u->id }}" class="form-label">RUT</label>
-                <input type="text" id="rut{{ $u->id }}" name="rut" class="form-control form-control-clean" value="{{ $u->rut }}" placeholder="12345678-5" required>
+                <input type="text" id="rut{{ $u->id }}" name="rut" class="form-control form-control-clean" value="{{ $u->rut }}" maxlength="12" placeholder="12.345.678-9" data-rut required>
             </div>
             <div class="col-md-6">
                 <label for="usuario{{ $u->id }}" class="form-label">Nombre de usuario</label>
-                <input type="text" id="usuario{{ $u->id }}" name="usuario" class="form-control form-control-clean" value="{{ $u->usuario }}" placeholder="Ej. jperez" autocomplete="username" required>
+                <input type="text" id="usuario{{ $u->id }}" name="usuario" class="form-control form-control-clean" value="{{ $u->usuario }}" placeholder="Ej. jperez" autocomplete="username" maxlength="30" required>
+            </div>
+            <div class="col-md-6">
+                <label for="email{{ $u->id }}" class="form-label">Correo electrónico</label>
+                <input type="email" id="email{{ $u->id }}" name="email" class="form-control form-control-clean" value="{{ $u->email }}" placeholder="usuario@das.cl" maxlength="100">
             </div>
             <div class="col-md-6">
                 <label for="rol{{ $u->id }}" class="form-label">Rol de usuario</label>
@@ -794,6 +751,7 @@
         });
     });
 </script>
+@include('partials.rut-formato')
 </body>
 </html>
 
