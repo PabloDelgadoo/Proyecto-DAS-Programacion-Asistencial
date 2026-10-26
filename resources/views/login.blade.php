@@ -224,7 +224,7 @@
                 </div>
                 <div class="text-start">
                     <h1 class="brand-title">DAS</h1>
-                    <div class="brand-subtitle">DROGUERÍA</div>
+                    <div class="brand-subtitle">PROGRAMACIÓN</div>
                 </div>
             </div>
             <p class="text-muted small mb-0">Sistema de Gestión y Control Asistencial</p>
@@ -266,6 +266,7 @@
                         class="form-control-custom"
                         placeholder="ejemplo@das.cl"
                         value="{{ old('email') }}"
+                        maxlength="100"
                         required
                         autofocus
                     >
@@ -282,6 +283,7 @@
                         name="password"
                         class="form-control-custom"
                         placeholder="12.345.678-9"
+                        maxlength="12"
                         required
                     >
                 </div>

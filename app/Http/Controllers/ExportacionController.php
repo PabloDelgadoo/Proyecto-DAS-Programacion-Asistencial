@@ -8,6 +8,7 @@ use App\Models\Bitacora;
 use App\Exports\CumplimientoExport;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
 
 
@@ -15,6 +16,12 @@ class ExportacionController extends Controller
 {
    private function obtenerAsignaciones(Request $request)
 {
+    abort_unless(
+        Auth::user()?->rol === 'Administrador',
+        403,
+        'No tienes permiso para exportar reportes.'
+    );
+
     $query = AsignacionHora::with([
         'usuario.establecimientoAsignado'
     ]);

@@ -81,21 +81,25 @@
                     <div class="row g-3">
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label">Nombre</label>
-                            <input type="text" name="nombre" class="form-control" value="{{ old('nombre') }}" required>
+                            <input type="text" name="nombre" class="form-control" value="{{ old('nombre') }}" maxlength="50" required>
                         </div>
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label">Apellido</label>
-                            <input type="text" name="apellido" class="form-control" value="{{ old('apellido') }}" required>
+                            <input type="text" name="apellido" class="form-control" value="{{ old('apellido') }}" maxlength="50" required>
                         </div>
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label">RUT</label>
-                            <input type="text" name="rut" class="form-control" value="{{ old('rut') }}" required>
+                            <input type="text" name="rut" class="form-control" value="{{ old('rut') }}" maxlength="12" placeholder="12.345.678-9" data-rut required>
                         </div>
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label">Usuario</label>
-                            <input type="text" name="usuario" class="form-control" value="{{ old('usuario') }}" required>
+                            <input type="text" name="usuario" class="form-control" value="{{ old('usuario') }}" maxlength="30" required>
                         </div>
                         <div class="col-md-6 col-lg-4">
+                            <label class="form-label">Correo electrónico</label>
+                            <input type="email" name="email" class="form-control" value="{{ old('email') }}" maxlength="100" placeholder="usuario@das.cl" required>
+                        </div>
+                        <div class="col-md-6 col-lg-2">
                             <label class="form-label">Rol</label>
                             <select name="rol" class="form-select" required>
                                 <option value="">Seleccionar rol</option>
@@ -103,7 +107,7 @@
                                 <option value="Usuario">Usuario</option>
                             </select>
                         </div>
-                        <div class="col-md-6 col-lg-5">
+                        <div class="col-md-6 col-lg-3">
                             <label class="form-label">Establecimiento</label>
                             <select name="establecimiento_id" class="form-select" required>
                                 <option value="">Seleccionar establecimiento</option>
@@ -222,20 +226,25 @@
                         <div class="modal-body">
                             <div class="mb-3">
                                 <label class="form-label">Nombre</label>
-                                <input type="text" name="nombre" class="form-control" value="{{ $u->nombre }}" required>
+                                <input type="text" name="nombre" class="form-control" value="{{ $u->nombre }}" maxlength="50" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Apellido</label>
-                                <input type="text" name="apellido" class="form-control" value="{{ $u->apellido }}" required>
+                                <input type="text" name="apellido" class="form-control" value="{{ $u->apellido }}" maxlength="50" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">RUT</label>
-                                <input type="text" name="rut" class="form-control" value="{{ $u->rut }}" required>
+                                <input type="text" name="rut" class="form-control" value="{{ $u->rut }}" maxlength="12" placeholder="12.345.678-9" data-rut required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Usuario</label>
-                                <input type="text" name="usuario" class="form-control" value="{{ $u->usuario }}" required>
+                                <input type="text" name="usuario" class="form-control" value="{{ $u->usuario }}" maxlength="30" required>
                             </div>
+                            <div class="mb-3">
+                                <label class="form-label">Correo electrónico</label>
+                                <input type="email" name="email" class="form-control" value="{{ $u->email }}" maxlength="100">
+                            </div>
+                            <input type="hidden" name="estado" value="{{ (int) $u->estado }}">
                             <div class="mb-3">
                                 <label class="form-label">Rol</label>
                                 <select name="rol" class="form-select" required>
@@ -350,6 +359,7 @@
         });
     });
 </script>
+@include('partials.rut-formato')
 </body>
 </html>
 

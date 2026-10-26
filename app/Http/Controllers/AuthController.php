@@ -2,36 +2,86 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Usuario;
+use App\Rules\RutValido;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
     public function index()
     {
-        return view('login');
-        // Puedes consultar tus registros de Eloquent:
-        $totalActual = 5; 
-        $totalMeta = 10;
-    return view('consultas', compact('totalActual', 'totalMeta'));
-    } 
+        if (Auth::check()) {
+            return redirect()->route(
+                Auth::user()->rol === 'Administrador' ? 'dashboard' : 'mis-consultas'
+            );
+        }
 
+        return view('login');
+    }
 
 public function login(Request $request)
 {
     $request->validate([
-        'email' => 'required|email',
-        'password' => 'required|string',
+        'email' => 'required|email|max:100',
+        'password' => 'required|string|max:12',
+    ], [
+        'email.required' => 'Ingresa tu correo electrónico.',
+        'email.email' => 'Ingresa un correo electrónico válido.',
+        'email.max' => 'El correo no puede tener más de 100 caracteres.',
+        'password.required' => 'Ingresa tu contraseña (RUT).',
+        'password.max' => 'La contraseña (RUT) no puede tener más de 12 caracteres.',
     ]);
 
-    if (Auth::attempt([
-        'email' => $request->email,
-        'password' => $request->password,
-    ])) {
-        $request->session()->regenerate();
+    $llave = Str::lower((string) $request->input('email')) . '|' . $request->ip();
 
-        return redirect('/dashboard');
+    if (RateLimiter::tooManyAttempts($llave, 5)) {
+        $segundos = RateLimiter::availableIn($llave);
+
+        return back()
+            ->withInput($request->only('email'))
+            ->with('error', "Demasiados intentos fallidos. Intenta nuevamente en {$segundos} segundos.");
     }
+
+    // La contraseña es el RUT. Se prueba tal como se escribió y, si no calza,
+    // con el formato en que se guarda (12345678-9), por si se escribió con puntos.
+    $intentos = array_unique([
+        $request->password,
+        RutValido::formatear($request->password),
+    ]);
+
+    // Una cuenta desactivada no puede iniciar sesión, aunque la clave sea correcta.
+    $usuario = Usuario::where('email', $request->email)->first();
+
+    if ($usuario && !$usuario->estado) {
+        foreach ($intentos as $clave) {
+            if (Hash::check($clave, $usuario->password)) {
+                RateLimiter::hit($llave, 60);
+
+                return back()
+                    ->withInput($request->only('email'))
+                    ->with('error', 'Tu cuenta está desactivada. Contacta al administrador.');
+            }
+        }
+    }
+
+    foreach ($intentos as $clave) {
+        if (Auth::attempt([
+            'email' => $request->email,
+            'password' => $clave,
+            'estado' => true,
+        ])) {
+            RateLimiter::clear($llave);
+            $request->session()->regenerate();
+
+            return redirect('/dashboard');
+        }
+    }
+
+    RateLimiter::hit($llave, 60);
 
     return back()
         ->withInput($request->only('email'))
