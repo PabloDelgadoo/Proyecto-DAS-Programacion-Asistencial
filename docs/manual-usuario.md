@@ -50,7 +50,7 @@ Valores iniciales: rojo bajo 50%, amarillo entre 50% y 79%, verde desde 80%.
 
 ### Exportar
 
-Los botones **Exportar Excel** y **Exportar PDF** generan el reporte con los filtros activos. El PDF incluye tarea, usuario, establecimiento, horas programadas, horas ejecutadas, brecha y porcentaje de cumplimiento.
+El panel **Exportar reporte** aparece justo bajo los filtros del dashboard. Los botones **Exportar Excel** y **Exportar PDF** generan el reporte con los filtros activos. El PDF replica las columnas de la tabla (usuario, RUT, establecimiento, tarea, período, horas programadas, horas ejecutadas y estado) y agrega brecha y porcentaje de cumplimiento.
 
 ## 4. Configuración de umbrales (administrador)
 
@@ -61,16 +61,18 @@ En **Configuración** se ajustan los umbrales del semáforo:
 
 El umbral verde debe ser mayor que el amarillo. Cada cambio queda registrado en la bitácora y se aplica de inmediato al dashboard y a los reportes.
 
-## 5. Asignación de horas (administrador)
+## 5. Asignación de tareas (administrador)
 
 Permite registrar la programación de un profesional para un mes y año:
 
 - Profesional y establecimiento.
-- Nombre de la tarea o actividad.
+- Actividad elegida desde el catálogo, agrupada por tipo (consulta médica, prestación preventiva, procedimiento, taller, capacitación, etc.).
 - Horas programadas y horas ejecutadas.
 - Fecha límite.
 
-El sistema calcula la brecha y el porcentaje de cumplimiento. Las tareas se pueden editar o eliminar desde el listado.
+El catálogo solo muestra actividades activas y disponibles para el establecimiento del profesional (las actividades sin establecimiento aplican a toda la red). **Un profesional puede tener varias actividades distintas en el mismo mes**; el sistema bloquea únicamente la repetición de la misma actividad en el mismo período, con el mensaje «El usuario ya tiene esta actividad asignada en el período seleccionado».
+
+El sistema calcula la brecha y el porcentaje de cumplimiento. Las tareas se pueden editar (horas) o quitar desde el listado y desde **Usuarios**. Las actividades se mantienen en el catálogo: si deja de usarse una, conviene desactivarla en lugar de eliminarla para no perder el historial.
 
 ## 6. Consultas (administrador)
 
@@ -81,10 +83,29 @@ Permite crear y gestionar consultas o requerimientos internos, asignarlos a un u
 La campana de la barra superior muestra avisos de:
 
 - Tarea completada.
-- Tarea por vencer (3 días o menos).
+- Tarea por vencer (según los días configurados en la regla).
 - Tarea vencida.
+- Brecha mensual alta por profesional.
+- Establecimiento bajo el umbral de cumplimiento.
+- Profesional sin horas ejecutadas durante varios meses.
 
 Se pueden marcar como leídas individualmente o todas a la vez.
+
+### Reglas de alerta (administrador)
+
+En **Alertas** se administran las 5 reglas activas del sistema:
+
+| Regla | Parámetro |
+|---|---|
+| Tarea por vencer | Días de aviso antes de la fecha límite (1 a 30) |
+| Tarea vencida | Sin parámetros |
+| Brecha mensual por profesional | Umbral de brecha (1% a 100%) |
+| Establecimiento bajo el umbral | Umbral de cumplimiento (1% a 100%) |
+| Profesional sin horas ejecutadas | Meses cerrados consecutivos (1 a 12) |
+
+Cada regla se puede activar o desactivar y guardar por separado. El botón **Evaluar ahora** revisa las reglas de inmediato y genera las notificaciones nuevas; el sistema también las evalúa al abrir Notificaciones y mediante una tarea programada diaria.
+
+Las reglas de brecha evalúan el mes anterior cuando tiene datos; si no, el mes en curso desde el día 20. Cada alerta se genera una sola vez por período.
 
 ## 8. Bitácora (administrador)
 
@@ -92,11 +113,16 @@ Registra automáticamente las acciones relevantes: creación, modificación y el
 
 ## 9. Usuarios (administrador)
 
-Desde **Usuarios** se puede:
+Desde **Usuarios** se concentra toda la gestión de cuentas:
 
 - Crear cuentas (la contraseña inicial es el RUT del usuario).
-- Editar datos y establecimiento.
+- Editar datos, rol y establecimiento.
 - Activar o desactivar cuentas.
+- Quitar una tarea asignada, indicando el período.
+
+La asignación de tareas se realiza desde el módulo **Asignación de Tareas**.
+
+La tabla muestra una columna **Asignaciones** con las tareas (nombre y período mes/año) y las consultas de cada usuario.
 
 Las cuentas desactivadas conservan su historial pero no pueden iniciar sesión.
 
@@ -106,7 +132,7 @@ Un usuario con rol **Usuario**:
 
 - Ingresa directamente a **Mis consultas**.
 - Puede revisar sus consultas asignadas.
-- Puede ver y actualizar sus horas ejecutadas en **Asignación de horas**.
+- Puede ver y actualizar sus horas ejecutadas en **Asignación de Tareas**.
 - No accede a usuarios, configuración, bitácora ni exportaciones.
 
 ## 11. Problemas frecuentes

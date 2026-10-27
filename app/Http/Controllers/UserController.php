@@ -38,7 +38,8 @@ public function dashboard(Request $request)
     $anio = $request->input('anio');
 
     $query = \App\Models\AsignacionHora::with([
-        'usuario.establecimientoAsignado'
+        'usuario.establecimientoAsignado',
+        'actividad.tipoActividad',
     ]);
 
     if (!$esAdmin) {
@@ -85,7 +86,7 @@ public function dashboard(Request $request)
         
 $usuariosConAsignaciones = \App\Models\Usuario::with([
     'establecimientoAsignado',
-    'asignacionesHoras',
+    'asignacionesHoras.actividad',
     'consultas'
 ])->get();
 
@@ -115,54 +116,25 @@ public function establecimientoAsignado(): BelongsTo
 {
     return $this->belongsTo(Establecimiento::class, 'establecimiento_id');
 }
-    public function usuarios()
-    {
-        $this->soloAdministrador();
-
-        $usuarios = Usuario::with('establecimientoAsignado')->get();
-    $consultas = Consulta::all();
-    $establecimientos = Establecimiento::orderBy('nombre')->get();
-    $consultasUsuario = \App\Models\Consulta::where(
-    'usuario_id',
-    auth()->id()
-    )->get();
-    return view('Usuarios', compact(
-        'usuarios',
-        'consultas',
-        'establecimientos',
-        'consultasUsuario'
-    ));
-    }
-
     public function index()
     {
         $this->soloAdministrador();
 
-          $usuarios = Usuario::all();
-    $consultas = Consulta::all();
-    $establecimientos = Establecimiento::orderBy('nombre')->get();
+        $usuarios = Usuario::with([
+            'establecimientoAsignado',
+            'consultas',
+            'asignacionesHoras' => fn ($query) => $query
+                ->with('actividad')
+                ->orderByDesc('anio')
+                ->orderByDesc('mes'),
+        ])
+            ->orderBy('nombre')
+            ->orderBy('apellido')
+            ->get();
 
-    return view('create', compact(
-        'usuarios',
-        'consultas',
-        'establecimientos'
-        
-    ));
-    }
-
-    public function create()
-    {
-        $this->soloAdministrador();
-
-        $usuarios = Usuario::with('establecimientoAsignado')->get();
-        $consultas = Consulta::all();
         $establecimientos = Establecimiento::orderBy('nombre')->get();
 
-        return view('Usuarios', compact(
-            'usuarios',
-            'consultas',
-            'establecimientos'
-        ));
+        return view('Usuarios', compact('usuarios', 'establecimientos'));
     }
 
     public function roles()

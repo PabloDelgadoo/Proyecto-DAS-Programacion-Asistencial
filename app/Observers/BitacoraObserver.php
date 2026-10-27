@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Models\Actividad;
 use App\Models\AsignacionHora;
 use App\Models\Bitacora;
 use App\Models\Consulta;
@@ -176,7 +177,7 @@ class BitacoraObserver
         return match (true) {
             $modelo instanceof Usuario => 'Usuarios',
             $modelo instanceof Consulta => 'Consultas',
-            $modelo instanceof AsignacionHora => 'Asignación de horas',
+            $modelo instanceof AsignacionHora => 'Asignación de tareas',
             $modelo instanceof Establecimiento => 'Establecimientos',
             default => class_basename($modelo),
         };
@@ -199,8 +200,10 @@ class BitacoraObserver
 
         if ($modelo instanceof AsignacionHora) {
             $periodo = (self::MESES[(int) $modelo->mes] ?? $modelo->mes) . ' ' . $modelo->anio;
+            $actividad = $modelo->actividad?->nombre;
+            $sujeto = $actividad ? 'la tarea «' . $actividad . '»' : 'la asignación de tareas';
 
-            return 'la asignación de horas de ' . $this->nombreUsuario($modelo->usuario_id) . ' (' . $periodo . ')';
+            return $sujeto . ' de ' . $this->nombreUsuario($modelo->usuario_id) . ' (' . $periodo . ')';
         }
 
         if ($modelo instanceof Establecimiento) {
@@ -234,6 +237,7 @@ class BitacoraObserver
                     ? (((bool) $valor) ? 'Activo' : 'Inactivo')
                     : ucfirst(str_replace('_', ' ', (string) $valor)),
                 'establecimiento_id' => Establecimiento::find($valor)?->nombre ?? ('#' . $valor),
+                'actividad_id' => Actividad::find($valor)?->nombre ?? ('#' . $valor),
                 'usuario_id', 'asignado_a', 'solicitante_id' => $this->nombreUsuario($valor),
                 'prioridad' => ucfirst((string) $valor),
                 'mes' => self::MESES[(int) $valor] ?? (string) $valor,

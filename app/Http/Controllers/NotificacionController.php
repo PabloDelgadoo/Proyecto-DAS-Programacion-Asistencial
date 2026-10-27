@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notificacion;
+use App\Services\MotorAlertas;
 use App\Services\MotorNotificaciones;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,12 @@ class NotificacionController extends Controller
 
         MotorNotificaciones::revisarVencimientos();
 
+        try {
+            MotorAlertas::evaluar();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         $soloNoLeidas = $request->query('ver') === 'no_leidas';
 
         $notificaciones = Notificacion::where('usuario_id', Auth::id())
@@ -26,8 +33,9 @@ class NotificacionController extends Controller
             ->withQueryString();
 
         $totalNoLeidas = Notificacion::where('usuario_id', Auth::id())->noLeidas()->count();
+        $diasAviso = MotorNotificaciones::diasAviso();
 
-        return view('notificaciones', compact('notificaciones', 'soloNoLeidas', 'totalNoLeidas'));
+        return view('notificaciones', compact('notificaciones', 'soloNoLeidas', 'totalNoLeidas', 'diasAviso'));
     }
 
     /** Marca una notificación como leída y lleva a la página relacionada. */

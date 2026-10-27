@@ -115,7 +115,7 @@
 
         <p class="nota-ayuda mt-3 mb-0">
             <i class="bi bi-info-circle me-1"></i>
-            Se avisa cuando faltan {{ \App\Services\MotorNotificaciones::DIAS_AVISO }} días o menos para la fecha límite de una tarea sin completar.
+            Se avisa cuando faltan {{ $diasAviso }} días o menos para la fecha límite de una tarea sin completar.
         </p>
     </main>
 </div>

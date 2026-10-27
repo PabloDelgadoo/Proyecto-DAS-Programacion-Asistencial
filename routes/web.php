@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlertaController;
 use App\Http\Controllers\AsignacionHorasController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BitacoraController;
@@ -33,7 +34,6 @@ Route::middleware('auth')->group(function () {
     // Rutas exclusivas del administrador
     Route::middleware('admin')->group(function () {
         Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios');
-        Route::get('/usuarios/create', [UserController::class, 'create'])->name('usuarios.create');
         Route::post('/usuarios', [UserController::class, 'store'])->name('usuarios.store');
         Route::put('/usuarios/{id}', [UserController::class, 'actualizar'])->name('usuarios.actualizar');
         Route::patch('/usuarios/{usuario}/estado', [UserController::class, 'cambiarEstado'])->name('usuarios.estado');
@@ -41,6 +41,10 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
         Route::post('/configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+
+        Route::get('/alertas', [AlertaController::class, 'index'])->name('alertas.index');
+        Route::put('/alertas/{regla}', [AlertaController::class, 'update'])->name('alertas.update');
+        Route::post('/alertas/evaluar', [AlertaController::class, 'evaluar'])->name('alertas.evaluar');
 
         Route::post('/asignacion-horas', [AsignacionHorasController::class, 'store'])->name('asignacion-horas.store');
         Route::put('/asignacion-horas/{asignacionHora}', [AsignacionHorasController::class, 'update'])->name('asignacion-horas.update');

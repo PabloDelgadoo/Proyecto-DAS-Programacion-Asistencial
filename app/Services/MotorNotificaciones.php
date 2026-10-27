@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AsignacionHora;
 use App\Models\Notificacion;
+use App\Models\ReglaAlerta;
 use App\Models\Usuario;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -20,10 +21,34 @@ use Illuminate\Support\Facades\Cache;
  */
 class MotorNotificaciones
 {
-    /** Días antes de la fecha límite en que se avisa que la tarea está por vencer. */
-    public const DIAS_AVISO = 3;
-
     private const ZONA = 'America/Santiago';
+
+    /** Días de aviso configurados para la regla "tarea por vencer". */
+    public static function diasAviso(): int
+    {
+        return self::configuracionReglas()['dias'];
+    }
+
+    /** Estado y parámetros de las reglas de plazo, con valores por defecto si faltan. */
+    private static function configuracionReglas(): array
+    {
+        try {
+            $reglas = ReglaAlerta::whereIn('clave', ['tarea_por_vencer', 'tarea_vencida'])
+                ->get()
+                ->keyBy('clave');
+        } catch (\Throwable $e) {
+            $reglas = collect();
+        }
+
+        $porVencer = $reglas->get('tarea_por_vencer');
+        $vencida = $reglas->get('tarea_vencida');
+
+        return [
+            'dias' => max(1, min(30, (int) ($porVencer?->parametro('dias', 3) ?? 3))),
+            'por_vencer' => $porVencer?->activa ?? true,
+            'vencida' => $vencida?->activa ?? true,
+        ];
+    }
 
     /** Se llama cuando se actualiza una asignación: avisa si recién se completó. */
     public static function alActualizarAsignacion(AsignacionHora $asignacion): void
@@ -61,8 +86,14 @@ class MotorNotificaciones
         }
 
         try {
+            $config = self::configuracionReglas();
+
+            if (!$config['por_vencer'] && !$config['vencida']) {
+                return;
+            }
+
             $hoy = now(self::ZONA)->startOfDay();
-            $limiteAviso = $hoy->copy()->addDays(self::DIAS_AVISO);
+            $limiteAviso = $hoy->copy()->addDays($config['dias']);
 
             $pendientes = AsignacionHora::with('usuario')
                 ->whereNotNull('fecha_limite')
@@ -71,7 +102,7 @@ class MotorNotificaciones
                 ->reject(fn ($a) => self::completa($a->horas_ejecutadas, $a->horas_programadas));
 
             foreach ($pendientes as $asignacion) {
-                self::revisarVencimientoDe($asignacion, $hoy);
+                self::revisarVencimientoDe($asignacion, $hoy, $config);
             }
         } catch (\Throwable $e) {
             // Si algo falla (ej. falta una tabla), no se interrumpe la página.
@@ -87,12 +118,18 @@ class MotorNotificaciones
                 return;
             }
 
+            $config = self::configuracionReglas();
+
+            if (!$config['por_vencer'] && !$config['vencida']) {
+                return;
+            }
+
             $hoy = now(self::ZONA)->startOfDay();
             $fecha = Carbon::parse($asignacion->fecha_limite->toDateString(), self::ZONA)->startOfDay();
 
-            if ($fecha->lte($hoy->copy()->addDays(self::DIAS_AVISO))) {
+            if ($fecha->lte($hoy->copy()->addDays($config['dias']))) {
                 $asignacion->loadMissing('usuario');
-                self::revisarVencimientoDe($asignacion, $hoy);
+                self::revisarVencimientoDe($asignacion, $hoy, $config);
             }
         } catch (\Throwable $e) {
             report($e);
@@ -100,12 +137,16 @@ class MotorNotificaciones
     }
 
     /** Crea el aviso de "por vencer" o "vencida" para una tarea pendiente. */
-    private static function revisarVencimientoDe(AsignacionHora $asignacion, Carbon $hoy): void
+    private static function revisarVencimientoDe(AsignacionHora $asignacion, Carbon $hoy, array $config): void
     {
         $fecha = Carbon::parse($asignacion->fecha_limite->toDateString(), self::ZONA)->startOfDay();
         $porcentaje = self::porcentaje($asignacion);
 
         if ($fecha->lt($hoy)) {
+            if (!$config['vencida']) {
+                return;
+            }
+
             self::avisarAdministradores(
                 'vencida',
                 'Tarea vencida',
@@ -114,6 +155,10 @@ class MotorNotificaciones
                 $asignacion
             );
         } else {
+            if (!$config['por_vencer']) {
+                return;
+            }
+
             $dias = (int) $hoy->diffInDays($fecha);
             $cuando = match ($dias) {
                 0 => 'vence hoy',
@@ -136,7 +181,7 @@ class MotorNotificaciones
     /** Crea el aviso para cada administrador, solo si no lo tenía ya. */
     private static function avisarAdministradores(string $tipo, string $titulo, string $mensaje, AsignacionHora $asignacion): void
     {
-        $administradores = Usuario::where('rol', 'Administrador')->pluck('id');
+        $administradores = Usuario::where('rol', 'Administrador')->where('estado', true)->pluck('id');
 
         foreach ($administradores as $adminId) {
             Notificacion::firstOrCreate(
@@ -174,7 +219,7 @@ class MotorNotificaciones
 
     private static function nombreTarea(AsignacionHora $asignacion): string
     {
-        return $asignacion->nombre ?: 'Sin nombre';
+        return $asignacion->actividad?->nombre ?? 'Sin actividad';
     }
 
     private static function nombreUsuario(AsignacionHora $asignacion): string

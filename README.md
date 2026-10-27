@@ -63,8 +63,8 @@ Los respaldos contienen datos y credenciales: no deben versionarse ni compartirs
 
 | Rol | Acceso |
 |---|---|
-| **Administrador** | Dashboard, usuarios, roles, configuración, bitácora, asignación de horas, notificaciones, exportaciones |
-| **Usuario** | Mis consultas, asignación de horas (solo propias), perfil |
+| **Administrador** | Dashboard, usuarios, roles, configuración, bitácora, asignación de tareas, notificaciones, exportaciones |
+| **Usuario** | Mis consultas, asignación de tareas (solo propias), perfil |
 
 El ingreso es con **correo electrónico** y **RUT** como contraseña. Las cuentas desactivadas no pueden iniciar sesión y el login tiene límite de 5 intentos fallidos por minuto.
 
@@ -74,7 +74,8 @@ El ingreso es con **correo electrónico** y **RUT** como contraseña. Las cuenta
 - **Semáforo configurable:** umbrales amarillo y verde editables en `/configuracion` (solo administrador) y almacenados en la tabla `configuraciones`.
 - **Programación de horas:** registro de horas programadas/ejecutadas por profesional, mes y año.
 - **Exportaciones:** PDF y Excel respetando los filtros activos del dashboard.
-- **Notificaciones:** avisos de tareas completadas, por vencer y vencidas.
+- **Alertas configurables:** 5 reglas activas (plazos, brecha mensual, establecimiento bajo y profesional sin ejecución), evaluables desde `/alertas` o con `php artisan alertas:evaluar`.
+- **Notificaciones:** avisos de tareas completadas, por vencer, vencidas y desviaciones de cumplimiento.
 - **Bitácora:** registro de acciones relevantes del sistema.
 
 ## Estructura relevante
@@ -82,7 +83,8 @@ El ingreso es con **correo electrónico** y **RUT** como contraseña. Las cuenta
 ```
 app/Http/Controllers/     Controladores (Auth, User, AsignacionHoras, Exportacion, Configuracion…)
 app/Models/               Usuario, Establecimiento, Consulta, AsignacionHora, Notificacion, Configuracion
-app/Services/             MotorNotificaciones
+app/Services/             MotorNotificaciones, MotorAlertas
+app/Console/Commands/     EvaluarAlertas (php artisan alertas:evaluar)
 resources/views/          Vistas Blade (dashboard, usuarios, configuración, reportes)
 routes/web.php            Rutas agrupadas por auth y admin
 public/vendor/            Bootstrap, Bootstrap Icons y fuente Plus Jakarta Sans locales
@@ -99,7 +101,8 @@ docs/                     Manual de usuario y manual técnico
 
 - El catálogo maestro de actividades y jornadas (MI1 del proyecto) aún no está modelado; `asignacion_horas` permite una sola tarea por profesional y mes.
 - El dashboard muestra el período filtrado, pero todavía no una serie comparativa de 12 meses móviles ni gráficos.
-- Las alertas actuales cubren plazos de tarea; el motor de reglas configurables (MI5) está pendiente.
+- Las alertas se muestran en la plataforma para administradores; no hay envío por correo ni notificación push.
+- La evaluación automática requiere que el servidor ejecute el scheduler de Laravel (`schedule:run` vía cron).
 - El KPI-2 del proyecto habla de 16 establecimientos, mientras la base registra 15 (el listado del documento también suma 15). Falta confirmación de la DAS.
 - No se versionan `.env`, `vendor/`, `node_modules/` ni respaldos.
 

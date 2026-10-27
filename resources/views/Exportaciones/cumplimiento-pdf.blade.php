@@ -6,7 +6,7 @@
     <style>
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 10px;
+            font-size: 9.5px;
             color: #333;
         }
 
@@ -29,7 +29,7 @@
 
         th, td {
             border: 1px solid #d5e2e8;
-            padding: 7px;
+            padding: 6px;
             text-align: left;
         }
 
@@ -45,6 +45,29 @@
         .vacio {
             text-align: center;
             padding: 15px;
+        }
+
+        .estado {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 8.5px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .estado-adecuado {
+            background-color: #e4f5eb;
+            color: #187545;
+        }
+
+        .estado-seguimiento {
+            background-color: #fff4dc;
+            color: #946200;
+        }
+
+        .estado-critico {
+            background-color: #fdecec;
+            color: #b42318;
         }
     </style>
 </head>
@@ -67,11 +90,14 @@
     <table>
         <thead>
             <tr>
-                <th>Tarea</th>
                 <th>Usuario</th>
+                <th>RUT</th>
                 <th>Establecimiento</th>
+                <th>Tarea</th>
+                <th>Período</th>
                 <th>Horas programadas</th>
                 <th>Horas ejecutadas</th>
+                <th>Estado</th>
                 <th>Brecha (hrs)</th>
                 <th>Cumplimiento</th>
             </tr>
@@ -85,24 +111,40 @@
                     $porcentaje = $programadas > 0
                         ? round(($ejecutadas / $programadas) * 100, 1)
                         : 0;
+
+                    if ($porcentaje >= $umbralVerde) {
+                        $estadoTexto = 'Adecuado';
+                        $estadoClase = 'estado-adecuado';
+                    } elseif ($porcentaje >= $umbralAmarillo) {
+                        $estadoTexto = 'En seguimiento';
+                        $estadoClase = 'estado-seguimiento';
+                    } else {
+                        $estadoTexto = 'Crítico';
+                        $estadoClase = 'estado-critico';
+                    }
                 @endphp
 
                 <tr>
-                    <td>{{ $asignacion->nombre }}</td>
                     <td>
                         {{ trim(($asignacion->usuario?->nombre ?? '') . ' ' . ($asignacion->usuario?->apellido ?? '')) ?: ($asignacion->usuario?->usuario ?? 'Sin usuario') }}
                     </td>
+                    <td>{{ $asignacion->usuario?->rut ?? '' }}</td>
                     <td>
                         {{ $asignacion->usuario?->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
                     </td>
+                    <td>{{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}</td>
+                    <td>{{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}</td>
                     <td>{{ number_format($programadas, 1, ',', '.') }}</td>
                     <td>{{ number_format($ejecutadas, 1, ',', '.') }}</td>
+                    <td>
+                        <span class="estado {{ $estadoClase }}">{{ $estadoTexto }}</span>
+                    </td>
                     <td>{{ number_format($brecha, 1, ',', '.') }}</td>
                     <td>{{ number_format($porcentaje, 1, ',', '.') }}%</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="vacio">
+                    <td colspan="10" class="vacio">
                         No existen registros para los filtros seleccionados.
                     </td>
                 </tr>

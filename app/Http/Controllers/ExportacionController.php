@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\AsignacionHora;
 use App\Models\Bitacora;
+use App\Models\Configuracion;
 use App\Models\Establecimiento;
 use App\Exports\CumplimientoExport;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -39,7 +40,8 @@ class ExportacionController extends Controller
         );
 
         $query = AsignacionHora::with([
-            'usuario.establecimientoAsignado'
+            'usuario.establecimientoAsignado',
+            'actividad.tipoActividad',
         ]);
 
         $establecimientoId = $request->input(
@@ -64,7 +66,8 @@ class ExportacionController extends Controller
         return $query
             ->orderByDesc('anio')
             ->orderByDesc('mes')
-            ->get();
+            ->get()
+            ->values();
     }
 
     private function filtrosLegibles(Request $request): array
@@ -92,12 +95,15 @@ class ExportacionController extends Controller
     public function exportarPdf(Request $request)
     {
         $asignaciones = $this->obtenerAsignaciones($request);
+        $umbrales = Configuracion::umbrales();
 
         Bitacora::registrar('Exportación', 'Reportes', 'Descargó el reporte de cumplimiento en PDF');
 
         $pdf = Pdf::loadView('Exportaciones.cumplimiento-pdf', [
             'asignaciones' => $asignaciones,
             'filtros' => $this->filtrosLegibles($request),
+            'umbralAmarillo' => $umbrales['amarillo'],
+            'umbralVerde' => $umbrales['verde'],
         ])->setPaper('a4', 'landscape');
 
         return $pdf->download('reporte-cumplimiento-das.pdf');

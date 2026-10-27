@@ -138,6 +138,38 @@
             margin-bottom: 5px;
         }
 
+        .export-card {
+            background: #fff;
+            border: 1px solid #e3e9ef;
+            border-left: 4px solid #168ac4;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+
+        .export-card h6 {
+            font-size: 15px;
+            color: #263746;
+        }
+
+        .export-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #e8f4fb;
+            color: #168ac4;
+            font-size: 20px;
+        }
+
+        .export-card .btn {
+            font-weight: 600;
+            padding: 8px 18px;
+        }
+
         .form-select,
         .btn {
             font-size: 13px;
@@ -429,6 +461,38 @@
     </div>
 </form>
 
+@php
+    $filtrosExportacion = array_filter(
+        request()->only(['establecimiento_id', 'mes', 'anio']),
+        fn ($valor) => $valor !== null && $valor !== ''
+    );
+@endphp
+
+<div class="export-card">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="export-icon">
+                <i class="bi bi-download"></i>
+            </div>
+            <div>
+                <h6 class="fw-bold mb-1">Exportar reporte</h6>
+                <small class="text-secondary">
+                    Descarga el detalle de la tabla con los filtros aplicados.
+                </small>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('dashboard.exportar.excel', $filtrosExportacion) }}" class="btn btn-success">
+                <i class="bi bi-file-earmark-excel me-2"></i>Exportar Excel
+            </a>
+            <a href="{{ route('dashboard.exportar.pdf', $filtrosExportacion) }}" class="btn btn-danger">
+                <i class="bi bi-file-earmark-pdf me-2"></i>Exportar PDF
+            </a>
+        </div>
+    </div>
+</div>
+
 <!-- Contador y Tabla -->
 <section class="table-card">
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -504,25 +568,6 @@
         </p>
     </div>
 
-<div class="d-flex justify-content-start align-items-center gap-2 mb-4 ms-3">
-    @php
-        $filtrosExportacion = array_filter(
-            request()->only(['establecimiento_id', 'mes', 'anio']),
-            fn ($valor) => $valor !== null && $valor !== ''
-        );
-    @endphp
-    <a href="{{ route('dashboard.exportar.excel', $filtrosExportacion) }}"
-       class="btn btn-success">
-        <i class="bi bi-file-earmark-excel me-2"></i>
-        Exportar Excel
-    </a>
-    <a href="{{ route('dashboard.exportar.pdf', $filtrosExportacion) }}"
-       class="btn btn-danger">
-        <i class="bi bi-file-earmark-pdf me-2"></i>
-        Exportar PDF
-    </a>
-</div>
-
     <div class="card-body px-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle">
@@ -569,11 +614,6 @@
                     continue;
                 }
 
-                // No mostrar registros sin nombre de tarea
-                if (empty(trim($asignacion->nombre ?? ''))) {
-                    continue;
-                }
-
                 $programadas = (float) ($asignacion->horas_programadas ?? 0);
                 $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
 
@@ -591,7 +631,7 @@
                     {{ $u->establecimientoAsignado?->nombre ?? '' }}
                 </td>
 
-                <td>{{ $asignacion->nombre }}</td>
+                <td>{{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}</td>
 
                 <td>
                     {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}

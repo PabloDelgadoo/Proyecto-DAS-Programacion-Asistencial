@@ -26,6 +26,8 @@ class CumplimientoExport implements FromCollection, WithHeadings, WithMapping
         return [
             'Usuario',
             'Establecimiento',
+            'Actividad',
+            'Tipo de actividad',
             'Mes',
             'Año',
             'Horas programadas',
@@ -60,6 +62,8 @@ class CumplimientoExport implements FromCollection, WithHeadings, WithMapping
         return [
             $nombre !== '' ? $nombre : ($usuario?->usuario ?? 'Sin usuario'),
             $usuario?->establecimientoAsignado?->nombre ?? 'Sin establecimiento',
+            $asignacion->actividad?->nombre ?? 'Sin actividad',
+            $asignacion->actividad?->tipoActividad?->nombre ?? 'Sin tipo',
             $meses[(int) $asignacion->mes] ?? 'Mes no válido',
             $asignacion->anio,
             $programadas,
