@@ -117,6 +117,10 @@ Reglas: `cumplimiento < amarillo` → rojo; `< verde` → amarillo; `>= verde` �
 
 El dashboard y los badges por tarea usan los mismos umbrales. La pantalla `/configuracion` valida rango y relación entre ambos valores, y registra el cambio en la bitácora.
 
+Los indicadores del dashboard (`resources/views/dashboard.blade.php`) se calculan sobre las asignaciones que pasan los filtros: cobertura de establecimientos (con al menos una asignación / total), cobertura de profesionales (usuarios con rol `Usuario` con asignación / total de usuarios `Usuario`), horas programadas/ejecutadas, brecha y ranking por establecimiento. El ranking ordena primero los centros con datos, de menor a mayor cumplimiento, y deja al final los que no tienen programación en el período.
+
+El panel de atención prioritaria usa los umbrales del semáforo para listar brechas urgentes (tareas incompletas bajo el umbral amarillo) y `MotorNotificaciones::diasAviso()` para la ventana de vencimiento (regla `tarea_por_vencer`, 3 días por defecto). Muestra hasta cinco tareas por bloque y compara las fechas en la zona `America/Santiago`.
+
 ## 6. Exportaciones
 
 `ExportacionController` acepta los filtros `establecimiento_id` (también `establecimiento` por compatibilidad), `mes` y `anio`. El dashboard envía esos filtros como query string en los enlaces de exportación y muestra el panel **Exportar reporte** inmediatamente bajo el formulario de filtros.

@@ -23,10 +23,15 @@ En **Mi perfil** se pueden actualizar los datos personales y la foto. La foto de
 
 Es la vista principal de seguimiento. Muestra:
 
+- **Indicadores de cobertura:** establecimientos con datos y profesionales con programación sobre el total, con su porcentaje.
+- **Indicadores de volumen:** horas programadas, horas ejecutadas, tareas del período y brecha total de horas.
+- **Panel de atención prioritaria:** muestra hasta cinco **brechas urgentes** (tareas bajo el umbral amarillo, ordenadas de menor a mayor cumplimiento) y hasta cinco **tareas por vencer o vencidas** (pendientes con fecha límite dentro de los días de aviso configurados). Los contadores indican el total real del período.
+- **Ranking por establecimiento:** tabla con profesionales, tareas, horas, brecha, porcentaje y estado por centro, ordenada de mayor a menor criticidad. Los establecimientos sin programación aparecen al final como «Sin datos».
 - **Semáforo general:** estado del cumplimiento del período seleccionado.
 - **Porcentaje de cumplimiento:** horas ejecutadas sobre horas programadas.
-- **Horas ejecutadas y programadas** del período.
 - **Tabla de tareas:** profesional, RUT, establecimiento, tarea, período, horas y estado.
+
+Los indicadores y el ranking se recalculan con los filtros aplicados. Al hacer clic en el nombre de un establecimiento del ranking se filtra el dashboard para ese centro, manteniendo mes y año.
 
 ### Filtros
 
