@@ -10,9 +10,7 @@ class ConsultaController extends Controller
 {
     public function store(Request $request)
     {
-        if (Auth::user()?->rol !== 'Administrador') {
-            abort(403, 'No tienes permiso para agregar consultas.');
-        }
+        $this->soloAdministrador('No tienes permiso para agregar consultas.');
 
         $datos = $request->validate([
             'usuario_id' => 'required|exists:usuarios,id',
@@ -38,6 +36,8 @@ class ConsultaController extends Controller
 
     public function actualizar(Request $request, Consulta $consulta)
     {
+        $this->soloAdministrador('No tienes permiso para modificar consultas.');
+
         $request->validate([
             'nombre' => 'required|string|max:255',
             'meta_mensual' => 'required|integer|min:1',
@@ -65,6 +65,8 @@ class ConsultaController extends Controller
 
     public function aumentar(Consulta $consulta)
     {
+        $this->soloAdministrador('No tienes permiso para modificar consultas.');
+
         $consulta->increment('realizadas');
 
         return redirect()->route('usuarios')
@@ -72,9 +74,7 @@ class ConsultaController extends Controller
     }
     public function quitar(Request $request, $usuario)
 {
-    if (auth()->user()?->rol !== 'Administrador') {
-        abort(403, 'No tienes permiso para quitar consultas.');
-    }
+    $this->soloAdministrador('No tienes permiso para quitar consultas.');
 
     $datos = $request->validate([
         'consulta_id' => 'required|integer|exists:consultas,id',
@@ -121,5 +121,10 @@ public function index(Request $request)
                            ->paginate(10);
 
         return view('consultas.index', compact('consultas', 'metricas', 'usuarioActual'));
+    }
+
+    private function soloAdministrador(string $mensaje): void
+    {
+        abort_unless(Auth::user()?->rol === 'Administrador', 403, $mensaje);
     }
 }

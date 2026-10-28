@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Asignación de Horas - DAS</title>
+    <title>Asignación de Tareas - DAS</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
 
     @include('partials.das-estilos')
 
@@ -468,7 +468,7 @@
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>
-                <h1 class="page-title">Asignación de Horas</h1>
+                <h1 class="page-title">Asignación de Tareas</h1>
                 <p class="page-subtitle mb-0">
                     Control mensual de horas programadas y ejecutadas.
                 </p>
@@ -528,17 +528,24 @@
                                 </select>
                             </div>
 
-                        <div class="mb-3">
-                             <label for="nombre" class="form-label">Nombre de la tarea</label>
-                             <input
-                                 type="text"
-                                 name="nombre"
-                                 id="nombre"
-                                 class="form-control"
-                                 placeholder="Ej. Atención primaria"
-                                 required
-                             >
-                            </div>
+                        <div class="col-md-6">
+                            <label for="actividad_id" class="form-label">Actividad</label>
+                            <select name="actividad_id" id="actividad_id" class="form-select" required>
+                                <option value="">Seleccionar actividad</option>
+                                @foreach($tiposActividad as $tipo)
+                                    @if($tipo->actividades->isNotEmpty())
+                                        <optgroup label="{{ $tipo->nombre }}">
+                                            @foreach($tipo->actividades as $actividad)
+                                                <option value="{{ $actividad->id }}"
+                                                    @selected(old('actividad_id') == $actividad->id)>
+                                                    {{ $actividad->nombre }}@if($actividad->establecimiento) — {{ $actividad->establecimiento->nombre }}@endif
+                                                </option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
 
                             <div class="col-md-3">
                                 <label for="horas_programadas" class="form-label">Horas mensuales</label>
@@ -668,8 +675,13 @@
             {{-- Tarea --}}
             <td>
                 <span class="fw-semibold">
-                    {{ $asignacion->nombre ?: 'Sin tarea asignada' }}
+                    {{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}
                 </span>
+                @if($asignacion->actividad?->tipoActividad)
+                    <small class="text-secondary d-block">
+                        {{ $asignacion->actividad->tipoActividad->nombre }}
+                    </small>
+                @endif
             </td>
 
             {{-- Período --}}
@@ -743,7 +755,7 @@
                 class="empty-state text-center">
 
                 <i class="bi bi-calendar2-x fs-3 d-block mb-2"></i>
-                Todavía no hay asignaciones de horas registradas.
+                Todavía no hay tareas asignadas.
             </td>
         </tr>
     @endforelse
@@ -805,8 +817,14 @@
                                 </small>
 
                                 <strong>
-                                    {{ $asignacion->nombre ?: 'Sin nombre' }}
+                                    {{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}
                                 </strong>
+
+                                @if($asignacion->actividad?->tipoActividad)
+                                    <small class="text-secondary d-block">
+                                        {{ $asignacion->actividad->tipoActividad->nombre }}
+                                    </small>
+                                @endif
 
                                 <div class="small text-secondary mt-1">
                                     Período:
@@ -906,7 +924,7 @@ function cambiarHoras(id, cambio) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
     }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 </body>
 </html>
 

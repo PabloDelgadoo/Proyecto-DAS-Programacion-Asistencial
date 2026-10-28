@@ -38,7 +38,8 @@ public function dashboard(Request $request)
     $anio = $request->input('anio');
 
     $query = \App\Models\AsignacionHora::with([
-        'usuario.establecimientoAsignado'
+        'usuario.establecimientoAsignado',
+        'actividad.tipoActividad',
     ]);
 
     if (!$esAdmin) {
@@ -85,7 +86,7 @@ public function dashboard(Request $request)
         
 $usuariosConAsignaciones = \App\Models\Usuario::with([
     'establecimientoAsignado',
-    'asignacionesHoras',
+    'asignacionesHoras.actividad',
     'consultas'
 ])->get();
 
@@ -97,6 +98,8 @@ $consultas = \App\Models\Consulta::with([
 })
 ->get();
 
+$umbrales = \App\Models\Configuracion::umbrales();
+
 return view('dashboard', compact(
     'usuario',
     'esAdmin',
@@ -105,55 +108,33 @@ return view('dashboard', compact(
     'consultasUsuario',
     'asignacionesHoras',
     'establecimientos',
-    'usuariosConAsignaciones'
+    'usuariosConAsignaciones',
+    'umbrales'
 ));
 }
 public function establecimientoAsignado(): BelongsTo
 {
     return $this->belongsTo(Establecimiento::class, 'establecimiento_id');
 }
-    public function usuarios()
-    {
-        $usuarios = Usuario::with('establecimientoAsignado')->get();
-    $consultas = Consulta::all();
-    $establecimientos = Establecimiento::orderBy('nombre')->get();
-    $consultasUsuario = \App\Models\Consulta::where(
-    'usuario_id',
-    auth()->id()
-    )->get();
-    return view('Usuarios', compact(
-        'usuarios',
-        'consultas',
-        'establecimientos',
-        'consultasUsuario'
-    ));
-    }
-
     public function index()
     {
-          $usuarios = Usuario::all();
-    $consultas = Consulta::all();
-    $establecimientos = Establecimiento::orderBy('nombre')->get();
+        $this->soloAdministrador();
 
-    return view('create', compact(
-        'usuarios',
-        'consultas',
-        'establecimientos'
-        
-    ));
-    }
+        $usuarios = Usuario::with([
+            'establecimientoAsignado',
+            'consultas',
+            'asignacionesHoras' => fn ($query) => $query
+                ->with('actividad')
+                ->orderByDesc('anio')
+                ->orderByDesc('mes'),
+        ])
+            ->orderBy('nombre')
+            ->orderBy('apellido')
+            ->get();
 
-    public function create()
-    {
-        $usuarios = Usuario::with('establecimientoAsignado')->get();
-        $consultas = Consulta::all();
         $establecimientos = Establecimiento::orderBy('nombre')->get();
 
-        return view('Usuarios', compact(
-            'usuarios',
-            'consultas',
-            'establecimientos'
-        ));
+        return view('Usuarios', compact('usuarios', 'establecimientos'));
     }
 
     public function roles()
@@ -362,5 +343,14 @@ public function actualizar(Request $request, $id)
             'rol' => 'rol',
             'establecimiento_id' => 'establecimiento',
         ];
+    }
+
+    private function soloAdministrador(): void
+    {
+        abort_unless(
+            Auth::user()?->rol === 'Administrador',
+            403,
+            'No tienes permiso para administrar usuarios.'
+        );
     }
 }

@@ -19,11 +19,17 @@
             <a href="{{ route('roles') }}" class="ds-link {{ request()->is('roles*') ? 'active' : '' }}">
                 <i class="bi bi-shield-lock"></i>Roles
             </a>
+            <a href="{{ route('configuracion.index') }}" class="ds-link {{ request()->is('configuracion*') ? 'active' : '' }}">
+                <i class="bi bi-sliders"></i>Configuración
+            </a>
+            <a href="{{ route('alertas.index') }}" class="ds-link {{ request()->is('alertas*') ? 'active' : '' }}">
+                <i class="bi bi-bell-fill"></i>Alertas
+            </a>
             <a href="{{ route('bitacora') }}" class="ds-link {{ request()->is('bitacora*') ? 'active' : '' }}">
                 <i class="bi bi-journal-text"></i>Bitácora
             </a>
             <a href="{{ route('asignacion-horas.index') }}" class="ds-link {{ request()->is('asignacion-horas*') ? 'active' : '' }}">
-                <i class="bi bi-clock-history"></i>Asignación de Horas
+                <i class="bi bi-clock-history"></i>Asignación de Tareas
             </a>
             <a href="{{ route('notificaciones.index') }}" class="ds-link {{ request()->is('notificaciones*') ? 'active' : '' }}">
                 <i class="bi bi-bell"></i>Notificaciones

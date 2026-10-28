@@ -42,6 +42,9 @@ class Notificacion extends Model
             'completada' => ['icono' => 'bi-check2-circle', 'tono' => 'notif-verde'],
             'por_vencer' => ['icono' => 'bi-hourglass-split', 'tono' => 'notif-amarillo'],
             'vencida' => ['icono' => 'bi-exclamation-triangle', 'tono' => 'notif-rojo'],
+            'brecha_mensual' => ['icono' => 'bi-graph-down-arrow', 'tono' => 'notif-rojo'],
+            'establecimiento_bajo' => ['icono' => 'bi-building-exclamation', 'tono' => 'notif-amarillo'],
+            'sin_ejecucion' => ['icono' => 'bi-person-dash', 'tono' => 'notif-amarillo'],
             default => ['icono' => 'bi-bell', 'tono' => 'notif-azul'],
         };
     }

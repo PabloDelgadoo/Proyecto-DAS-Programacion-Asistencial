@@ -1,0 +1,237 @@
+# Manual técnico — Sistema de Control de Programación Asistencial
+
+Documentación técnica para instalación, operación y mantención del sistema de la DAS Talcahuano.
+
+## 1. Arquitectura
+
+- **Framework:** Laravel 12 (PHP 8.2), patrón MVC.
+- **Vistas:** Blade con Bootstrap 5.3.3, Bootstrap Icons y Plus Jakarta Sans servidos localmente desde `public/vendor`.
+- **Base de datos:** MySQL / MariaDB.
+- **Reportes:** dompdf para PDF y maatwebsite/excel para Excel.
+- **Autenticación:** sesiones de Laravel, guard `web`.
+- **Autorización:** middleware `auth` + alias `admin`, reforzado con verificaciones en controladores.
+
+No se usa Vite ni Tailwind en las vistas actuales; los assets se cargan directamente por `asset()`.
+
+## 2. Requisitos e instalación
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan storage:link
+php artisan serve
+```
+
+Variables relevantes de `.env`:
+
+```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://programacion.das.local
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=laravel
+DB_USERNAME=usuario
+DB_PASSWORD=clave
+
+SESSION_DRIVER=database
+```
+
+En producción: `APP_DEBUG=false`, permisos de escritura sobre `storage/` y `bootstrap/cache/`, y document root del servidor apuntando a `public/`.
+
+## 3. Rutas y autorización
+
+Todas las rutas internas están dentro de `Route::middleware('auth')`. Las de administración están anidadas en `Route::middleware('admin')` (alias registrado en `bootstrap/app.php`).
+
+| Ruta | Método | Acceso |
+|---|---|---|
+| `/` | GET | Público (login) |
+| `/login` | POST | Público, con rate limit |
+| `/dashboard` | GET | Autenticado (usuario es redirigido a mis consultas) |
+| `/mis-consultas` | GET | Autenticado |
+| `/asignacion-horas` | GET | Autenticado (admin ve todo; usuario solo lo propio) |
+| `/perfil`, `/perfil/foto` | GET/PUT/POST | Autenticado |
+| `/usuarios*` | GET/POST/PUT/PATCH | Administrador |
+| `/roles` | GET | Administrador |
+| `/configuracion` | GET/POST | Administrador |
+| `/bitacora` | GET | Autenticado |
+| `/exportar/pdf`, `/exportar/excel` | GET | Administrador |
+| `/notificaciones*` | GET/POST | Administrador |
+| `/alertas` | GET | Administrador |
+| `/alertas/{regla}`, `/alertas/evaluar` | PUT/POST | Administrador |
+
+Defensa en profundidad: además del middleware, `UserController`, `ConsultaController`, `ExportacionController`, `ConfiguracionController`, `NotificacionController` y `AlertaController` verifican el rol y responden `403` cuando corresponde.
+
+### Login
+
+- Credencial: correo + RUT (se prueba el valor tal cual y normalizado con `RutValido::formatear`).
+- `RateLimiter`: 5 intentos fallidos por minuto, llave `email|ip`.
+- Cuentas con `estado = false` no autentican, incluso con contraseña correcta.
+- La contraseña inicial de un usuario nuevo es su RUT formateado (`UserController::store`).
+
+## 4. Modelo de datos
+
+| Tabla | Propósito |
+|---|---|
+| `usuarios` | Cuentas, rol (`Administrador`/`Usuario`), RUT, establecimiento, estado, foto |
+| `establecimientos` | Centros de la red APS |
+| `tipos_actividad` | Clasificación del catálogo (consulta médica, prestación preventiva, capacitación, etc.) |
+| `actividades` | Catálogo de actividades: tipo, código único, nombre único, establecimiento opcional y estado activo |
+| `asignacion_horas` | Programación mensual: usuario, actividad del catálogo, mes, año, horas programadas/ejecutadas, fecha límite |
+| `consultas` | Requerimientos internos, prioridad, estado, asignación |
+| `notificaciones` | Avisos por usuario, leída/no leída |
+| `reglas_alerta` | Reglas del motor de alertas: clave, tipo, parámetros JSON y estado activo |
+| `bitacoras` | Auditoría de acciones |
+| `configuraciones` | Parámetros del sistema (clave/valor) |
+| `sessions`, `cache`, `jobs` | Infraestructura Laravel |
+
+Restricción relevante: `asignacion_horas` tiene índice único (`usuario_id`, `actividad_id`, `mes`, `anio`), por lo que un profesional puede tener **varias actividades distintas en el mismo mes**, pero no la misma actividad duplicada. `actividad_id` es obligatorio (FK `restrictOnDelete`).
+
+Catálogo (MI1):
+- `actividades.establecimiento_id` nulo significa que la actividad está disponible en toda la red; si tiene valor, solo se ofrece a usuarios de ese establecimiento (`Actividad::disponibleEn()`).
+- `actividades.activo` oculta la actividad del formulario de asignación sin borrar el historial (`scopeActivas()`).
+- `codigo` y `nombre` son únicos; `tipo_actividad_id` clasifica para reportes y filtros futuros.
+- Datos iniciales: `CatalogoActividadesSeeder` (7 tipos y 11 actividades base). La migración `2026_10_27_120200_...` creó actividades a partir de los nombres libres existentes y reasignó las filas previas sin pérdida; `2026_10_27_120500_...` eliminó la columna `nombre` de `asignacion_horas`.
+
+### Migraciones
+
+La base actual no se reconstruye desde cero con las migraciones versionadas: faltan las migraciones `CREATE` de `establecimientos`, `consultas` y algunas columnas de `usuarios`. Por eso:
+
+- En un entorno existente: restaurar respaldo y luego `php artisan migrate`.
+- No ejecutar `migrate:fresh` sobre una base con datos.
+- Si se agrega una migración nueva, probarla primero en un entorno restaurado desde respaldo.
+
+## 5. Semáforo y umbrales
+
+Los umbrales se leen de `configuraciones` mediante `App\Models\Configuracion::umbrales()`:
+
+| Clave | Valor inicial |
+|---|---|
+| `semaforo_umbral_amarillo` | 50 |
+| `semaforo_umbral_verde` | 80 |
+
+Reglas: `cumplimiento < amarillo` → rojo; `< verde` → amarillo; `>= verde` → verde. `Configuracion::umbrales()` sanea los valores para que rojo < amarillo < verde.
+
+El dashboard y los badges por tarea usan los mismos umbrales. La pantalla `/configuracion` valida rango y relación entre ambos valores, y registra el cambio en la bitácora.
+
+Los indicadores del dashboard (`resources/views/dashboard.blade.php`) se calculan sobre las asignaciones que pasan los filtros: cobertura de establecimientos (con al menos una asignación / total), cobertura de profesionales (usuarios con rol `Usuario` con asignación / total de usuarios `Usuario`), horas programadas/ejecutadas, brecha y ranking por establecimiento. El ranking ordena primero los centros con datos, de menor a mayor cumplimiento, y deja al final los que no tienen programación en el período.
+
+El panel de atención prioritaria usa los umbrales del semáforo para listar brechas urgentes (tareas incompletas bajo el umbral amarillo) y `MotorNotificaciones::diasAviso()` para la ventana de vencimiento (regla `tarea_por_vencer`, 3 días por defecto). Muestra hasta cinco tareas por bloque y compara las fechas en la zona `America/Santiago`.
+
+## 6. Exportaciones
+
+`ExportacionController` acepta los filtros `establecimiento_id` (también `establecimiento` por compatibilidad), `mes` y `anio`. El dashboard envía esos filtros como query string en los enlaces de exportación y muestra el panel **Exportar reporte** inmediatamente bajo el formulario de filtros.
+
+- **PDF:** `resources/views/Exportaciones/cumplimiento-pdf.blade.php`, orientación horizontal. Replica las columnas de la tabla del dashboard (usuario, RUT, establecimiento, tarea, período, horas programadas, horas ejecutadas y estado) y agrega brecha y porcentaje de cumplimiento. El estado se calcula con los umbrales del semáforo vigentes.
+- **Excel:** `App\Exports\CumplimientoExport`, columnas usuario, establecimiento, actividad, tipo de actividad, mes, año, horas programadas/ejecutadas, brecha y cumplimiento.
+
+Ambas exportaciones incluyen todas las asignaciones activas del filtro (la tarea se lee de `actividad`) y exigen rol Administrador.
+
+## 7. Motor de alertas y notificaciones
+
+Las alertas se definen en la tabla `reglas_alerta` y se editan desde `/alertas` (solo administrador). Cada regla tiene `clave`, `nombre`, `tipo`, `parametros` (JSON) y `activa`.
+
+| Clave | Tipo | Parámetros | Regla |
+|---|---|---|---|
+| `tarea_por_vencer` | `por_vencer` | `dias` (1–30, por defecto 3) | Avisa cuando una tarea pendiente está a N días o menos de su `fecha_limite` |
+| `tarea_vencida` | `vencida` | — | Avisa cuando una tarea pendiente ya pasó su `fecha_limite` |
+| `brecha_mensual` | `brecha_mensual` | `umbral` (1–100, por defecto 20) | Avisa por cada profesional cuya brecha de horas del período alcanza el umbral |
+| `establecimiento_bajo` | `establecimiento_bajo` | `umbral` (1–100, por defecto 50) | Avisa por cada establecimiento cuyo cumplimiento del período queda bajo el umbral |
+| `sin_ejecucion` | `sin_ejecucion` | `meses` (1–12, por defecto 2) | Avisa por cada profesional con N meses cerrados con horas programadas y 0 ejecutadas |
+
+Dos servicios se reparten la evaluación:
+
+- **`App\Services\MotorNotificaciones`** — reglas de plazo (`por_vencer`, `vencida`) y aviso de tarea completada. Se dispara al crear/actualizar una `AsignacionHora` y al renderizar la barra superior o el menú lateral. Lee `dias` y los indicadores `activa` de `tarea_por_vencer` y `tarea_vencida`; si una regla está inactiva, no genera ese tipo.
+- **`App\Services\MotorAlertas`** — reglas de brecha (`brecha_mensual`, `establecimiento_bajo`, `sin_ejecucion`). Evalúa solo reglas activas y omite los tipos de plazo.
+
+Período evaluado por las reglas de brecha: el mes anterior si tiene asignaciones; si no, el mes en curso desde el día 20. `sin_ejecucion` revisa los N meses cerrados anteriores al mes en curso.
+
+Cada aviso se crea con `firstOrCreate` por administrador, tipo y referencia (`brecha_mensual_AAAA_M`, `establecimiento_bajo_AAAA_M`, `sin_ejecucion_AAAA_M`), por lo que reevaluar no duplica notificaciones. Solo se notifica a cuentas con `rol = Administrador` y `estado = true`.
+
+### Evaluación programada
+
+```bash
+php artisan alertas:evaluar
+```
+
+El comando ejecuta `MotorAlertas::evaluar()` y `MotorNotificaciones::revisarVencimientos()`, e informa cuántas notificaciones nuevas creó. Está registrado en `routes/console.php` como tarea diaria a las 07:00 (`America/Santiago`). En el servidor debe existir la entrada de cron de Laravel; sin ella la evaluación diaria no ocurre:
+
+```cron
+* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1
+```
+
+El botón **Evaluar ahora** de `/alertas` y la carga de `/notificaciones` también disparan la evaluación. No hay envío por correo ni push: los avisos solo aparecen en la campana y en `/notificaciones`.
+
+## 8. Assets locales
+
+| Recurso | Ubicación |
+|---|---|
+| Bootstrap CSS/JS | `public/vendor/bootstrap/` |
+| Bootstrap Icons + fuentes | `public/vendor/bootstrap-icons/` |
+| Plus Jakarta Sans | `public/vendor/fonts/` |
+
+Las vistas referencian estos archivos con `asset('vendor/...')`. Al actualizar versiones, reemplazar los archivos y mantener las rutas relativas de las fuentes.
+
+## 9. Respaldos
+
+Antes de cambios de esquema o despliegues:
+
+```bash
+cd /ruta/al/proyecto
+mkdir -p backups
+
+mysqldump -u root -p laravel > "backups/das-db-$(date +%Y%m%d-%H%M%S).sql"
+tar -czf "backups/das-proyecto-$(date +%Y%m%d-%H%M%S).tar.gz" \
+  --exclude=vendor --exclude=node_modules --exclude=backups .
+```
+
+Restauración:
+
+```bash
+mysql -u root -p laravel < backups/das-db-AAAAMMDD-HHMMSS.sql
+tar -xzf backups/das-proyecto-AAAAMMDD-HHMMSS.tar.gz
+composer install
+php artisan migrate
+php artisan storage:link
+```
+
+Los respaldos incluyen `.env` y datos personales: almacenarlos fuera del repositorio y con acceso restringido.
+
+## 10. Despliegue en Linux (DAS)
+
+1. Copiar el proyecto y ejecutar `composer install --no-dev --optimize-autoloader`.
+2. Configurar `.env` con credenciales de producción y `APP_DEBUG=false`.
+3. Apuntar el virtual host a `public/`.
+4. Permisos: `storage/` y `bootstrap/cache/` escribibles por el usuario del servidor web.
+5. Ejecutar `php artisan storage:link`, `php artisan config:cache` y `php artisan route:cache`.
+6. Verificar que `public/vendor/` esté presente (no depende de CDN).
+7. Programar respaldos periódicos de base y `.env`.
+8. Agregar al cron del servidor `* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1` para la evaluación diaria de alertas. Comprobar con `php artisan schedule:list`.
+9. Tras desplegar, ejecutar `php artisan migrate` para crear `reglas_alerta` y sembrar las 5 reglas iniciales.
+
+## 11. Verificación y pruebas
+
+```bash
+php -l app/Http/Controllers/ExportacionController.php
+php -l app/Services/MotorAlertas.php
+php artisan route:list -v
+php artisan schedule:list
+php artisan alertas:evaluar
+php artisan test
+```
+
+`alertas:evaluar` es idempotente: la segunda ejecución seguida debe informar 0 notificaciones nuevas. Para probar el acceso, entrar como administrador a `/alertas` (200) y como usuario estándar (403).
+
+Las pruebas automáticas actuales son las de ejemplo de Laravel. Para pruebas de acceso con base de datos, usar MySQL restaurado desde respaldo; la configuración de PHPUnit con SQLite no reconstruye el esquema completo.
+
+## 12. Problemas conocidos
+
+- `migrate:fresh` no genera la base completa (ver sección 4).
+- Una tarea por profesional y mes (índice único).
+- Sin serie histórica de 12 meses ni gráficos en el dashboard.
+- Las alertas no se envían por correo ni push; requieren cron con `schedule:run` para evaluarse a diario.
+- KPI-2: 15 establecimientos registrados frente a 16 mencionados en el documento del proyecto.
+- `app/Models/ExportacionController.php` es un archivo duplicado sin uso; se puede eliminar en una limpieza posterior.
