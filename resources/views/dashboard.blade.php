@@ -1,321 +1,29 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitoreo de Cumplimiento - DAS</title>
+@extends('layouts.app')
 
-    <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
-    <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
+@php
+    $filtrosExportacion = array_filter(
+        request()->only(['establecimiento_id', 'mes', 'anio']),
+        fn ($valor) => $valor !== null && $valor !== ''
+    );
+@endphp
 
-    <style>
-        
-        body {
-            margin: 0;
-            background: #f6f8fa;
-            font-family: Arial, sans-serif;
-            color: #263746;
-            font-size: 14px;
-        }
+@section('title', 'Monitoreo de Cumplimiento')
+@section('section_number', '01')
+@section('section_name', 'Operación')
+@section('subtitle', 'Horas programadas y ejecutadas por establecimiento.')
 
-        .navbar-das {
-            background: #fff;
-            border-bottom: 1px solid #e3e9ef;
-            padding: 10px 22px;
-        }
+@section('actions')
+    <a href="{{ route('dashboard.exportar.excel', $filtrosExportacion) }}"
+       class="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-600 px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-emerald-700">
+        <i class="bi bi-file-earmark-excel"></i> Exportar Excel
+    </a>
+    <a href="{{ route('dashboard.exportar.pdf', $filtrosExportacion) }}"
+       class="inline-flex h-9 items-center gap-2 rounded-lg bg-rose-600 px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-rose-700">
+        <i class="bi bi-file-earmark-pdf"></i> Exportar PDF
+    </a>
+@endsection
 
-        .navbar-das .navbar-brand {
-            color: #168ac4;
-            font-size: 21px;
-            font-weight: 700;
-        }
-
-        .layout {
-            display: flex;
-            min-height: calc(100vh - 56px);
-        }
-
-.sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 220px;
-    height: 100vh;
-    box-sizing: border-box;
-    
-    /* Configuración Flex para mandar el perfil al fondo */
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between; /* Distribuye arriba y abajo */
-
-    background: #0f172a;
-    border-right: 1px solid #1e293b;
-    padding: 20px 12px;
-}
-
-/* Contenedor del menú para que tenga scroll propio si es muy largo */
-.sidebar-top {
-    flex-grow: 1;
-    overflow-y: auto;
-}
-
-/* Sección inferior fija abajo */
-.sidebar-bottom {
-    margin-top: auto; /* Empuja todo este bloque hacia abajo */
-    padding-top: 14px;
-    border-top: 1px solid #1e293b; /* Línea divisoria tenue */
-}
-
-/* Estilos de los enlaces */
-.sidebar a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    margin-bottom: 4px;
-    border-radius: 6px;
-    color: #94a3b8;
-    text-decoration: none;
-    font-size: 13px;
-    transition: all 0.2s ease;
-}
-
-.sidebar a:hover {
-    background: #1e293b;
-    color: #f1f5f9;
-}
-
-.sidebar a.active {
-    background: #1e293b;
-    color: #00bfa5;
-    border-left: 3px solid #00bfa5;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    font-weight: 600;
-}
-
-
-.main-content {
-    margin-left: 220px;
-    min-height: 100vh;
-    padding: 24px;
-}
-
-        .main-content {
-            flex: 1;
-            min-width: 0;
-            padding: 24px;
-        }
-
-        .page-title {
-            font-size: 23px;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-
-        .page-subtitle {
-            color: #778693;
-            margin-bottom: 20px;
-        }
-
-        .filter-card,
-        .table-card,
-        .metric-card {
-            background: #fff;
-            border: 1px solid #e3e9ef;
-            border-radius: 8px;
-        }
-
-        .filter-card {
-            padding: 16px;
-            margin-bottom: 18px;
-        }
-
-        .filter-card label {
-            font-size: 12px;
-            font-weight: 600;
-            margin-bottom: 5px;
-        }
-
-        .export-card {
-            background: #fff;
-            border: 1px solid #e3e9ef;
-            border-left: 4px solid #168ac4;
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 18px;
-        }
-
-        .export-card h6 {
-            font-size: 15px;
-            color: #263746;
-        }
-
-        .export-icon {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: #e8f4fb;
-            color: #168ac4;
-            font-size: 20px;
-        }
-
-        .export-card .btn {
-            font-weight: 600;
-            padding: 8px 18px;
-        }
-
-        .form-select,
-        .btn {
-            font-size: 13px;
-        }
-
-        .metric-card {
-            padding: 16px;
-            height: 100%;
-        }
-
-        .metric-label {
-            color: #6f7f8b;
-            font-size: 13px;
-            margin-bottom: 8px;
-        }
-
-        .metric-value {
-            color: #263746;
-            font-size: 25px;
-            font-weight: 700;
-        }
-
-        .table-card {
-            padding: 18px;
-            margin-bottom: 20px;
-        }
-
-        .table-card h5 {
-            font-size: 16px;
-            font-weight: 700;
-        }
-
-        .table thead th {
-            background: #f0f6fa;
-            color: #526675;
-            font-size: 12px;
-            font-weight: 600;
-            white-space: nowrap;
-            padding: 12px 10px;
-        }
-
-        .table tbody td {
-            padding: 12px 10px;
-            vertical-align: middle;
-            font-size: 13px;
-        }
-
-        .progress {
-            height: 6px;
-            min-width: 65px;
-            background: #e8edf1;
-        }
-
-        .status {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 5px;
-            font-size: 11px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .min-w-0 {
-            min-width: 0;
-        }
-
-        .status-critico {
-            background: #fdecec;
-            color: #b42318;
-        }
-
-        .status-seguimiento {
-            background: #fff4dc;
-            color: #946200;
-        }
-
-        .status-cumplido {
-            background: #e4f5eb;
-            color: #187545;
-        }
-
-        .empty-state {
-            color: #758794;
-            text-align: center;
-            padding: 35px 10px !important;
-        }
-
-        @media (max-width: 768px) {
-            .layout {
-                display: block;
-            }
-
-            .sidebar {
-                width: 100%;
-                border-right: none;
-                border-bottom: 1px solid #e3e9ef;
-            }
-
-            .main-content {
-                padding: 16px;
-            }
-
-            .page-title {
-                font-size: 21px;
-            }
-            .menu-perfil {
-             margin-top: auto;
-            display: block;
-            }
-        }
-    </style>
-    @include('partials.das-estilos')
-</head>
-<body>
-
-@include('partials.das-navbar')
-
-<div class="ds-layout">
-    @include('partials.das-sidebar')
-
-        <main class="ds-main main-content">
-            <div class="mb-3">
-                <h1 class="page-title">Monitoreo de Cumplimiento</h1>
-                <p class="page-subtitle mb-0">
-                    Horas programadas y ejecutadas por establecimiento.
-                </p>
-            </div>
-
-            @if (session('success'))
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    {{ session('success') }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-                </div>
-            @endif
-
-            @if ($errors->any())
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <ul class="mb-0">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-                </div>
-            @endif
-
+@section('content')
 @php
     $umbralAmarillo = $umbrales['amarillo'] ?? 50;
     $umbralVerde = $umbrales['verde'] ?? 80;
@@ -379,15 +87,18 @@
     if ($porcentajeCumplimiento < $umbralAmarillo) {
         $estadoSemaforo = 'rojo';
         $textoEstado = 'Crítico';
-        $colorEstado = '#dc3545';
+        $colorEstado = '#e11d48';
+        $claseBadgeEstado = 'border-rose-200 bg-rose-50 text-rose-700';
     } elseif ($porcentajeCumplimiento < $umbralVerde) {
         $estadoSemaforo = 'naranja';
         $textoEstado = 'En progreso';
-        $colorEstado = '#fd7e14';
+        $colorEstado = '#d97706';
+        $claseBadgeEstado = 'border-amber-200 bg-amber-50 text-amber-700';
     } else {
         $estadoSemaforo = 'verde';
         $textoEstado = 'Cumplimiento adecuado';
-        $colorEstado = '#198754';
+        $colorEstado = '#059669';
+        $claseBadgeEstado = 'border-emerald-200 bg-emerald-50 text-emerald-700';
     }
 
     $aniosDisponibles = $asignaciones
@@ -443,7 +154,7 @@
         : 0;
 
     $brechaTexto = ($brechaGeneral > 0 ? '+' : '') . number_format($brechaGeneral, 1, ',', '.') . ' h';
-    $colorBrecha = $brechaGeneral < 0 ? '#dc3545' : ($brechaGeneral > 0 ? '#198754' : '#6c757d');
+    $colorBrecha = $brechaGeneral < 0 ? '#e11d48' : ($brechaGeneral > 0 ? '#059669' : '#64748b');
 
     $rankingEstablecimientos = $establecimientos
         ->map(function ($establecimiento) use ($asignacionesFiltradas, $umbralAmarillo, $umbralVerde) {
@@ -460,13 +171,13 @@
                 $claseEstado = '';
             } elseif ($porcentaje < $umbralAmarillo) {
                 $estado = 'Crítico';
-                $claseEstado = 'status-critico';
+                $claseEstado = 'border-rose-200 bg-rose-50 text-rose-700';
             } elseif ($porcentaje < $umbralVerde) {
                 $estado = 'En seguimiento';
-                $claseEstado = 'status-seguimiento';
+                $claseEstado = 'border-amber-200 bg-amber-50 text-amber-700';
             } else {
                 $estado = 'Adecuado';
-                $claseEstado = 'status-cumplido';
+                $claseEstado = 'border-emerald-200 bg-emerald-50 text-emerald-700';
             }
 
             return (object) [
@@ -562,16 +273,16 @@
             if ($dias < 0) {
                 $faltan = abs($dias);
                 $etiqueta = 'Vencida hace ' . $faltan . ($faltan === 1 ? ' día' : ' días');
-                $clase = 'status-critico';
+                $clase = 'border-rose-200 bg-rose-50 text-rose-700';
             } elseif ($dias === 0) {
                 $etiqueta = 'Vence hoy';
-                $clase = 'status-critico';
+                $clase = 'border-rose-200 bg-rose-50 text-rose-700';
             } elseif ($dias === 1) {
                 $etiqueta = 'Vence mañana';
-                $clase = 'status-seguimiento';
+                $clase = 'border-amber-200 bg-amber-50 text-amber-700';
             } else {
                 $etiqueta = 'En ' . $dias . ' días';
-                $clase = 'status-seguimiento';
+                $clase = 'border-amber-200 bg-amber-50 text-amber-700';
             }
 
             return (object) [
@@ -587,13 +298,17 @@
 
     $tareasPorVencerTotal = $tareasPorVencer->count();
     $tareasPorVencer = $tareasPorVencer->take(5);
+
+    $claseInput = 'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-slate-700 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
+    $claseLabel = 'mb-1.5 block text-[11.5px] font-bold uppercase tracking-wider text-slate-500';
+    $claseBadge = 'inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide';
 @endphp
 
-<form method="GET" action="{{ route('dashboard') }}" class="filter-card">
-    <div class="row g-2 align-items-end">
-        <div class="col-md-4">
-            <label for="establecimiento_id" class="form-label">Establecimiento</label>
-            <select name="establecimiento_id" id="establecimiento_id" class="form-select">
+<form method="GET" action="{{ route('dashboard') }}" class="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] lg:items-end">
+        <div>
+            <label for="establecimiento_id" class="{{ $claseLabel }}">Establecimiento</label>
+            <select name="establecimiento_id" id="establecimiento_id" class="{{ $claseInput }}">
                 <option value="">Todos los establecimientos</option>
                 @foreach ($establecimientos as $establecimiento)
                     <option value="{{ $establecimiento->id }}" @selected(request('establecimiento_id') == $establecimiento->id)>
@@ -603,11 +318,11 @@
             </select>
         </div>
 
-        <div class="col-md-3">
-            <label for="mes" class="form-label">Mes</label>
-            <select name="mes" id="mes" class="form-select">
+        <div>
+            <label for="mes" class="{{ $claseLabel }}">Mes</label>
+            <select name="mes" id="mes" class="{{ $claseInput }}">
                 <option value="">Todos los meses</option>
-                @foreach ([1=>'Enero', 2=>'Febrero', 3=>'Marzo', 4=>'Abril', 5=>'Mayo', 6=>'Junio', 7=>'Julio', 8=>'Agosto', 9=>'Septiembre', 10=>'Octubre', 11=>'Noviembre', 12=>'Diciembre'] as $numero => $nombreMes)
+                @foreach ($meses as $numero => $nombreMes)
                     <option value="{{ $numero }}" @selected(request('mes') == $numero)>
                         {{ $nombreMes }}
                     </option>
@@ -615,9 +330,9 @@
             </select>
         </div>
 
-        <div class="col-md-2">
-            <label for="anio" class="form-label">Año</label>
-            <select name="anio" id="anio" class="form-select">
+        <div>
+            <label for="anio" class="{{ $claseLabel }}">Año</label>
+            <select name="anio" id="anio" class="{{ $claseInput }}">
                 <option value="">Todos</option>
                 @foreach ($aniosDisponibles as $anio)
                     <option value="{{ $anio }}" @selected(request('anio') == $anio)>
@@ -627,532 +342,443 @@
             </select>
         </div>
 
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary">
-                <i class="bi bi-funnel me-1"></i>Filtrar
+        <div class="flex items-center gap-2">
+            <button type="submit"
+                    class="inline-flex h-10 items-center gap-2 rounded-lg bg-teal-600 px-4 text-[13px] font-semibold text-white transition-colors hover:bg-teal-700">
+                <i class="bi bi-funnel"></i> Filtrar
             </button>
-            <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Limpiar</a>
+            <a href="{{ route('dashboard') }}"
+               class="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-50">
+                Limpiar
+            </a>
         </div>
     </div>
 </form>
 
-@php
-    $filtrosExportacion = array_filter(
-        request()->only(['establecimiento_id', 'mes', 'anio']),
-        fn ($valor) => $valor !== null && $valor !== ''
-    );
-@endphp
+<div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
+            <i class="bi bi-building text-teal-600"></i> Establecimientos con datos
+        </p>
 
-<div class="export-card">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div class="d-flex align-items-center gap-3">
-            <div class="export-icon">
-                <i class="bi bi-download"></i>
-            </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+            <span class="font-mono-das text-[26px] font-bold leading-none text-slate-900">{{ $establecimientosConDatos }}</span>
+            <span class="text-[12px] text-slate-500">de {{ $totalEstablecimientos }}</span>
+        </div>
+
+        <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div class="h-full rounded-full bg-teal-500" style="width: {{ min(100, $coberturaEstablecimientos) }}%;"></div>
+        </div>
+
+        <p class="mt-2 text-[12px] text-slate-500">{{ $textoEstablecimientosSinDatos }}</p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
+            <i class="bi bi-people text-teal-600"></i> Profesionales con programación
+        </p>
+
+        <div class="mt-2 flex items-baseline gap-1.5">
+            <span class="font-mono-das text-[26px] font-bold leading-none text-slate-900">{{ $profesionalesConProgramacion }}</span>
+            <span class="text-[12px] text-slate-500">de {{ $totalProfesionales }}</span>
+        </div>
+
+        <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div class="h-full rounded-full bg-teal-500" style="width: {{ min(100, $coberturaProfesionales) }}%;"></div>
+        </div>
+
+        <p class="mt-2 text-[12px] text-slate-500">{{ $textoProfesionalesSinDatos }}</p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
+            <i class="bi bi-clock-history text-teal-600"></i> Horas programadas
+        </p>
+
+        <span class="font-mono-das mt-2 block text-[26px] font-bold leading-none text-slate-900">
+            {{ number_format($totalProgramadas, 1, ',', '.') }} h
+        </span>
+
+        <p class="mt-4 text-[12px] text-slate-500">
+            Ejecutadas: <strong class="font-semibold text-slate-700">{{ number_format($totalEjecutadas, 1, ',', '.') }} h</strong>
+        </p>
+
+        <p class="mt-1 text-[12px] text-slate-500">
+            Tareas del período: <strong class="font-semibold text-slate-700">{{ $asignacionesFiltradas->count() }}</strong>
+        </p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
+            <i class="bi bi-graph-down-arrow text-teal-600"></i> Brecha de horas
+        </p>
+
+        <span class="font-mono-das mt-2 block text-[26px] font-bold leading-none" style="color: {{ $colorBrecha }};">
+            {{ $brechaTexto }}
+        </span>
+
+        <p class="mt-4 text-[12px] text-slate-500">
+            Cumplimiento general:
+            <strong class="font-semibold" style="color: {{ $colorEstado }};">
+                {{ number_format($porcentajeGeneral, 1, ',', '.') }}%
+            </strong>
+        </p>
+    </div>
+</div>
+
+<div class="mb-4 grid gap-4 lg:grid-cols-2">
+    <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <div>
-                <h6 class="fw-bold mb-1">Exportar reporte</h6>
-                <small class="text-secondary">
-                    Descarga el detalle de la tabla con los filtros aplicados.
-                </small>
-            </div>
-        </div>
-
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('dashboard.exportar.excel', $filtrosExportacion) }}" class="btn btn-success">
-                <i class="bi bi-file-earmark-excel me-2"></i>Exportar Excel
-            </a>
-            <a href="{{ route('dashboard.exportar.pdf', $filtrosExportacion) }}" class="btn btn-danger">
-                <i class="bi bi-file-earmark-pdf me-2"></i>Exportar PDF
-            </a>
-        </div>
-    </div>
-</div>
-
-<div class="row g-3 mb-4">
-    <div class="col-6 col-xl-3">
-        <div class="metric-card h-100">
-            <div class="metric-label">
-                <i class="bi bi-building me-1 text-primary"></i>
-                Establecimientos con datos
+                <h2 class="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
+                    <i class="bi bi-exclamation-triangle text-rose-500"></i>
+                    Brechas urgentes
+                </h2>
+                <p class="mt-0.5 text-[12.5px] text-slate-500">
+                    Tareas bajo el umbral amarillo ({{ $umbralAmarillo }}%) en el período filtrado.
+                </p>
             </div>
 
-            <div class="d-flex align-items-baseline gap-1">
-                <span class="metric-value">{{ $establecimientosConDatos }}</span>
-                <span class="text-secondary small">de {{ $totalEstablecimientos }}</span>
-            </div>
-
-            <div class="progress mt-3">
-                <div class="progress-bar" role="progressbar"
-                     style="width: {{ min(100, $coberturaEstablecimientos) }}%; background: #168ac4;"
-                     aria-valuenow="{{ $coberturaEstablecimientos }}"
-                     aria-valuemin="0"
-                     aria-valuemax="100"></div>
-            </div>
-
-            <small class="text-secondary">
-                {{ $textoEstablecimientosSinDatos }}
-            </small>
-        </div>
-    </div>
-
-    <div class="col-6 col-xl-3">
-        <div class="metric-card h-100">
-            <div class="metric-label">
-                <i class="bi bi-people me-1 text-primary"></i>
-                Profesionales con programación
-            </div>
-
-            <div class="d-flex align-items-baseline gap-1">
-                <span class="metric-value">{{ $profesionalesConProgramacion }}</span>
-                <span class="text-secondary small">de {{ $totalProfesionales }}</span>
-            </div>
-
-            <div class="progress mt-3">
-                <div class="progress-bar" role="progressbar"
-                     style="width: {{ min(100, $coberturaProfesionales) }}%; background: #168ac4;"
-                     aria-valuenow="{{ $coberturaProfesionales }}"
-                     aria-valuemin="0"
-                     aria-valuemax="100"></div>
-            </div>
-
-            <small class="text-secondary">
-                {{ $textoProfesionalesSinDatos }}
-            </small>
-        </div>
-    </div>
-
-    <div class="col-6 col-xl-3">
-        <div class="metric-card h-100">
-            <div class="metric-label">
-                <i class="bi bi-clock-history me-1 text-primary"></i>
-                Horas programadas
-            </div>
-
-            <span class="metric-value">{{ number_format($totalProgramadas, 1, ',', '.') }} h</span>
-
-            <small class="text-secondary d-block mt-3">
-                Ejecutadas:
-                <strong>{{ number_format($totalEjecutadas, 1, ',', '.') }} h</strong>
-            </small>
-
-            <small class="text-secondary d-block">
-                Tareas del período: <strong>{{ $asignacionesFiltradas->count() }}</strong>
-            </small>
-        </div>
-    </div>
-
-    <div class="col-6 col-xl-3">
-        <div class="metric-card h-100">
-            <div class="metric-label">
-                <i class="bi bi-graph-down-arrow me-1 text-primary"></i>
-                Brecha de horas
-            </div>
-
-            <span class="metric-value" style="color: {{ $colorBrecha }};">
-                {{ $brechaTexto }}
+            <span class="{{ $claseBadge }} {{ $brechasUrgentesTotal > 0 ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700' }}">
+                {{ $brechasUrgentesTotal }}
             </span>
+        </div>
 
-            <small class="text-secondary d-block mt-3">
-                Cumplimiento general:
-                <strong style="color: {{ $colorEstado }};">
-                    {{ number_format($porcentajeGeneral, 1, ',', '.') }}%
-                </strong>
-            </small>
+        <div class="flex-1 divide-y divide-slate-100 px-5">
+            @forelse ($brechasUrgentes as $fila)
+                <div class="flex items-start justify-between gap-3 py-3">
+                    <div class="min-w-0">
+                        <p class="truncate text-[13px] font-semibold text-slate-800">
+                            {{ $fila->asignacion->actividad?->nombre ?? 'Sin actividad' }}
+                        </p>
+
+                        <p class="truncate text-[12px] text-slate-500">
+                            {{ trim(($fila->asignacion->usuario?->nombre ?? '') . ' ' . ($fila->asignacion->usuario?->apellido ?? '')) }}
+                            · {{ $fila->asignacion->usuario?->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
+                        </p>
+
+                        <p class="text-[12px] text-slate-500">
+                            {{ sprintf('%02d', $fila->asignacion->mes) }}/{{ $fila->asignacion->anio }} ·
+                            Brecha:
+                            <strong class="font-semibold text-rose-600">
+                                {{ number_format($fila->brecha, 1, ',', '.') }} h
+                            </strong>
+                        </p>
+                    </div>
+
+                    <span class="{{ $claseBadge }} border-rose-200 bg-rose-50 text-rose-700">
+                        {{ number_format($fila->porcentaje, 1, ',', '.') }}%
+                    </span>
+                </div>
+            @empty
+                <div class="py-8 text-center text-[13px] text-slate-500">
+                    <i class="bi bi-check-circle mb-2 block text-[20px] text-emerald-500"></i>
+                    No hay tareas bajo el umbral en el período.
+                </div>
+            @endforelse
+        </div>
+
+        <div class="border-t border-slate-100 px-5 py-3">
+            <a href="{{ route('asignacion-horas.index') }}"
+               class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-teal-700 transition-colors hover:text-teal-800">
+                Actualizar horas en Asignación de tareas
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+            <div>
+                <h2 class="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
+                    <i class="bi bi-calendar-event text-amber-500"></i>
+                    Tareas por vencer y vencidas
+                </h2>
+                <p class="mt-0.5 text-[12.5px] text-slate-500">
+                    Pendientes con fecha límite dentro de {{ $diasAviso }} días o ya vencidas.
+                </p>
+            </div>
+
+            <span class="{{ $claseBadge }} {{ $tareasPorVencerTotal > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700' }}">
+                {{ $tareasPorVencerTotal }}
+            </span>
+        </div>
+
+        <div class="flex-1 divide-y divide-slate-100 px-5">
+            @forelse ($tareasPorVencer as $fila)
+                <div class="flex items-start justify-between gap-3 py-3">
+                    <div class="min-w-0">
+                        <p class="truncate text-[13px] font-semibold text-slate-800">
+                            {{ $fila->asignacion->actividad?->nombre ?? 'Sin actividad' }}
+                        </p>
+
+                        <p class="truncate text-[12px] text-slate-500">
+                            {{ trim(($fila->asignacion->usuario?->nombre ?? '') . ' ' . ($fila->asignacion->usuario?->apellido ?? '')) }}
+                            · {{ $fila->asignacion->usuario?->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
+                        </p>
+
+                        <p class="text-[12px] text-slate-500">
+                            Límite: {{ $fila->fecha->format('d/m/Y') }} ·
+                            {{ sprintf('%02d', $fila->asignacion->mes) }}/{{ $fila->asignacion->anio }}
+                        </p>
+                    </div>
+
+                    <span class="{{ $claseBadge }} {{ $fila->clase }}">
+                        {{ $fila->etiqueta }}
+                    </span>
+                </div>
+            @empty
+                <div class="py-8 text-center text-[13px] text-slate-500">
+                    <i class="bi bi-check-circle mb-2 block text-[20px] text-emerald-500"></i>
+                    No hay tareas pendientes con vencimiento próximo.
+                </div>
+            @endforelse
+        </div>
+
+        <div class="border-t border-slate-100 px-5 py-3">
+            <a href="{{ route('asignacion-horas.index') }}"
+               class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-teal-700 transition-colors hover:text-teal-800">
+                Revisar todas las tareas asignadas
+                <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-white border-0 px-4 pt-4 d-flex justify-content-between align-items-start gap-3">
-                <div>
-                    <h5 class="fw-bold mb-1">
-                        <i class="bi bi-exclamation-triangle me-2 text-danger"></i>
-                        Brechas urgentes
-                    </h5>
-                    <p class="text-muted small mb-0">
-                        Tareas bajo el umbral amarillo ({{ $umbralAmarillo }}%) en el período filtrado.
-                    </p>
-                </div>
-
-                <span class="badge rounded-pill {{ $brechasUrgentesTotal > 0 ? 'bg-danger' : 'bg-success' }}">
-                    {{ $brechasUrgentesTotal }}
-                </span>
-            </div>
-
-            <div class="card-body px-4 pb-2">
-                @forelse ($brechasUrgentes as $fila)
-                    <div class="d-flex justify-content-between align-items-start gap-3 py-3 {{ $loop->last ? '' : 'border-bottom' }}">
-                        <div class="min-w-0">
-                            <div class="fw-semibold text-truncate">
-                                {{ $fila->asignacion->actividad?->nombre ?? 'Sin actividad' }}
-                            </div>
-
-                            <small class="text-secondary d-block text-truncate">
-                                {{ trim(($fila->asignacion->usuario?->nombre ?? '') . ' ' . ($fila->asignacion->usuario?->apellido ?? '')) }}
-                                · {{ $fila->asignacion->usuario?->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
-                            </small>
-
-                            <small class="text-secondary d-block">
-                                {{ sprintf('%02d', $fila->asignacion->mes) }}/{{ $fila->asignacion->anio }} ·
-                                Brecha:
-                                <strong class="text-danger">
-                                    {{ number_format($fila->brecha, 1, ',', '.') }} h
-                                </strong>
-                            </small>
-                        </div>
-
-                        <span class="status status-critico">
-                            {{ number_format($fila->porcentaje, 1, ',', '.') }}%
-                        </span>
-                    </div>
-                @empty
-                    <div class="text-center text-secondary py-4">
-                        <i class="bi bi-check-circle text-success fs-4 d-block mb-2"></i>
-                        No hay tareas bajo el umbral en el período.
-                    </div>
-                @endforelse
-            </div>
-
-            <div class="card-footer bg-white border-0 px-4 pb-3">
-                <a href="{{ route('asignacion-horas.index') }}" class="small text-decoration-none">
-                    Actualizar horas en Asignación de tareas
-                    <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-white border-0 px-4 pt-4 d-flex justify-content-between align-items-start gap-3">
-                <div>
-                    <h5 class="fw-bold mb-1">
-                        <i class="bi bi-calendar-event me-2 text-warning"></i>
-                        Tareas por vencer y vencidas
-                    </h5>
-                    <p class="text-muted small mb-0">
-                        Pendientes con fecha límite dentro de {{ $diasAviso }} días o ya vencidas.
-                    </p>
-                </div>
-
-                <span class="badge rounded-pill {{ $tareasPorVencerTotal > 0 ? 'bg-warning text-dark' : 'bg-success' }}">
-                    {{ $tareasPorVencerTotal }}
-                </span>
-            </div>
-
-            <div class="card-body px-4 pb-2">
-                @forelse ($tareasPorVencer as $fila)
-                    <div class="d-flex justify-content-between align-items-start gap-3 py-3 {{ $loop->last ? '' : 'border-bottom' }}">
-                        <div class="min-w-0">
-                            <div class="fw-semibold text-truncate">
-                                {{ $fila->asignacion->actividad?->nombre ?? 'Sin actividad' }}
-                            </div>
-
-                            <small class="text-secondary d-block text-truncate">
-                                {{ trim(($fila->asignacion->usuario?->nombre ?? '') . ' ' . ($fila->asignacion->usuario?->apellido ?? '')) }}
-                                · {{ $fila->asignacion->usuario?->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
-                            </small>
-
-                            <small class="text-secondary d-block">
-                                Límite: {{ $fila->fecha->format('d/m/Y') }} ·
-                                {{ sprintf('%02d', $fila->asignacion->mes) }}/{{ $fila->asignacion->anio }}
-                            </small>
-                        </div>
-
-                        <span class="status {{ $fila->clase }}">
-                            {{ $fila->etiqueta }}
-                        </span>
-                    </div>
-                @empty
-                    <div class="text-center text-secondary py-4">
-                        <i class="bi bi-check-circle text-success fs-4 d-block mb-2"></i>
-                        No hay tareas pendientes con vencimiento próximo.
-                    </div>
-                @endforelse
-            </div>
-
-            <div class="card-footer bg-white border-0 px-4 pb-3">
-                <a href="{{ route('asignacion-horas.index') }}" class="small text-decoration-none">
-                    Revisar todas las tareas asignadas
-                    <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-white border-0 px-4 pt-4">
-        <h5 class="fw-bold mb-1">Ranking por establecimiento</h5>
-        <p class="text-muted small mb-3">
+<div class="mb-4 rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b border-slate-100 px-5 py-4">
+        <h2 class="text-[14.5px] font-bold text-slate-900">Ranking por establecimiento</h2>
+        <p class="mt-0.5 text-[12.5px] text-slate-500">
             Cumplimiento del período filtrado, ordenado de mayor a menor criticidad.
             Haz clic en un establecimiento para filtrar el detalle.
         </p>
     </div>
 
-    <div class="card-body px-4">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Establecimiento</th>
-                        <th>Profesionales</th>
-                        <th>Tareas</th>
-                        <th>Horas programadas</th>
-                        <th>Horas ejecutadas</th>
-                        <th>Brecha</th>
-                        <th>Cumplimiento</th>
-                        <th>Estado</th>
+    <div class="overflow-x-auto px-5 pb-5 pt-3">
+        <table class="w-full min-w-[900px] border-collapse">
+            <thead>
+                <tr class="bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Establecimiento</th>
+                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Profesionales</th>
+                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Tareas</th>
+                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Horas programadas</th>
+                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Horas ejecutadas</th>
+                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Brecha</th>
+                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Cumplimiento</th>
+                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Estado</th>
+                </tr>
+            </thead>
+
+            <tbody class="text-[13px] text-slate-700">
+                @foreach ($rankingEstablecimientos as $fila)
+                    @php
+                        $colorFila = $fila->porcentaje < $umbralAmarillo
+                            ? '#e11d48'
+                            : ($fila->porcentaje < $umbralVerde ? '#d97706' : '#059669');
+
+                        $filtrosEstablecimiento = array_filter([
+                            'establecimiento_id' => $fila->establecimiento->id,
+                            'mes' => request('mes'),
+                            'anio' => request('anio'),
+                        ], fn ($valor) => $valor !== null && $valor !== '');
+                    @endphp
+
+                    <tr class="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50">
+                        <td class="px-3 py-3">
+                            <a href="{{ route('dashboard', $filtrosEstablecimiento) }}"
+                               class="font-semibold text-slate-800 transition-colors hover:text-teal-700">
+                                {{ $fila->establecimiento->nombre }}
+                            </a>
+                        </td>
+
+                        <td class="px-3 py-3">{{ $fila->tiene_datos ? $fila->profesionales : '—' }}</td>
+                        <td class="px-3 py-3">{{ $fila->tiene_datos ? $fila->tareas : '—' }}</td>
+
+                        <td class="font-mono-das px-3 py-3">
+                            {{ $fila->tiene_datos ? number_format($fila->programadas, 1, ',', '.') . ' h' : '—' }}
+                        </td>
+
+                        <td class="font-mono-das px-3 py-3">
+                            {{ $fila->tiene_datos ? number_format($fila->ejecutadas, 1, ',', '.') . ' h' : '—' }}
+                        </td>
+
+                        <td class="font-mono-das px-3 py-3 {{ $fila->tiene_datos && $fila->brecha < 0 ? 'font-semibold text-rose-600' : '' }}">
+                            {{ $fila->tiene_datos ? number_format($fila->brecha, 1, ',', '.') . ' h' : '—' }}
+                        </td>
+
+                        <td class="min-w-[140px] px-3 py-3">
+                            @if ($fila->tiene_datos)
+                                <div class="flex items-center gap-2">
+                                    <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                        <div class="h-full rounded-full"
+                                             style="width: {{ min(100, max(0, $fila->porcentaje)) }}%; background: {{ $colorFila }};"></div>
+                                    </div>
+                                    <span class="font-mono-das text-[11.5px] font-semibold text-slate-600">
+                                        {{ number_format($fila->porcentaje, 1, ',', '.') }}%
+                                    </span>
+                                </div>
+                            @else
+                                <span class="text-[12px] text-slate-400">—</span>
+                            @endif
+                        </td>
+
+                        <td class="px-3 py-3">
+                            @if ($fila->tiene_datos)
+                                <span class="{{ $claseBadge }} {{ $fila->clase_estado }}">{{ $fila->estado }}</span>
+                            @else
+                                <span class="text-[12px] text-slate-400">Sin datos</span>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b border-slate-100 px-5 py-4">
+        <h2 class="text-[14.5px] font-bold text-slate-900">Detalle de cumplimiento de horas</h2>
+        <p class="mt-0.5 text-[12.5px] text-slate-500">
+            {{ $asignacionesHoras->count() }}
+            {{ $asignacionesHoras->count() === 1 ? 'asignación' : 'asignaciones' }}
+        </p>
+    </div>
+
+    <div class="border-b border-slate-100 px-5 py-5">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+            {{-- SEMÁFORO --}}
+            <div class="flex shrink-0 flex-row gap-2 rounded-xl bg-slate-900 p-3 sm:flex-col">
+                <span class="h-4 w-4 rounded-full {{ $estadoSemaforo === 'rojo' ? 'bg-rose-500 ring-4 ring-rose-500/25' : 'bg-slate-700' }}"></span>
+                <span class="h-4 w-4 rounded-full {{ $estadoSemaforo === 'naranja' ? 'bg-amber-400 ring-4 ring-amber-400/25' : 'bg-slate-700' }}"></span>
+                <span class="h-4 w-4 rounded-full {{ $estadoSemaforo === 'verde' ? 'bg-emerald-500 ring-4 ring-emerald-500/25' : 'bg-slate-700' }}"></span>
+            </div>
+
+            {{-- INFORMACIÓN DEL CUMPLIMIENTO --}}
+            <div class="min-w-0 flex-1">
+                <p class="text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Cumplimiento general</p>
+
+                <div class="mt-1 flex flex-wrap items-baseline gap-2">
+                    <span class="font-mono-das text-[26px] font-bold leading-none" style="color: {{ $colorEstado }};">
+                        {{ $porcentajeCumplimiento }}%
+                    </span>
+
+                    <span class="{{ $claseBadge }} {{ $claseBadgeEstado }}">
+                        {{ $textoEstado }}
+                    </span>
+                </div>
+
+                <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                    <div class="h-full rounded-full"
+                         style="width: {{ min(100, max(0, $porcentajeCumplimiento)) }}%; background: {{ $colorEstado }};"></div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap justify-between gap-2 text-[12px] text-slate-500">
+                    <span>
+                        Ejecutadas:
+                        <strong class="font-mono-das font-semibold text-slate-700">{{ number_format($totalEjecutadas, 1, ',', '.') }} h</strong>
+                    </span>
+
+                    <span>
+                        Programadas:
+                        <strong class="font-mono-das font-semibold text-slate-700">{{ number_format($totalProgramadas, 1, ',', '.') }} h</strong>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-5 py-4">
+        <h3 class="text-[13.5px] font-bold text-slate-900">Usuarios con tareas asignadas</h3>
+        <p class="mt-0.5 text-[12.5px] text-slate-500">Listado de usuarios, establecimientos y horas asignadas.</p>
+
+        <div class="mt-4 overflow-x-auto">
+            <table class="w-full min-w-[900px] border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Usuario</th>
+                        <th class="whitespace-nowrap px-3 py-2.5 text-left">RUT</th>
+                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Establecimiento</th>
+                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Tarea</th>
+                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Período</th>
+                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Horas programadas</th>
+                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Horas ejecutadas</th>
+                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Estado</th>
                     </tr>
                 </thead>
 
-                <tbody>
-                    @foreach ($rankingEstablecimientos as $fila)
-                        @php
-                            $colorFila = $fila->porcentaje < $umbralAmarillo
-                                ? '#dc3545'
-                                : ($fila->porcentaje < $umbralVerde ? '#fd7e14' : '#198754');
+                <tbody class="text-[13px] text-slate-700">
+                    @foreach ($usuariosConAsignaciones as $u)
+                        @foreach ($u->asignacionesHoras as $asignacion)
+                            @php
+                                // Aplicar los filtros del dashboard
+                                $establecimientoFiltro = request('establecimiento_id', '');
+                                $mesFiltro = request('mes', '');
+                                $anioFiltro = request('anio', '');
 
-                            $filtrosEstablecimiento = array_filter([
-                                'establecimiento_id' => $fila->establecimiento->id,
-                                'mes' => request('mes'),
-                                'anio' => request('anio'),
-                            ], fn ($valor) => $valor !== null && $valor !== '');
-                        @endphp
+                                if (
+                                    $establecimientoFiltro !== '' &&
+                                    (string) ($u->establecimiento_id ?? '') !== (string) $establecimientoFiltro
+                                ) {
+                                    continue;
+                                }
 
-                        <tr>
-                            <td>
-                                <a href="{{ route('dashboard', $filtrosEstablecimiento) }}"
-                                   class="fw-semibold text-decoration-none">
-                                    {{ $fila->establecimiento->nombre }}
-                                </a>
-                            </td>
+                                if (
+                                    $mesFiltro !== '' &&
+                                    (int) $asignacion->mes !== (int) $mesFiltro
+                                ) {
+                                    continue;
+                                }
 
-                            <td>{{ $fila->tiene_datos ? $fila->profesionales : '—' }}</td>
-                            <td>{{ $fila->tiene_datos ? $fila->tareas : '—' }}</td>
+                                if (
+                                    $anioFiltro !== '' &&
+                                    (int) $asignacion->anio !== (int) $anioFiltro
+                                ) {
+                                    continue;
+                                }
 
-                            <td>
-                                {{ $fila->tiene_datos ? number_format($fila->programadas, 1, ',', '.') . ' h' : '—' }}
-                            </td>
+                                $programadas = (float) ($asignacion->horas_programadas ?? 0);
+                                $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
 
-                            <td>
-                                {{ $fila->tiene_datos ? number_format($fila->ejecutadas, 1, ',', '.') . ' h' : '—' }}
-                            </td>
+                                $porcentaje = $programadas > 0
+                                    ? round(($ejecutadas / $programadas) * 100, 1)
+                                    : 0;
+                            @endphp
 
-                            <td class="{{ $fila->tiene_datos && $fila->brecha < 0 ? 'text-danger fw-semibold' : '' }}">
-                                {{ $fila->tiene_datos ? number_format($fila->brecha, 1, ',', '.') . ' h' : '—' }}
-                            </td>
+                            <tr class="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50">
+                                <td class="px-3 py-3 font-semibold text-slate-800">{{ $u->nombre }} {{ $u->apellido }}</td>
 
-                            <td style="min-width: 130px;">
-                                @if ($fila->tiene_datos)
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="progress flex-grow-1">
-                                            <div class="progress-bar" role="progressbar"
-                                                 style="width: {{ min(100, max(0, $fila->porcentaje)) }}%; background: {{ $colorFila }};"
-                                                 aria-valuenow="{{ $fila->porcentaje }}"
-                                                 aria-valuemin="0"
-                                                 aria-valuemax="100"></div>
-                                        </div>
-                                        <small class="fw-semibold">
-                                            {{ number_format($fila->porcentaje, 1, ',', '.') }}%
-                                        </small>
-                                    </div>
-                                @else
-                                    <small class="text-secondary">—</small>
-                                @endif
-                            </td>
+                                <td class="font-mono-das px-3 py-3">{{ $u->rut }}</td>
 
-                            <td>
-                                @if ($fila->tiene_datos)
-                                    <span class="status {{ $fila->clase_estado }}">{{ $fila->estado }}</span>
-                                @else
-                                    <span class="text-secondary small">Sin datos</span>
-                                @endif
-                            </td>
-                        </tr>
+                                <td class="px-3 py-3">
+                                    {{ $u->establecimientoAsignado?->nombre ?? '—' }}
+                                </td>
+
+                                <td class="px-3 py-3">{{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}</td>
+
+                                <td class="font-mono-das px-3 py-3">
+                                    {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}
+                                </td>
+
+                                <td class="font-mono-das px-3 py-3">{{ number_format($programadas, 1, ',', '.') }} h</td>
+
+                                <td class="font-mono-das px-3 py-3">{{ number_format($ejecutadas, 1, ',', '.') }} h</td>
+
+                                <td class="px-3 py-3">
+                                    @if ($porcentaje >= $umbralVerde)
+                                        <span class="{{ $claseBadge }} border-emerald-200 bg-emerald-50 text-emerald-700">Adecuado</span>
+                                    @elseif ($porcentaje >= $umbralAmarillo)
+                                        <span class="{{ $claseBadge }} border-amber-200 bg-amber-50 text-amber-700">En seguimiento</span>
+                                    @else
+                                        <span class="{{ $claseBadge }} border-rose-200 bg-rose-50 text-rose-700">Crítico</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
                     @endforeach
                 </tbody>
             </table>
         </div>
     </div>
 </div>
-
-<!-- Contador y Tabla -->
-<section class="table-card">
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <div>
-        <h5 class="mb-1">Detalle de cumplimiento de horas</h5>
-        <small class="text-secondary">
-            {{ $asignacionesHoras->count() }}
-            {{ $asignacionesHoras->count() === 1 ? 'asignación' : 'asignaciones' }}
-        </small>
-    </div>
-</div>
-
-<div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-body p-4">
-        <div class="row align-items-center g-4">
-
-            {{-- SEMÁFORO --}}
-            <div class="col-auto">
-                <div class="semaforo">
-                    <span class="luz roja {{ $estadoSemaforo === 'rojo' ? 'encendida' : '' }}"></span>
-                    <span class="luz naranja {{ $estadoSemaforo === 'naranja' ? 'encendida' : '' }}"></span>
-                    <span class="luz verde {{ $estadoSemaforo === 'verde' ? 'encendida' : '' }}"></span>
-                </div>
-            </div>
-
-            {{-- INFORMACIÓN DEL CUMPLIMIENTO --}}
-            <div class="col">
-                <small class="text-secondary">Cumplimiento general</small>
-
-                <div class="d-flex align-items-baseline flex-wrap gap-2">
-                    <h2 class="fw-bold mb-1" style="color: {{ $colorEstado }};">
-                        {{ $porcentajeCumplimiento }}%
-                    </h2>
-
-                    <span class="badge rounded-pill"
-                          style="background: {{ $colorEstado }};">
-                        {{ $textoEstado }}
-                    </span>
-                </div>
-
-                <div class="progress mt-2" style="height: 10px;">
-                    <div
-                        class="progress-bar"
-                        role="progressbar"
-                        style="width: {{ min(100, max(0, $porcentajeCumplimiento)) }}%; background: {{ $colorEstado }};"
-                        aria-valuenow="{{ $porcentajeCumplimiento }}"
-                        aria-valuemin="0"
-                        aria-valuemax="100">
-                    </div>
-                </div>
-
-                <div class="d-flex justify-content-between flex-wrap gap-2 mt-3">
-                    <small class="text-secondary">
-                        Ejecutadas:
-                        <strong>{{ number_format($totalEjecutadas, 1, ',', '.') }} h</strong>
-                    </small>
-
-                    <small class="text-secondary">
-                        Programadas:
-                        <strong>{{ number_format($totalProgramadas, 1, ',', '.') }} h</strong>
-                    </small>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</div>
-<div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-white border-0 px-4 pt-4">
-        <h5 class="fw-bold mb-1">Usuarios con tareas asignadas</h5>
-        <p class="text-muted small mb-3">
-            Listado de usuarios, establecimientos y horas asignadas.
-        </p>
-    </div>
-
-    <div class="card-body px-4">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>Usuario</th>
-                        <th>RUT</th>
-                        <th>Establecimiento</th>
-                        <th>Tarea</th>
-                        <th>Período</th>
-                        <th>Horas programadas</th>
-                        <th>Horas ejecutadas</th>
-                        <th>Estado</th>
-                    </tr>
-                </thead>
-
-<tbody>
-    @foreach ($usuariosConAsignaciones as $u)
-        @foreach ($u->asignacionesHoras as $asignacion)
-            @php
-                // Aplicar los filtros del dashboard
-                $establecimientoFiltro = request('establecimiento_id', '');
-                $mesFiltro = request('mes', '');
-                $anioFiltro = request('anio', '');
-
-                if (
-                    $establecimientoFiltro !== '' &&
-                    (string) ($u->establecimiento_id ?? '') !== (string) $establecimientoFiltro
-                ) {
-                    continue;
-                }
-
-                if (
-                    $mesFiltro !== '' &&
-                    (int) $asignacion->mes !== (int) $mesFiltro
-                ) {
-                    continue;
-                }
-
-                if (
-                    $anioFiltro !== '' &&
-                    (int) $asignacion->anio !== (int) $anioFiltro
-                ) {
-                    continue;
-                }
-
-                $programadas = (float) ($asignacion->horas_programadas ?? 0);
-                $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
-
-                $porcentaje = $programadas > 0
-                    ? round(($ejecutadas / $programadas) * 100, 1)
-                    : 0;
-            @endphp
-
-            <tr>
-                <td>{{ $u->nombre }} {{ $u->apellido }}</td>
-
-                <td>{{ $u->rut }}</td>
-
-                <td>
-                    {{ $u->establecimientoAsignado?->nombre ?? '' }}
-                </td>
-
-                <td>{{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}</td>
-
-                <td>
-                    {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}
-                </td>
-
-                <td>{{ number_format($programadas, 1, ',', '.') }} h</td>
-
-@php
-    $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
-@endphp
-
-<td>{{ number_format($ejecutadas, 1, ',', '.') }} h</td>
-
-                <td>
-                    @if ($porcentaje >= $umbralVerde)
-                        <span class="badge bg-success">Adecuado</span>
-                    @elseif ($porcentaje >= $umbralAmarillo)
-                        <span class="badge bg-warning text-dark">En seguimiento</span>
-                    @else
-                        <span class="badge bg-danger">Crítico</span>
-                    @endif
-                </td>
-            </tr>
-        @endforeach
-    @endforeach
-</tbody>
-
-            </table>
-        </div>
-    </div>
-</div>
-</section>
-        </main>
-    </div>
-
-    <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-</body>
-</html>
+@endsection
