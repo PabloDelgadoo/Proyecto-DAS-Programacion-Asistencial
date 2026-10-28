@@ -52,8 +52,19 @@
     @include('partials.das-sidebar')
 
     <main class="ds-main content-das">
-        <h1 class="page-title">Gestión de usuarios</h1>
-        <p class="page-subtitle">Administra usuarios, establecimientos y consultas asignadas.</p>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+                <h1 class="page-title">Gestión de usuarios</h1>
+                <p class="page-subtitle">Administra usuarios, establecimientos y consultas asignadas.</p>
+            </div>
+
+            {{-- Botón que abre el formulario para crear un usuario --}}
+            @if($esAdmin)
+                <button type="button" class="btn btn-das px-3" data-bs-toggle="modal" data-bs-target="#crearUsuario">
+                    <i class="bi bi-person-plus me-1"></i>Nuevo usuario
+                </button>
+            @endif
+        </div>
 
         @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -73,58 +84,6 @@
             </div>
         @endif
 
-        @if($esAdmin)
-            <section class="mb-4">
-                <h2 class="section-title"><i class="bi bi-person-plus me-2"></i>Crear usuario</h2>
-                <form action="{{ route('usuarios.store') }}" method="POST">
-                    @csrf
-                    <div class="row g-3">
-                        <div class="col-md-6 col-lg-3">
-                            <label class="form-label">Nombre</label>
-                            <input type="text" name="nombre" class="form-control" value="{{ old('nombre') }}" maxlength="50" required>
-                        </div>
-                        <div class="col-md-6 col-lg-3">
-                            <label class="form-label">Apellido</label>
-                            <input type="text" name="apellido" class="form-control" value="{{ old('apellido') }}" maxlength="50" required>
-                        </div>
-                        <div class="col-md-6 col-lg-3">
-                            <label class="form-label">RUT</label>
-                            <input type="text" name="rut" class="form-control" value="{{ old('rut') }}" maxlength="12" placeholder="12.345.678-9" data-rut required>
-                        </div>
-                        <div class="col-md-6 col-lg-3">
-                            <label class="form-label">Usuario</label>
-                            <input type="text" name="usuario" class="form-control" value="{{ old('usuario') }}" maxlength="30" required>
-                        </div>
-                        <div class="col-md-6 col-lg-4">
-                            <label class="form-label">Correo electrónico</label>
-                            <input type="email" name="email" class="form-control" value="{{ old('email') }}" maxlength="100" placeholder="usuario@das.cl" required>
-                        </div>
-                        <div class="col-md-6 col-lg-2">
-                            <label class="form-label">Rol</label>
-                            <select name="rol" class="form-select" required>
-                                <option value="">Seleccionar rol</option>
-                                <option value="Administrador">Administrador</option>
-                                <option value="Usuario">Usuario</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 col-lg-3">
-                            <label class="form-label">Establecimiento</label>
-                            <select name="establecimiento_id" class="form-select" required>
-                                <option value="">Seleccionar establecimiento</option>
-                                @foreach($establecimientos as $establecimiento)
-                                    <option value="{{ $establecimiento->id }}">{{ $establecimiento->nombre }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-lg-3 d-flex align-items-end">
-                            <button type="submit" class="btn btn-das w-100">
-                                <i class="bi bi-plus-lg me-1"></i>Crear usuario
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </section>
-        @endif
 
         <section>
             <h2 class="section-title"><i class="bi bi-people me-2"></i>Usuarios registrados</h2>
@@ -349,9 +308,89 @@
     @endforeach
 @endif
 
+{{-- Modal: crear usuario --}}
+@if($esAdmin)
+    <div class="modal fade" id="crearUsuario" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <form action="{{ route('usuarios.store') }}" method="POST">
+                    @csrf
+                    {{-- Sirve para saber que los errores vienen de este formulario --}}
+                    <input type="hidden" name="formulario" value="crear_usuario">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>Crear usuario</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        {{-- Errores del formulario, para que se vean dentro de la ventana --}}
+                        @if($errors->any() && old('formulario') === 'crear_usuario')
+                            <div class="alert alert-danger py-2">
+                                <ul class="mb-0 ps-3">
+                                    @foreach($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Nombre</label>
+                                <input type="text" name="nombre" class="form-control" value="{{ old('nombre') }}" maxlength="50" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Apellido</label>
+                                <input type="text" name="apellido" class="form-control" value="{{ old('apellido') }}" maxlength="50" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">RUT</label>
+                                <input type="text" name="rut" class="form-control" value="{{ old('rut') }}" maxlength="12" placeholder="12.345.678-9" data-rut required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Usuario</label>
+                                <input type="text" name="usuario" class="form-control" value="{{ old('usuario') }}" maxlength="30" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Correo electrónico</label>
+                                <input type="email" name="email" class="form-control" value="{{ old('email') }}" maxlength="100" placeholder="usuario@das.cl" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Rol</label>
+                                <select name="rol" class="form-select" required>
+                                    <option value="">Seleccionar rol</option>
+                                    <option value="Administrador" @selected(old('rol') === 'Administrador')>Administrador</option>
+                                    <option value="Usuario" @selected(old('rol') === 'Usuario')>Usuario</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Establecimiento</label>
+                                <select name="establecimiento_id" class="form-select" required>
+                                    <option value="">Seleccionar establecimiento</option>
+                                    @foreach($establecimientos as $establecimiento)
+                                        <option value="{{ $establecimiento->id }}" @selected(old('establecimiento_id') == $establecimiento->id)>{{ $establecimiento->nombre }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light-das" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-das"><i class="bi bi-plus-lg me-1"></i>Crear usuario</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endif
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Si al crear un usuario hubo errores, se vuelve a abrir el formulario con los datos escritos
+        @if($errors->any() && old('formulario') === 'crear_usuario')
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('crearUsuario')).show();
+        @endif
+
         document.querySelectorAll('.alert-success').forEach(function (alerta) {
             setTimeout(function () {
                 bootstrap.Alert.getOrCreateInstance(alerta).close();

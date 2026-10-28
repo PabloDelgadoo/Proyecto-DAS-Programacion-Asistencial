@@ -474,9 +474,18 @@
                 </p>
             </div>
 
-            <a href="{{ route('dashboard') }}" class="btn btn-outline-das btn-sm px-3">
-                <i class="bi bi-arrow-left me-1"></i> Volver al dashboard
-            </a>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('dashboard') }}" class="btn btn-outline-das btn-sm px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Volver al dashboard
+                </a>
+
+                {{-- Botón que abre el formulario para asignar una tarea --}}
+                @if($esAdmin)
+                    <button type="button" class="btn btn-das btn-sm px-3" data-bs-toggle="modal" data-bs-target="#nuevaAsignacion">
+                        <i class="bi bi-plus-circle me-1"></i> Nueva asignación
+                    </button>
+                @endif
+            </div>
         </div>
 
         @if(session('success'))
@@ -498,109 +507,6 @@
             </div>
         @endif
 
-        @if($esAdmin)
-            <div class="card mb-4">
-                <div class="card-header">
-                    <h5 class="mb-1 fw-bold">
-                        <i class="bi bi-clock-history section-icon me-2"></i>
-                        Nueva asignación
-                    </h5>
-                    <small class="text-secondary">
-                        Define el usuario, la tarea y las horas correspondientes al periodo.
-                    </small>
-                </div>
-
-                <div class="card-body">
-                    <form action="{{ route('asignacion-horas.store') }}" method="POST">
-                        @csrf
-
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="usuario_id" class="form-label">Usuario</label>
-                                <select name="usuario_id" id="usuario_id" class="form-select" required>
-                                    <option value="">Seleccionar usuario</option>
-                                    @foreach($usuarios as $usuario)
-                                        <option value="{{ $usuario->id }}"
-                                            @selected(old('usuario_id') == $usuario->id)>
-                                            {{ $usuario->nombre }} {{ $usuario->apellido ?? '' }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                        <div class="mb-3">
-                             <label for="nombre" class="form-label">Nombre de la tarea</label>
-                             <input
-                                 type="text"
-                                 name="nombre"
-                                 id="nombre"
-                                 class="form-control"
-                                 placeholder="Ej. Atención primaria"
-                                 required
-                             >
-                            </div>
-
-                            <div class="col-md-3">
-                                <label for="horas_programadas" class="form-label">Horas mensuales</label>
-                                <input
-                                    type="number"
-                                    name="horas_programadas"
-                                    id="horas_programadas"
-                                    class="form-control"
-                                    min="0.01"
-                                    step="0.01"
-                                    value="{{ old('horas_programadas') }}"
-                                    placeholder="Ej. 160"
-                                    required>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label for="mes" class="form-label">Mes</label>
-                                <select name="mes" id="mes" class="form-select" required>
-                                    @foreach($meses as $numero => $nombreMes)
-                                        <option value="{{ $numero }}"
-                                            @selected(old('mes', now()->month) == $numero)>
-                                            {{ $nombreMes }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label for="anio" class="form-label">Año</label>
-                                <input
-                                    type="number"
-                                    name="anio"
-                                    id="anio"
-                                    class="form-control"
-                                    min="2020"
-                                    max="2100"
-                                    value="{{ old('anio', now()->year) }}"
-                                    required>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label for="fecha_limite" class="form-label">Fecha límite</label>
-                                <input
-                                    type="date"
-                                    name="fecha_limite"
-                                    id="fecha_limite"
-                                    class="form-control"
-                                    value="{{ old('fecha_limite', now()->endOfMonth()->format('Y-m-d')) }}"
-                                    required>
-                            </div>
-
-                            <div class="col-12 d-flex justify-content-end pt-2">
-                                <button type="submit" class="btn btn-das px-4">
-                                    <i class="bi bi-plus-circle me-1"></i>
-                                    Asignar horas
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        @endif
 
         <div class="card">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -906,7 +812,141 @@ function cambiarHoras(id, cambio) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
     }
 </script>
+{{-- Modal: nueva asignación de horas --}}
+@if($esAdmin)
+    <div class="modal fade" id="nuevaAsignacion" tabindex="-1" aria-labelledby="tituloNuevaAsignacion" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow rounded-4">
+                <form action="{{ route('asignacion-horas.store') }}" method="POST">
+                    @csrf
+                    {{-- Sirve para saber que los errores vienen de este formulario --}}
+                    <input type="hidden" name="formulario" value="nueva_asignacion">
+
+                    <div class="modal-header border-0">
+                        <div>
+                            <h5 class="modal-title fw-bold" id="tituloNuevaAsignacion">
+                                <i class="bi bi-clock-history me-2 text-primary"></i>
+                                Nueva asignación
+                            </h5>
+                            <small class="text-secondary">
+                                Define el usuario, la tarea y las horas correspondientes al periodo.
+                            </small>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        {{-- Errores del formulario, para que se vean dentro de la ventana --}}
+                        @if($errors->any() && old('formulario') === 'nueva_asignacion')
+                            <div class="alert alert-danger py-2">
+                                <ul class="mb-0 ps-3">
+                                    @foreach($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="usuario_id" class="form-label">Usuario</label>
+                                <select name="usuario_id" id="usuario_id" class="form-select" required>
+                                    <option value="">Seleccionar usuario</option>
+                                    @foreach($usuarios as $usuario)
+                                        <option value="{{ $usuario->id }}"
+                                            @selected(old('usuario_id') == $usuario->id)>
+                                            {{ $usuario->nombre }} {{ $usuario->apellido ?? '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="nombre" class="form-label">Nombre de la tarea</label>
+                                <input
+                                    type="text"
+                                    name="nombre"
+                                    id="nombre"
+                                    class="form-control"
+                                    value="{{ old('nombre') }}"
+                                    placeholder="Ej. Atención primaria"
+                                    required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="horas_programadas" class="form-label">Horas mensuales</label>
+                                <input
+                                    type="number"
+                                    name="horas_programadas"
+                                    id="horas_programadas"
+                                    class="form-control"
+                                    min="0.01"
+                                    step="0.01"
+                                    value="{{ old('horas_programadas') }}"
+                                    placeholder="Ej. 160"
+                                    required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="mes" class="form-label">Mes</label>
+                                <select name="mes" id="mes" class="form-select" required>
+                                    @foreach($meses as $numero => $nombreMes)
+                                        <option value="{{ $numero }}"
+                                            @selected(old('mes', now()->month) == $numero)>
+                                            {{ $nombreMes }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="anio" class="form-label">Año</label>
+                                <input
+                                    type="number"
+                                    name="anio"
+                                    id="anio"
+                                    class="form-control"
+                                    min="2020"
+                                    max="2100"
+                                    value="{{ old('anio', now()->year) }}"
+                                    required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="fecha_limite" class="form-label">Fecha límite</label>
+                                <input
+                                    type="date"
+                                    name="fecha_limite"
+                                    id="fecha_limite"
+                                    class="form-control"
+                                    value="{{ old('fecha_limite', now()->endOfMonth()->format('Y-m-d')) }}"
+                                    required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-das px-4">
+                            <i class="bi bi-plus-circle me-1"></i>
+                            Asignar horas
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endif
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Si al asignar una tarea hubo errores, se vuelve a abrir el formulario con los datos escritos
+    @if($errors->any() && old('formulario') === 'nueva_asignacion')
+        document.addEventListener('DOMContentLoaded', function () {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('nuevaAsignacion')).show();
+        });
+    @endif
+</script>
 </body>
 </html>
 
