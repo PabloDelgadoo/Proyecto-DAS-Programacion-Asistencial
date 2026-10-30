@@ -43,6 +43,13 @@
             <a href="{{ route('mis-consultas') }}" class="ds-link {{ request()->is('mis-consultas*') ? 'active' : '' }}">
                 <i class="bi bi-clipboard-check"></i>Mis consultas
             </a>
+            {{-- El usuario solo ve sus propias tareas y su propia actividad --}}
+            <a href="{{ route('asignacion-horas.index') }}" class="ds-link {{ request()->is('asignacion-horas*') ? 'active' : '' }}">
+                <i class="bi bi-clock-history"></i>Asignación de Tareas
+            </a>
+            <a href="{{ route('bitacora') }}" class="ds-link {{ request()->is('bitacora*') ? 'active' : '' }}">
+                <i class="bi bi-journal-text"></i>Bitácora
+            </a>
         @endif
     </div>
 
