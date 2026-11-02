@@ -116,25 +116,45 @@ public function establecimientoAsignado(): BelongsTo
 {
     return $this->belongsTo(Establecimiento::class, 'establecimiento_id');
 }
-    public function index()
+    public function index(Request $request)
     {
         $this->soloAdministrador();
 
-        $usuarios = Usuario::with([
+        // Filtros que vienen desde el buscador de la vista
+        $buscar = trim((string) $request->query('buscar', ''));
+        $establecimientoId = $request->query('establecimiento_id');
+
+        $consulta = Usuario::with([
             'establecimientoAsignado',
             'consultas',
             'asignacionesHoras' => fn ($query) => $query
                 ->with('actividad')
                 ->orderByDesc('anio')
                 ->orderByDesc('mes'),
-        ])
-            ->orderBy('nombre')
-            ->orderBy('apellido')
-            ->get();
+        ]);
+
+        // Buscar por nombre: cada palabra escrita debe estar en el nombre o en el apellido
+        // (así "juan perez" encuentra a Juan Pérez)
+        if ($buscar !== '') {
+            foreach (array_filter(explode(' ', mb_substr($buscar, 0, 100))) as $palabra) {
+                $consulta->where(function ($q) use ($palabra) {
+                    $q->where('nombre', 'like', '%' . $palabra . '%')
+                        ->orWhere('apellido', 'like', '%' . $palabra . '%');
+                });
+            }
+        }
+
+        // Filtrar por establecimiento (solo si se eligió uno válido)
+        if (ctype_digit((string) $establecimientoId)) {
+            $consulta->where('establecimiento_id', (int) $establecimientoId);
+        }
+
+        $usuarios = $consulta->orderBy('nombre')->orderBy('apellido')->get();
 
         $establecimientos = Establecimiento::orderBy('nombre')->get();
+        $hayFiltros = $buscar !== '' || ctype_digit((string) $establecimientoId);
 
-        return view('Usuarios', compact('usuarios', 'establecimientos'));
+        return view('Usuarios', compact('usuarios', 'establecimientos', 'hayFiltros'));
     }
 
     public function roles()

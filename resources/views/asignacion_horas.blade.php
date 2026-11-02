@@ -475,9 +475,11 @@
             </div>
 
             <div class="d-flex flex-wrap gap-2">
-                <a href="{{ route('dashboard') }}" class="btn btn-outline-das btn-sm px-3">
-                    <i class="bi bi-arrow-left me-1"></i> Volver al dashboard
-                </a>
+                @if($esAdmin)
+                    <a href="{{ route('dashboard') }}" class="btn btn-outline-das btn-sm px-3">
+                        <i class="bi bi-arrow-left me-1"></i> Volver al dashboard
+                    </a>
+                @endif
 
                 {{-- Botón que abre el formulario para asignar una tarea --}}
                 @if($esAdmin)
@@ -539,7 +541,9 @@
                             <th>Pendientes</th>
                             <th style="min-width:160px;">Cumplimiento</th>
                             <th>Fecha límite</th>
-                            <th class="text-center">Acciones</th>
+                            @if($esAdmin)
+                                <th class="text-center">Acciones</th>
+                            @endif
                         </tr>
                     </thead>
 

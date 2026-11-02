@@ -34,6 +34,7 @@
         .modal-body{padding:20px 24px}
         .modal-footer{padding-top:5px}
         .acciones{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-width:230px}
+        .filtros-usuarios{background:#fff;border:1px solid #e3edf4;border-radius:12px;padding:16px 18px;margin-bottom:18px}
         @media(max-width:850px){
             .content-das{padding:18px}
         }
@@ -88,6 +89,39 @@
 
         <section>
             <h2 class="section-title"><i class="bi bi-people me-2"></i>Usuarios registrados</h2>
+
+            {{-- Buscador y filtro por establecimiento --}}
+            <form method="GET" action="{{ route('usuarios') }}" class="filtros-usuarios row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small text-secondary mb-1">Buscar por nombre</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                        <input type="text" name="buscar" class="form-control" value="{{ request('buscar') }}"
+                               placeholder="Ej. Juan Pérez" maxlength="100">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small text-secondary mb-1">Establecimiento</label>
+                    <select name="establecimiento_id" class="form-select">
+                        <option value="">Todos los establecimientos</option>
+                        @foreach($establecimientos as $establecimiento)
+                            <option value="{{ $establecimiento->id }}" @selected(request('establecimiento_id') == $establecimiento->id)>
+                                {{ $establecimiento->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-das flex-grow-1"><i class="bi bi-funnel me-1"></i>Filtrar</button>
+                    @if($hayFiltros ?? false)
+                        <a href="{{ route('usuarios') }}" class="btn btn-light-das" title="Quitar filtros"><i class="bi bi-x-lg"></i></a>
+                    @endif
+                </div>
+            </form>
+
+            <p class="small text-secondary mb-2">
+                {{ $usuarios->count() }} {{ $usuarios->count() === 1 ? 'usuario encontrado' : 'usuarios encontrados' }}
+            </p>
             <div class="table-responsive">
                 <table class="table">
                     <thead>
@@ -161,7 +195,9 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $esAdmin ? 8 : 7 }}" class="text-center py-4">No hay usuarios registrados.</td>
+                                <td colspan="{{ $esAdmin ? 8 : 7 }}" class="text-center py-4">
+                                    {{ ($hayFiltros ?? false) ? 'No hay usuarios que coincidan con la búsqueda.' : 'No hay usuarios registrados.' }}
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
