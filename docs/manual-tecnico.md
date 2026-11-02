@@ -5,13 +5,13 @@ Documentación técnica para instalación, operación y mantención del sistema 
 ## 1. Arquitectura
 
 - **Framework:** Laravel 12 (PHP 8.2), patrón MVC.
-- **Vistas:** Blade con Bootstrap 5.3.3, Bootstrap Icons y Plus Jakarta Sans servidos localmente desde `public/vendor`.
+- **Vistas:** Blade con Tailwind CSS para el layout principal (dashboard, usuarios, asignación) y Bootstrap 5.3.3 con Bootstrap Icons para los módulos heredados; assets servidos localmente.
 - **Base de datos:** MySQL / MariaDB.
 - **Reportes:** dompdf para PDF y maatwebsite/excel para Excel.
 - **Autenticación:** sesiones de Laravel, guard `web`.
 - **Autorización:** middleware `auth` + alias `admin`, reforzado con verificaciones en controladores.
 
-No se usa Vite ni Tailwind en las vistas actuales; los assets se cargan directamente por `asset()`.
+Tailwind se compila a `public/css/app.css`; los assets se cargan directamente por `asset()`.
 
 ## 2. Requisitos e instalación
 
@@ -20,6 +20,7 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan storage:link
+php artisan migrate --seed
 php artisan serve
 ```
 
@@ -38,7 +39,12 @@ DB_USERNAME=usuario
 DB_PASSWORD=clave
 
 SESSION_DRIVER=database
+
+DAS_ADMIN_EMAIL=admin@das.cl
+DAS_ADMIN_PASSWORD=CambiarEstaClave
 ```
+
+`DAS_ADMIN_*` solo se usa al ejecutar `db:seed` para crear la primera cuenta administradora; si ya existe un administrador o falta `DAS_ADMIN_EMAIL`, el seeder no crea nada.
 
 En producción: `APP_DEBUG=false`, permisos de escritura sobre `storage/` y `bootstrap/cache/`, y document root del servidor apuntando a `public/`.
 
@@ -81,7 +87,7 @@ Defensa en profundidad: además del middleware, `UserController`, `ConsultaContr
 | `tipos_actividad` | Clasificación del catálogo (consulta médica, prestación preventiva, capacitación, etc.) |
 | `actividades` | Catálogo de actividades: tipo, código único, nombre único, establecimiento opcional y estado activo |
 | `asignacion_horas` | Programación mensual: usuario, actividad del catálogo, mes, año, horas programadas/ejecutadas, fecha límite |
-| `consultas` | Requerimientos internos, prioridad, estado, asignación |
+| `consultas` | Registro legado de consultas por usuario (meta mensual, realizadas y horas); no está conectado a `asignacion_horas` |
 | `notificaciones` | Avisos por usuario, leída/no leída |
 | `reglas_alerta` | Reglas del motor de alertas: clave, tipo, parámetros JSON y estado activo |
 | `bitacoras` | Auditoría de acciones |
@@ -98,11 +104,19 @@ Catálogo (MI1):
 
 ### Migraciones
 
-La base actual no se reconstruye desde cero con las migraciones versionadas: faltan las migraciones `CREATE` de `establecimientos`, `consultas` y algunas columnas de `usuarios`. Por eso:
+Las migraciones reconstruyen el esquema completo en una base vacía. Las piezas que antes se creaban a mano quedaron cubiertas por migraciones de reconciliación:
 
-- En un entorno existente: restaurar respaldo y luego `php artisan migrate`.
+- `2026_10_27_110000_create_establecimientos_table` — crea el catálogo si no existe.
+- `2026_09_24_175513_create_consultas_table` — crea la tabla base si no existe (en instalaciones históricas se omite).
+- `2026_10_29_120000_add_email_and_establecimiento_id_to_usuarios_table` — agrega correo y establecimiento con FK si faltan.
+- `2026_10_29_120100_add_horas_to_consultas_table` — agrega horas programadas/ejecutadas si faltan.
+
+Reglas de operación:
+
+- **Entorno nuevo:** `php artisan migrate --seed`.
+- **Entorno existente:** restaurar respaldo y luego `php artisan migrate`; las migraciones condicionales no recrean tablas ni columnas.
 - No ejecutar `migrate:fresh` sobre una base con datos.
-- Si se agrega una migración nueva, probarla primero en un entorno restaurado desde respaldo.
+- El sembrado crea 15 establecimientos (el KPI-2 pide 16; falta confirmar el restante con la DAS), 7 tipos de actividad, 11 actividades y, si se configura `DAS_ADMIN_EMAIL`, la cuenta administradora inicial.
 
 ## 5. Semáforo y umbrales
 
@@ -119,14 +133,16 @@ El dashboard y los badges por tarea usan los mismos umbrales. La pantalla `/conf
 
 Los indicadores del dashboard (`resources/views/dashboard.blade.php`) se calculan sobre las asignaciones que pasan los filtros: cobertura de establecimientos (con al menos una asignación / total), cobertura de profesionales (usuarios con rol `Usuario` con asignación / total de usuarios `Usuario`), horas programadas/ejecutadas, brecha y ranking por establecimiento. El ranking ordena primero los centros con datos, de menor a mayor cumplimiento, y deja al final los que no tienen programación en el período.
 
+**Criterio de brecha:** `brecha = horas_programadas − horas_ejecutadas`. Un valor positivo indica horas programadas no ejecutadas (déficit); uno negativo indica ejecución por sobre lo programado. El mismo criterio se usa en dashboard, PDF, Excel y `MotorAlertas`.
+
 El panel de atención prioritaria usa los umbrales del semáforo para listar brechas urgentes (tareas incompletas bajo el umbral amarillo) y `MotorNotificaciones::diasAviso()` para la ventana de vencimiento (regla `tarea_por_vencer`, 3 días por defecto). Muestra hasta cinco tareas por bloque y compara las fechas en la zona `America/Santiago`.
 
 ## 6. Exportaciones
 
 `ExportacionController` acepta los filtros `establecimiento_id` (también `establecimiento` por compatibilidad), `mes` y `anio`. El dashboard envía esos filtros como query string en los enlaces de exportación y muestra el panel **Exportar reporte** inmediatamente bajo el formulario de filtros.
 
-- **PDF:** `resources/views/Exportaciones/cumplimiento-pdf.blade.php`, orientación horizontal. Replica las columnas de la tabla del dashboard (usuario, RUT, establecimiento, tarea, período, horas programadas, horas ejecutadas y estado) y agrega brecha y porcentaje de cumplimiento. El estado se calcula con los umbrales del semáforo vigentes.
-- **Excel:** `App\Exports\CumplimientoExport`, columnas usuario, establecimiento, actividad, tipo de actividad, mes, año, horas programadas/ejecutadas, brecha y cumplimiento.
+- **PDF:** `resources/views/Exportaciones/cumplimiento-pdf.blade.php`, orientación horizontal. Replica las columnas de la tabla del dashboard (usuario, RUT, establecimiento, tarea, período, horas programadas, horas ejecutadas y estado) y agrega brecha (`programadas − ejecutadas`) y porcentaje de cumplimiento. El estado se calcula con los umbrales del semáforo vigentes.
+- **Excel:** `App\Exports\CumplimientoExport`, columnas usuario, establecimiento, actividad, tipo de actividad, mes, año, horas programadas/ejecutadas, brecha (`programadas − ejecutadas`) y cumplimiento.
 
 Ambas exportaciones incluyen todas las asignaciones activas del filtro (la tarea se lee de `actividad`) y exigen rol Administrador.
 
@@ -210,7 +226,7 @@ Los respaldos incluyen `.env` y datos personales: almacenarlos fuera del reposit
 6. Verificar que `public/vendor/` esté presente (no depende de CDN).
 7. Programar respaldos periódicos de base y `.env`.
 8. Agregar al cron del servidor `* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1` para la evaluación diaria de alertas. Comprobar con `php artisan schedule:list`.
-9. Tras desplegar, ejecutar `php artisan migrate` para crear `reglas_alerta` y sembrar las 5 reglas iniciales.
+9. Tras desplegar, ejecutar `php artisan migrate` (crea las tablas y siembra las 5 reglas iniciales). Usar `php artisan db:seed` solo para cargar el catálogo base o la cuenta administradora inicial.
 
 ## 11. Verificación y pruebas
 
@@ -225,13 +241,13 @@ php artisan test
 
 `alertas:evaluar` es idempotente: la segunda ejecución seguida debe informar 0 notificaciones nuevas. Para probar el acceso, entrar como administrador a `/alertas` (200) y como usuario estándar (403).
 
-Las pruebas automáticas actuales son las de ejemplo de Laravel. Para pruebas de acceso con base de datos, usar MySQL restaurado desde respaldo; la configuración de PHPUnit con SQLite no reconstruye el esquema completo.
+Las pruebas automáticas actuales son las de ejemplo de Laravel. Para pruebas de acceso con base de datos, usar una base MySQL de prueba creada con `php artisan migrate --seed`; no apuntar las pruebas a la base operativa.
 
 ## 12. Problemas conocidos
 
-- `migrate:fresh` no genera la base completa (ver sección 4).
-- Una tarea por profesional y mes (índice único).
+- Una tarea por profesional, actividad y mes (índice único).
 - Sin serie histórica de 12 meses ni gráficos en el dashboard.
+- La brecha de prestaciones (volumen de atenciones) no está implementada; solo se calcula la brecha de horas.
 - Las alertas no se envían por correo ni push; requieren cron con `schedule:run` para evaluarse a diario.
 - KPI-2: 15 establecimientos registrados frente a 16 mencionados en el documento del proyecto.
 - `app/Models/ExportacionController.php` es un archivo duplicado sin uso; se puede eliminar en una limpieza posterior.

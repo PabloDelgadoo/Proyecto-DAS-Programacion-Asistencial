@@ -30,7 +30,7 @@ class RutValido implements ValidationRule
         // Debe tener entre 8 y 9 caracteres
         // Ejemplo: 215748121
         if (!preg_match('/^[0-9]{7,8}[0-9K]$/', $rut)) {
-            $fail('RUT inválido.');
+            $fail('El RUT debe tener 7 u 8 dígitos más el dígito verificador (ej. 12.345.678-5).');
             return;
         }
 
@@ -65,7 +65,7 @@ class RutValido implements ValidationRule
 
         // Comparar dígitos verificadores
         if ($dvIngresado !== $dvCalculado) {
-            $fail('RUT inválido.');
+            $fail('El dígito verificador del RUT no corresponde. Revisa el dato (ej. 12.345.678-5).');
         }
     }
 }

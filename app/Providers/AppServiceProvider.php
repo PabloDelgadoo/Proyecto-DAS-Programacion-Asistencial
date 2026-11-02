@@ -51,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Notificaciones: datos para la campana (barra superior) y el menú lateral.
-        View::composer(['partials.das-navbar', 'partials.das-sidebar'], function ($view) {
+        View::composer(['partials.das-navbar', 'partials.das-sidebar', 'partials.app-navbar', 'partials.app-sidebar'], function ($view) {
             $noLeidas = 0;
             $recientes = collect();
 

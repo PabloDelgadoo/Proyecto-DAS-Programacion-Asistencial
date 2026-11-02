@@ -8,7 +8,7 @@ Proyecto de práctica profesional — Ingeniería de Ejecución en Informática,
 
 - **Backend:** PHP 8.2 + Laravel 12
 - **Base de datos:** MySQL / MariaDB
-- **Frontend:** Blade + Bootstrap 5.3.3 + Bootstrap Icons (servidos localmente desde `public/vendor`)
+- **Frontend:** Blade + Tailwind CSS (layout principal) + Bootstrap 5.3.3 y Bootstrap Icons (módulos heredados), servidos localmente
 - **Reportes:** `barryvdh/laravel-dompdf` (PDF) y `maatwebsite/excel` (Excel)
 - **Servidor objetivo:** Linux en infraestructura DAS Talcahuano
 
@@ -41,21 +41,34 @@ Luego:
 
 ```bash
 php artisan storage:link
+php artisan migrate --seed
 php artisan serve
 ```
 
 La aplicación queda disponible en `http://127.0.0.1:8000`.
 
-### Base de datos existente
+### Cuenta administradora inicial
 
-El esquema actual proviene de una base ya operativa. Las migraciones **no reconstruyen** todas las tablas base (`usuarios`, `establecimientos`, `consultas`), por lo que `php artisan migrate:fresh` sobre una base vacía no genera el sistema completo.
+`php artisan db:seed` crea el catálogo de establecimientos y actividades. Para crear la primera cuenta administradora, definir en `.env`:
 
-Para levantar un entorno desde cero, restaurar un respaldo:
-
-```bash
-mysql -u root -p laravel < backups/das-db-AAAAMMDD-HHMMSS.sql
-php artisan migrate
+```env
+DAS_ADMIN_NOMBRE=Administrador
+DAS_ADMIN_APELLIDO=DAS
+DAS_ADMIN_RUT=11111111-1
+DAS_ADMIN_USUARIO=admin
+DAS_ADMIN_EMAIL=admin@das.cl
+DAS_ADMIN_PASSWORD=CambiarEstaClave
 ```
+
+Si no se define `DAS_ADMIN_EMAIL`, el sembrado omite la cuenta y avisa por consola. Si ya existe algún administrador, no crea otro.
+
+### Base de datos desde cero y base existente
+
+Las migraciones versionadas reconstruyen el esquema completo en una base vacía, incluidos `establecimientos`, `consultas` y las columnas de `usuarios` que antes se creaban a mano.
+
+- **Entorno nuevo:** `php artisan migrate --seed`.
+- **Entorno existente:** restaurar el respaldo y ejecutar `php artisan migrate`; las migraciones de reconciliación detectan las tablas/columnas ya presentes y no las recrean.
+- **Nunca** ejecutar `migrate:fresh` sobre una base con datos.
 
 Los respaldos contienen datos y credenciales: no deben versionarse ni compartirse.
 
@@ -99,10 +112,12 @@ docs/                     Manual de usuario y manual técnico
 
 ## Limitaciones conocidas
 
-- El catálogo maestro de actividades y jornadas (MI1 del proyecto) aún no está modelado; `asignacion_horas` permite una sola tarea por profesional y mes.
+- El catálogo de actividades está modelado, pero aún no tiene un mantenedor visual de establecimientos, actividades y jornadas.
 - El dashboard muestra el período filtrado, pero todavía no una serie comparativa de 12 meses móviles ni gráficos.
 - Las alertas se muestran en la plataforma para administradores; no hay envío por correo ni notificación push.
 - La evaluación automática requiere que el servidor ejecute el scheduler de Laravel (`schedule:run` vía cron).
+- La brecha se calcula como **horas programadas − horas ejecutadas** (positivo = déficit) en dashboard, PDF, Excel y alertas.
+- La brecha de prestaciones (volumen de atenciones) todavía no está implementada; el cálculo actual es solo de horas.
 - El KPI-2 del proyecto habla de 16 establecimientos, mientras la base registra 15 (el listado del documento también suma 15). Falta confirmación de la DAS.
 - No se versionan `.env`, `vendor/`, `node_modules/` ni respaldos.
 

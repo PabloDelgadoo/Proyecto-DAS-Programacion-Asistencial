@@ -7,7 +7,6 @@
     <title>DAS - Mi Perfil</title>
     <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/das.css') }}" rel="stylesheet">
 
 <style>
     body {

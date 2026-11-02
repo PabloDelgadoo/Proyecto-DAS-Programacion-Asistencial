@@ -98,7 +98,7 @@
                 <th>Horas programadas</th>
                 <th>Horas ejecutadas</th>
                 <th>Estado</th>
-                <th>Brecha (hrs)</th>
+                <th>Brecha (programadas − ejecutadas)</th>
                 <th>Cumplimiento</th>
             </tr>
         </thead>
@@ -107,7 +107,7 @@
                 @php
                     $programadas = (float) ($asignacion->horas_programadas ?? 0);
                     $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
-                    $brecha = $ejecutadas - $programadas;
+                    $brecha = $programadas - $ejecutadas;
                     $porcentaje = $programadas > 0
                         ? round(($ejecutadas / $programadas) * 100, 1)
                         : 0;

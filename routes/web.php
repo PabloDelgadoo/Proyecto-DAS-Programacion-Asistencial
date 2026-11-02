@@ -37,7 +37,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/usuarios', [UserController::class, 'store'])->name('usuarios.store');
         Route::put('/usuarios/{id}', [UserController::class, 'actualizar'])->name('usuarios.actualizar');
         Route::patch('/usuarios/{usuario}/estado', [UserController::class, 'cambiarEstado'])->name('usuarios.estado');
-        Route::get('/roles', fn () => view('roles'))->name('roles');
+        Route::get('/roles', [UserController::class, 'roles'])->name('roles');
 
         Route::get('/configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
         Route::post('/configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');

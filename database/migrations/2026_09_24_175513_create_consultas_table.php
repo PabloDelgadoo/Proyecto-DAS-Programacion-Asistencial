@@ -6,24 +6,22 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-  public function up(): void
-{
-    Schema::table('consultas', function (Blueprint $table) {
-        $table->foreignId('usuario_id')
-              ->after('id')
-              ->constrained('usuarios')
-              ->cascadeOnDelete();
-    });
-}
+    public function up(): void
+    {
+        // Las instalaciones históricas ya tienen la tabla creada a mano.
+        if (Schema::hasTable('consultas')) {
+            return;
+        }
 
-public function down(): void
-{
-    Schema::table('consultas', function (Blueprint $table) {
-        $table->dropForeign(['usuario_id']);
-        $table->dropColumn('usuario_id');
-    });
-}
+        Schema::create('consultas', function (Blueprint $table) {
+            $table->id();
+            $table->string('nombre');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('consultas');
+    }
 };

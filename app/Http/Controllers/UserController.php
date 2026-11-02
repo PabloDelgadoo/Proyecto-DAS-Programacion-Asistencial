@@ -79,7 +79,7 @@ public function dashboard(Request $request)
     // Totales calculados en el controlador
     $totalProgramadas = $asignacionesHoras->sum('horas_programadas');
     $totalEjecutadas  = $asignacionesHoras->sum('horas_ejecutadas');
-    $brechaGeneral    = $totalEjecutadas - $totalProgramadas;
+    $brechaGeneral    = $totalProgramadas - $totalEjecutadas;
     $porcentajeGeneral = $totalProgramadas > 0
         ? round(($totalEjecutadas / $totalProgramadas) * 100, 1)
         : 0;
@@ -116,9 +116,12 @@ public function establecimientoAsignado(): BelongsTo
 {
     return $this->belongsTo(Establecimiento::class, 'establecimiento_id');
 }
-    public function index()
+    public function index(Request $request)
     {
         $this->soloAdministrador();
+
+        $rol = $request->query('rol');
+        $rol = in_array($rol, ['Administrador', 'Usuario'], true) ? $rol : null;
 
         $usuarios = Usuario::with([
             'establecimientoAsignado',
@@ -128,18 +131,34 @@ public function establecimientoAsignado(): BelongsTo
                 ->orderByDesc('anio')
                 ->orderByDesc('mes'),
         ])
+            ->when($rol, fn ($consulta) => $consulta->where('rol', $rol))
             ->orderBy('nombre')
             ->orderBy('apellido')
             ->get();
 
         $establecimientos = Establecimiento::orderBy('nombre')->get();
 
-        return view('Usuarios', compact('usuarios', 'establecimientos'));
+        return view('Usuarios', compact('usuarios', 'establecimientos', 'rol'));
     }
 
     public function roles()
     {
-        return view('roles');
+        $this->soloAdministrador();
+
+        $conteo = Usuario::query()
+            ->selectRaw('rol, COUNT(*) as total')
+            ->groupBy('rol')
+            ->pluck('total', 'rol');
+
+        $resumen = [
+            'total' => (int) $conteo->sum(),
+            'activos' => Usuario::where('estado', 1)->count(),
+            'inactivos' => Usuario::where('estado', 0)->count(),
+            'administrador' => (int) ($conteo['Administrador'] ?? 0),
+            'usuario' => (int) ($conteo['Usuario'] ?? 0),
+        ];
+
+        return view('roles', compact('resumen'));
     }
 
     public function cambiarEstado(Request $request, Usuario $usuario)

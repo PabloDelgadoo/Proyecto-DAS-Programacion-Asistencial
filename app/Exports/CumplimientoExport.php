@@ -32,7 +32,7 @@ class CumplimientoExport implements FromCollection, WithHeadings, WithMapping
             'Año',
             'Horas programadas',
             'Horas ejecutadas',
-            'Brecha (hrs)',
+            'Brecha (programadas − ejecutadas)',
             'Cumplimiento (%)',
         ];
     }
@@ -41,7 +41,7 @@ class CumplimientoExport implements FromCollection, WithHeadings, WithMapping
     {
         $programadas = (float) ($asignacion->horas_programadas ?? 0);
         $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
-        $brecha = $ejecutadas - $programadas;
+        $brecha = $programadas - $ejecutadas;
         $cumplimiento = $programadas > 0
             ? round(($ejecutadas / $programadas) * 100, 1)
             : 0;
