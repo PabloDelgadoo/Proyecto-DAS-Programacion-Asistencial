@@ -24,12 +24,12 @@
 @section('subtitle', 'Control mensual de horas programadas y ejecutadas.')
 
 @section('actions')
-    <a href="{{ route('dashboard') }}"
-       class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
-        <i class="bi bi-arrow-left"></i> Volver al dashboard
-    </a>
-
     @if($esAdmin)
+        <a href="{{ route('dashboard') }}"
+           class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+            <i class="bi bi-arrow-left"></i> Volver al dashboard
+        </a>
+
         <button type="button" data-modal-open="nuevaAsignacion"
                 class="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-teal-700">
             <i class="bi bi-plus-circle"></i> Nueva asignación

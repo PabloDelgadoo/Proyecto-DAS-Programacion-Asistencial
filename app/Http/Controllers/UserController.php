@@ -120,25 +120,48 @@ public function establecimientoAsignado(): BelongsTo
     {
         $this->soloAdministrador();
 
+        // Filtros del buscador: nombre, establecimiento y rol.
+        $buscar = trim((string) $request->query('buscar', ''));
+        $establecimientoId = $request->query('establecimiento_id');
+
         $rol = $request->query('rol');
         $rol = in_array($rol, ['Administrador', 'Usuario'], true) ? $rol : null;
 
-        $usuarios = Usuario::with([
+        $consulta = Usuario::with([
             'establecimientoAsignado',
             'consultas',
             'asignacionesHoras' => fn ($query) => $query
                 ->with('actividad')
                 ->orderByDesc('anio')
                 ->orderByDesc('mes'),
-        ])
-            ->when($rol, fn ($consulta) => $consulta->where('rol', $rol))
-            ->orderBy('nombre')
-            ->orderBy('apellido')
-            ->get();
+        ]);
+
+        // Buscar por nombre: cada palabra escrita debe estar en el nombre o en el apellido
+        // (así "juan perez" encuentra a Juan Pérez)
+        if ($buscar !== '') {
+            foreach (array_filter(explode(' ', mb_substr($buscar, 0, 100))) as $palabra) {
+                $consulta->where(function ($q) use ($palabra) {
+                    $q->where('nombre', 'like', '%' . $palabra . '%')
+                        ->orWhere('apellido', 'like', '%' . $palabra . '%');
+                });
+            }
+        }
+
+        // Filtrar por establecimiento (solo si se eligió uno válido)
+        if (ctype_digit((string) $establecimientoId)) {
+            $consulta->where('establecimiento_id', (int) $establecimientoId);
+        }
+
+        if ($rol) {
+            $consulta->where('rol', $rol);
+        }
+
+        $usuarios = $consulta->orderBy('nombre')->orderBy('apellido')->get();
 
         $establecimientos = Establecimiento::orderBy('nombre')->get();
+        $hayFiltros = $buscar !== '' || ctype_digit((string) $establecimientoId) || $rol !== null;
 
-        return view('Usuarios', compact('usuarios', 'establecimientos', 'rol'));
+        return view('Usuarios', compact('usuarios', 'establecimientos', 'hayFiltros', 'rol'));
     }
 
     public function roles()

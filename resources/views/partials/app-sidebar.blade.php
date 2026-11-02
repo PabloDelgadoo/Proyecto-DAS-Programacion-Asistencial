@@ -39,6 +39,15 @@
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('mis-consultas*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-clipboard-check w-4 text-center"></i> Mis consultas
                     </a>
+                    {{-- El usuario solo ve sus propias tareas y su propia actividad --}}
+                    <a href="{{ route('asignacion-horas.index') }}"
+                       class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('asignacion-horas*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
+                        <i class="bi bi-clock-history w-4 text-center"></i> Asignación de Tareas
+                    </a>
+                    <a href="{{ route('bitacora') }}"
+                       class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('bitacora*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
+                        <i class="bi bi-journal-text w-4 text-center"></i> Bitácora
+                    </a>
                 @endif
             </div>
         </div>

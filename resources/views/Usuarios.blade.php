@@ -5,6 +5,7 @@
     $usuarios = $usuarios ?? collect();
     $establecimientos = $establecimientos ?? collect();
     $rol = $rol ?? null;
+    $hayFiltros = $hayFiltros ?? false;
 
     $claseInput = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 outline-none transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20';
     $claseLabel = 'mb-1.5 block text-[11.5px] font-bold uppercase tracking-wider text-slate-500';
@@ -38,7 +39,7 @@
                 @endif
             </h2>
             <p class="mt-0.5 text-[12.5px] text-slate-500">
-                {{ $usuarios->count() }} {{ $usuarios->count() === 1 ? 'usuario registrado' : 'usuarios registrados' }}@if($rol) con rol {{ $rol }}@endif
+                {{ $usuarios->count() }} {{ $usuarios->count() === 1 ? 'usuario registrado' : 'usuarios registrados' }}@if($rol) con rol {{ $rol }}@elseif($hayFiltros) que coinciden con los filtros @endif
             </p>
         </div>
 
@@ -49,6 +50,50 @@
             </a>
         @endif
     </div>
+
+    {{-- Buscador y filtro por establecimiento --}}
+    <form method="GET" action="{{ route('usuarios') }}" class="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+        @if($rol)
+            <input type="hidden" name="rol" value="{{ $rol }}">
+        @endif
+
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="min-w-[220px] flex-1">
+                <label class="{{ $claseLabel }}">Buscar por nombre</label>
+                <div class="relative">
+                    <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-slate-400"></i>
+                    <input type="text" name="buscar" value="{{ request('buscar') }}" maxlength="100"
+                           placeholder="Ej. Juan Pérez" class="{{ $claseInput }} pl-9">
+                </div>
+            </div>
+
+            <div class="min-w-[220px] flex-1">
+                <label class="{{ $claseLabel }}">Establecimiento</label>
+                <select name="establecimiento_id" class="{{ $claseInput }}">
+                    <option value="">Todos los establecimientos</option>
+                    @foreach($establecimientos as $establecimiento)
+                        <option value="{{ $establecimiento->id }}" @selected((string) request('establecimiento_id') === (string) $establecimiento->id)>
+                            {{ $establecimiento->nombre }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-indigo-700">
+                    <i class="bi bi-funnel"></i> Filtrar
+                </button>
+
+                @if($hayFiltros)
+                    <a href="{{ route('usuarios', $rol ? ['rol' => $rol] : []) }}"
+                       class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+                        <i class="bi bi-x-lg"></i> Limpiar
+                    </a>
+                @endif
+            </div>
+        </div>
+    </form>
 
     <div class="overflow-x-auto">
         <table class="w-full min-w-[900px] border-collapse">
@@ -68,7 +113,23 @@
             </thead>
 
             <tbody class="divide-y divide-slate-100 text-[13px] text-slate-700">
-                @forelse($usuarios as $u)
+                @if($usuarios->isEmpty())
+                    <tr>
+                        <td colspan="{{ $esAdmin ? 8 : 7 }}" class="px-6 py-12 text-center">
+                            <div class="mx-auto flex max-w-xs flex-col items-center">
+                                <span class="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[24px] text-slate-300">
+                                    <i class="bi bi-people"></i>
+                                </span>
+                                @php
+                                    $busquedaActiva = request()->filled('buscar') || request()->filled('establecimiento_id');
+                                @endphp
+                                <p class="mt-3 text-[15px] font-bold text-slate-600">{{ $busquedaActiva ? 'Sin resultados' : ($rol ? 'Sin usuarios con este rol' : 'Sin usuarios registrados') }}</p>
+                                <p class="text-[13px] text-slate-500">{{ $busquedaActiva ? 'Prueba con otro nombre o establecimiento.' : ($rol ? 'Ninguna cuenta tiene el rol ' . $rol . ' por ahora.' : 'Aún no hay usuarios en el sistema.') }}</p>
+                            </div>
+                        </td>
+                    </tr>
+                @else
+                    @foreach($usuarios as $u)
                     <tr class="transition-colors hover:bg-slate-50">
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-2.5">
@@ -140,19 +201,8 @@
                             </td>
                         @endif
                     </tr>
-                @empty
-                    <tr>
-                        <td colspan="{{ $esAdmin ? 8 : 7 }}" class="px-6 py-12 text-center">
-                            <div class="mx-auto flex max-w-xs flex-col items-center">
-                                <span class="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[24px] text-slate-300">
-                                    <i class="bi bi-people"></i>
-                                </span>
-                                <p class="mt-3 text-[15px] font-bold text-slate-600">{{ $rol ? 'Sin usuarios con este rol' : 'Sin usuarios registrados' }}</p>
-                                <p class="text-[13px] text-slate-500">{{ $rol ? 'Ninguna cuenta tiene el rol ' . $rol . ' por ahora.' : 'Aún no hay usuarios en el sistema.' }}</p>
-                            </div>
-                        </td>
-                    </tr>
-                @endforelse
+                    @endforeach
+                @endif
             </tbody>
         </table>
     </div>
