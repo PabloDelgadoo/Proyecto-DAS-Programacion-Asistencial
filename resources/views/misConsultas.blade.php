@@ -169,17 +169,33 @@
                         </thead>
                        <tbody>
     @forelse($consultas as $consulta)
+        @php
+            $meta = (int) ($consulta->meta_mensual ?? 0);
+            $hechas = (int) ($consulta->realizadas ?? 0);
+            $avance = $meta > 0 ? min(100, (int) round($hechas / $meta * 100)) : 0;
+            [$estadoTexto, $estadoClase] = $estadoConsulta($consulta);
+        @endphp
+
         <tr>
             <td>{{ $consulta->nombre ?? 'Sin nombre' }}</td>
-            <td>{{ $consulta->meta_mensual ?? 0 }}</td>
-            <td>{{ $consulta->realizadas ?? 0 }}</td>
+            <td class="text-center">{{ $meta }}</td>
+            <td class="text-center">{{ $hechas }}</td>
+            <td class="text-center">{{ max(0, $meta - $hechas) }}</td>
+            <td style="min-width:170px">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="barra flex-grow-1 {{ $meta > 0 && $hechas >= $meta ? 'cumplida' : '' }}">
+                        <div style="width: {{ $avance }}%;"></div>
+                    </div>
+                    <span class="small text-muted">{{ $avance }}%</span>
+                </div>
+            </td>
             <td>
-                {{ max(0, ($consulta->meta_mensual ?? 0) - ($consulta->realizadas ?? 0)) }}
+                <span class="chip {{ $estadoClase }}">{{ $estadoTexto }}</span>
             </td>
         </tr>
     @empty
         <tr>
-            <td colspan="4" class="text-center py-4">
+            <td colspan="6" class="text-center py-4">
                 Todavía no tienes consultas asignadas.
             </td>
         </tr>

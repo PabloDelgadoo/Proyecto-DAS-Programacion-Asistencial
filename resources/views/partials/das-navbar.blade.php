@@ -1,7 +1,19 @@
 {{-- Barra superior compartida --}}
 <nav class="ds-topbar">
-    <span class="ds-topbar-titulo">Red Asistencial Comunal</span>
+    <div class="ds-topbar-izq">
+        <button type="button" class="ds-menu-btn" data-ds-sidebar-toggle aria-label="Abrir menú">
+            <i class="bi bi-list"></i>
+        </button>
+        <span class="ds-topbar-titulo">Red Asistencial Comunal</span>
+    </div>
     <div class="ds-user">
+        {{-- Tema claro/oscuro --}}
+        <button type="button" class="ds-campana ds-tema" data-theme-toggle
+                aria-label="Cambiar tema" title="Cambiar tema">
+            <i class="bi bi-moon-stars icono-luna"></i>
+            <i class="bi bi-sun icono-sol"></i>
+        </button>
+
         @if(Auth::user()?->rol === 'Administrador')
             {{-- Campana de notificaciones --}}
             <div class="dropdown">

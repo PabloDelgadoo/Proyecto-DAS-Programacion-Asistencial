@@ -13,9 +13,9 @@
         10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'
     ];
 
-    $claseInput = 'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-slate-700 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
+    $claseInput = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
     $claseLabel = 'mb-1.5 block text-[11.5px] font-bold uppercase tracking-wider text-slate-500';
-    $claseBotonSecundario = 'inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-[12.5px] font-semibold text-slate-600 transition-colors hover:bg-slate-50';
+    $claseBotonSecundario = 'inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50';
 @endphp
 
 @section('title', 'Asignación de Tareas')
@@ -25,23 +25,23 @@
 
 @section('actions')
     <a href="{{ route('dashboard') }}"
-       class="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-[12.5px] font-semibold text-slate-600 transition-colors hover:bg-slate-50">
+       class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
         <i class="bi bi-arrow-left"></i> Volver al dashboard
     </a>
 
     @if($esAdmin)
         <button type="button" data-modal-open="nuevaAsignacion"
-                class="inline-flex h-9 items-center gap-2 rounded-lg bg-teal-600 px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-teal-700">
+                class="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-teal-700">
             <i class="bi bi-plus-circle"></i> Nueva asignación
         </button>
     @endif
 @endsection
 
 @section('content')
-<div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+<div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
         <div>
-            <h2 class="text-[14.5px] font-bold text-slate-900">Cumplimiento mensual</h2>
+            <h2 class="text-[15px] font-bold text-slate-900">Cumplimiento mensual</h2>
             <p class="mt-0.5 text-[12.5px] text-slate-500">Resumen de las horas registradas por periodo.</p>
         </div>
 
@@ -50,27 +50,27 @@
         </span>
     </div>
 
-    <div class="overflow-x-auto px-5 pb-5 pt-3">
+    <div class="overflow-x-auto">
         <table class="w-full min-w-[1000px] border-collapse">
             <thead>
-                <tr class="bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+                <tr class="border-b border-slate-200 bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
                     @if($esAdmin)
-                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Usuario</th>
+                        <th class="whitespace-nowrap px-6 py-3 text-left">Usuario</th>
                     @endif
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Tarea</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Periodo</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Programadas</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Ejecutadas</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Pendientes</th>
-                    <th class="min-w-[160px] px-3 py-2.5 text-left">Cumplimiento</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Fecha límite</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Tarea</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Periodo</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Programadas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Ejecutadas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Pendientes</th>
+                    <th class="min-w-[160px] px-6 py-3 text-left">Cumplimiento</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Fecha límite</th>
                     @if($esAdmin)
-                        <th class="whitespace-nowrap px-3 py-2.5 text-center">Acciones</th>
+                        <th class="whitespace-nowrap px-6 py-3 text-center">Acciones</th>
                     @endif
                 </tr>
             </thead>
 
-            <tbody class="text-[13px] text-slate-700">
+            <tbody class="divide-y divide-slate-100 text-[13px] text-slate-700">
                 @forelse($asignaciones as $asignacion)
                     @php
                         $programadas = (float) ($asignacion->horas_programadas ?? 0);
@@ -85,10 +85,10 @@
                         $porcentajeBarra = min(100, max(0, $porcentaje));
                     @endphp
 
-                    <tr class="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50">
+                    <tr class="transition-colors hover:bg-slate-50">
                         {{-- Usuario: solo visible para administrador --}}
                         @if($esAdmin)
-                            <td class="px-3 py-3">
+                            <td class="px-6 py-4">
                                 <p class="font-semibold text-slate-800">
                                     {{ $asignacion->usuario?->nombre ?? 'Usuario eliminado' }}
                                 </p>
@@ -99,7 +99,7 @@
                         @endif
 
                         {{-- Tarea --}}
-                        <td class="px-3 py-3">
+                        <td class="px-6 py-4">
                             <p class="font-semibold text-slate-800">
                                 {{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}
                             </p>
@@ -111,28 +111,28 @@
                         </td>
 
                         {{-- Período --}}
-                        <td class="font-mono-das whitespace-nowrap px-3 py-3 font-semibold text-slate-700">
+                        <td class="font-mono-das whitespace-nowrap px-6 py-4 font-semibold text-slate-700">
                             {{ $meses[$asignacion->mes] ?? 'Mes no válido' }}
                             {{ $asignacion->anio }}
                         </td>
 
                         {{-- Horas programadas --}}
-                        <td class="font-mono-das whitespace-nowrap px-3 py-3">
+                        <td class="font-mono-das whitespace-nowrap px-6 py-4">
                             {{ number_format($programadas, 2, ',', '.') }} h
                         </td>
 
                         {{-- Horas ejecutadas --}}
-                        <td class="font-mono-das whitespace-nowrap px-3 py-3">
+                        <td class="font-mono-das whitespace-nowrap px-6 py-4">
                             {{ number_format($ejecutadas, 2, ',', '.') }} h
                         </td>
 
                         {{-- Horas pendientes --}}
-                        <td class="font-mono-das whitespace-nowrap px-3 py-3">
+                        <td class="font-mono-das whitespace-nowrap px-6 py-4">
                             {{ number_format($pendientes, 2, ',', '.') }} h
                         </td>
 
                         {{-- Cumplimiento --}}
-                        <td class="min-w-[160px] px-3 py-3">
+                        <td class="min-w-[160px] px-6 py-4">
                             <div class="mb-1.5 flex items-center justify-between">
                                 <span class="font-mono-das text-[11.5px] font-semibold text-slate-600">
                                     {{ $porcentaje }}%
@@ -145,7 +145,7 @@
                         </td>
 
                         {{-- Fecha límite --}}
-                        <td class="font-mono-das whitespace-nowrap px-3 py-3">
+                        <td class="font-mono-das whitespace-nowrap px-6 py-4">
                             {{ $asignacion->fecha_limite
                                 ? \Carbon\Carbon::parse($asignacion->fecha_limite)->format('d/m/Y')
                                 : 'Sin fecha' }}
@@ -153,9 +153,9 @@
 
                         {{-- Botón para abrir el modal --}}
                         @if($esAdmin)
-                            <td class="px-3 py-3 text-center">
+                            <td class="px-6 py-4 text-center">
                                 <button type="button" data-modal-open="editarHoras{{ $asignacion->id }}"
-                                        class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50 px-2.5 text-[12px] font-semibold text-teal-700 transition-colors hover:bg-teal-100">
+                                        class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[12px] font-semibold text-teal-700 transition-colors hover:bg-teal-100">
                                     <i class="bi bi-pencil-square"></i> Editar horas
                                 </button>
                             </td>
@@ -163,9 +163,14 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ $esAdmin ? 9 : 7 }}" class="px-3 py-10 text-center text-[13px] text-slate-500">
-                            <i class="bi bi-calendar2-x mb-2 block text-[20px] text-slate-400"></i>
-                            Todavía no hay tareas asignadas.
+                        <td colspan="{{ $esAdmin ? 9 : 7 }}" class="px-6 py-12 text-center">
+                            <div class="mx-auto flex max-w-xs flex-col items-center">
+                                <span class="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[24px] text-slate-300">
+                                    <i class="bi bi-calendar2-x"></i>
+                                </span>
+                                <p class="mt-3 text-[15px] font-bold text-slate-600">Sin tareas asignadas</p>
+                                <p class="text-[13px] text-slate-500">Todavía no hay horas registradas para este período.</p>
+                            </div>
                         </td>
                     </tr>
                 @endforelse
@@ -178,22 +183,22 @@
     @foreach($asignaciones as $asignacion)
         <div id="editarHoras{{ $asignacion->id }}" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
              class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
-            <div class="das-modal-card w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div class="das-modal-card w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
                 <form action="{{ route('asignacion-horas.update', $asignacion->id) }}" method="POST">
                     @csrf
                     @method('PUT')
 
-                    <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+                    <div class="flex items-start justify-between gap-3 bg-slate-800 px-6 py-4">
                         <div>
-                            <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
-                                <i class="bi bi-clock-history text-teal-600"></i> Editar horas
+                            <h2 class="flex items-center gap-2 text-[15px] font-bold text-white">
+                                <i class="bi bi-clock-history"></i> Editar horas
                             </h2>
-                            <p class="mt-0.5 text-[12.5px] text-slate-500">
+                            <p class="mt-0.5 text-[12.5px] text-slate-300">
                                 {{ $asignacion->usuario?->nombre ?? 'Usuario' }}
                                 {{ $asignacion->usuario?->apellido ?? '' }}
                             </p>
                         </div>
-                        <button type="button" data-modal-close class="text-slate-400 transition-colors hover:text-slate-600" aria-label="Cerrar">
+                        <button type="button" data-modal-close class="text-slate-300 transition-colors hover:text-white" aria-label="Cerrar">
                             <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
@@ -218,7 +223,7 @@
                             <i class="bi bi-calendar-check mr-1 text-teal-600"></i> Horas programadas
                         </label>
                         <input type="number"
-                               class="font-mono-das h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-center text-[13px] font-bold text-slate-800 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                               class="font-mono-das w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-[13px] font-bold text-slate-800 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                                id="programadas{{ $asignacion->id }}"
                                name="horas_programadas"
                                value="{{ $asignacion->horas_programadas }}"
@@ -231,7 +236,7 @@
                             <i class="bi bi-check-circle mr-1 text-emerald-600"></i> Horas ejecutadas
                         </label>
                         <input type="number"
-                               class="font-mono-das h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-center text-[13px] font-bold text-slate-800 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                               class="font-mono-das w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-[13px] font-bold text-slate-800 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                                id="ejecutadas{{ $asignacion->id }}"
                                name="horas_ejecutadas"
                                value="{{ $asignacion->horas_ejecutadas }}"
@@ -248,7 +253,7 @@
                     <div class="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
                         <button type="button" data-modal-close class="{{ $claseBotonSecundario }}">Cancelar</button>
                         <button type="submit"
-                                class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-teal-700">
+                                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-teal-700">
                             <i class="bi bi-check-lg"></i> Guardar cambios
                         </button>
                     </div>
@@ -260,22 +265,22 @@
     {{-- Modal: nueva asignación de horas --}}
     <div id="nuevaAsignacion" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
          class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
-        <div class="das-modal-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+        <div class="das-modal-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
             <form action="{{ route('asignacion-horas.store') }}" method="POST">
                 @csrf
                 {{-- Sirve para saber que los errores vienen de este formulario --}}
                 <input type="hidden" name="formulario" value="nueva_asignacion">
 
-                <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+                <div class="flex items-start justify-between gap-3 bg-slate-800 px-6 py-4">
                     <div>
-                        <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
-                            <i class="bi bi-clock-history text-teal-600"></i> Nueva asignación
+                        <h2 class="flex items-center gap-2 text-[15px] font-bold text-white">
+                            <i class="bi bi-clock-history"></i> Nueva asignación
                         </h2>
-                        <p class="mt-0.5 text-[12.5px] text-slate-500">
+                        <p class="mt-0.5 text-[12.5px] text-slate-300">
                             Define el usuario, la tarea y las horas correspondientes al periodo.
                         </p>
                     </div>
-                    <button type="button" data-modal-close class="text-slate-400 transition-colors hover:text-slate-600" aria-label="Cerrar">
+                    <button type="button" data-modal-close class="text-slate-300 transition-colors hover:text-white" aria-label="Cerrar">
                         <i class="bi bi-x-lg"></i>
                     </button>
                 </div>
@@ -374,7 +379,7 @@
                 <div class="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
                     <button type="button" data-modal-close class="{{ $claseBotonSecundario }}">Cancelar</button>
                     <button type="submit"
-                            class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-teal-700">
+                            class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-teal-700">
                         <i class="bi bi-plus-circle"></i> Asignar horas
                     </button>
                 </div>

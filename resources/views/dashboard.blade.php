@@ -14,11 +14,11 @@
 
 @section('actions')
     <a href="{{ route('dashboard.exportar.excel', $filtrosExportacion) }}"
-       class="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-600 px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-emerald-700">
+       class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-emerald-700">
         <i class="bi bi-file-earmark-excel"></i> Exportar Excel
     </a>
     <a href="{{ route('dashboard.exportar.pdf', $filtrosExportacion) }}"
-       class="inline-flex h-9 items-center gap-2 rounded-lg bg-rose-600 px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-rose-700">
+       class="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-rose-700">
         <i class="bi bi-file-earmark-pdf"></i> Exportar PDF
     </a>
 @endsection
@@ -76,7 +76,7 @@
         fn ($asignacion) => (float) ($asignacion->horas_ejecutadas ?? 0)
     );
 
-    $brechaGeneral = $totalEjecutadas - $totalProgramadas;
+    $brechaGeneral = $totalProgramadas - $totalEjecutadas;
 
     $porcentajeGeneral = $totalProgramadas > 0
         ? round(($totalEjecutadas / $totalProgramadas) * 100, 1)
@@ -87,17 +87,20 @@
     if ($porcentajeCumplimiento < $umbralAmarillo) {
         $estadoSemaforo = 'rojo';
         $textoEstado = 'Crítico';
-        $colorEstado = '#e11d48';
+        $colorEstado = 'text-rose-600';
+        $colorBarraEstado = 'bg-rose-500';
         $claseBadgeEstado = 'border-rose-200 bg-rose-50 text-rose-700';
     } elseif ($porcentajeCumplimiento < $umbralVerde) {
         $estadoSemaforo = 'naranja';
         $textoEstado = 'En progreso';
-        $colorEstado = '#d97706';
+        $colorEstado = 'text-amber-600';
+        $colorBarraEstado = 'bg-amber-400';
         $claseBadgeEstado = 'border-amber-200 bg-amber-50 text-amber-700';
     } else {
         $estadoSemaforo = 'verde';
         $textoEstado = 'Cumplimiento adecuado';
-        $colorEstado = '#059669';
+        $colorEstado = 'text-emerald-600';
+        $colorBarraEstado = 'bg-emerald-500';
         $claseBadgeEstado = 'border-emerald-200 bg-emerald-50 text-emerald-700';
     }
 
@@ -154,7 +157,10 @@
         : 0;
 
     $brechaTexto = ($brechaGeneral > 0 ? '+' : '') . number_format($brechaGeneral, 1, ',', '.') . ' h';
-    $colorBrecha = $brechaGeneral < 0 ? '#e11d48' : ($brechaGeneral > 0 ? '#059669' : '#64748b');
+    $colorBrecha = $brechaGeneral > 0 ? 'text-rose-600' : ($brechaGeneral < 0 ? 'text-emerald-600' : 'text-slate-500');
+    $brechaSignificado = $brechaGeneral > 0
+        ? 'Horas programadas no ejecutadas'
+        : ($brechaGeneral < 0 ? 'Horas ejecutadas sobre lo programado' : 'Sin diferencia en el período');
 
     $rankingEstablecimientos = $establecimientos
         ->map(function ($establecimiento) use ($asignacionesFiltradas, $umbralAmarillo, $umbralVerde) {
@@ -186,7 +192,7 @@
                 'tareas' => $filas->count(),
                 'programadas' => $programadas,
                 'ejecutadas' => $ejecutadas,
-                'brecha' => $ejecutadas - $programadas,
+                'brecha' => $programadas - $ejecutadas,
                 'porcentaje' => $porcentaje,
                 'tiene_datos' => $filas->isNotEmpty(),
                 'estado' => $estado,
@@ -233,7 +239,7 @@
             return (object) [
                 'asignacion' => $asignacion,
                 'porcentaje' => $programadas > 0 ? round($ejecutadas / $programadas * 100, 1) : 0,
-                'brecha' => $ejecutadas - $programadas,
+                'brecha' => $programadas - $ejecutadas,
             ];
         })
         ->sortBy('porcentaje')
@@ -299,9 +305,9 @@
     $tareasPorVencerTotal = $tareasPorVencer->count();
     $tareasPorVencer = $tareasPorVencer->take(5);
 
-    $claseInput = 'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-slate-700 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
+    $claseInput = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
     $claseLabel = 'mb-1.5 block text-[11.5px] font-bold uppercase tracking-wider text-slate-500';
-    $claseBadge = 'inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide';
+    $claseBadge = 'inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 text-[10px] font-extrabold uppercase';
 @endphp
 
 <form method="GET" action="{{ route('dashboard') }}" class="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -344,12 +350,12 @@
 
         <div class="flex items-center gap-2">
             <button type="submit"
-                    class="inline-flex h-10 items-center gap-2 rounded-lg bg-teal-600 px-4 text-[13px] font-semibold text-white transition-colors hover:bg-teal-700">
-                <i class="bi bi-funnel"></i> Filtrar
+                    class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-slate-900">
+                <i class="bi bi-funnel"></i> Aplicar Filtros
             </button>
             <a href="{{ route('dashboard') }}"
-               class="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-50">
-                Limpiar
+               class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+                Limpiar Filtros
             </a>
         </div>
     </div>
@@ -357,13 +363,19 @@
 
 <div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p class="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
-            <i class="bi bi-building text-teal-600"></i> Establecimientos con datos
-        </p>
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Establecimientos con datos</p>
 
-        <div class="mt-2 flex items-baseline gap-1.5">
-            <span class="font-mono-das text-[26px] font-bold leading-none text-slate-900">{{ $establecimientosConDatos }}</span>
-            <span class="text-[12px] text-slate-500">de {{ $totalEstablecimientos }}</span>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span class="font-mono-das text-[28px] font-black leading-none text-slate-900">{{ $establecimientosConDatos }}</span>
+                    <span class="text-[12px] text-slate-500">de {{ $totalEstablecimientos }}</span>
+                </div>
+            </div>
+
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[20px] text-teal-600">
+                <i class="bi bi-building"></i>
+            </span>
         </div>
 
         <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
@@ -374,13 +386,19 @@
     </div>
 
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p class="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
-            <i class="bi bi-people text-teal-600"></i> Profesionales con programación
-        </p>
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Profesionales con programación</p>
 
-        <div class="mt-2 flex items-baseline gap-1.5">
-            <span class="font-mono-das text-[26px] font-bold leading-none text-slate-900">{{ $profesionalesConProgramacion }}</span>
-            <span class="text-[12px] text-slate-500">de {{ $totalProfesionales }}</span>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span class="font-mono-das text-[28px] font-black leading-none text-slate-900">{{ $profesionalesConProgramacion }}</span>
+                    <span class="text-[12px] text-slate-500">de {{ $totalProfesionales }}</span>
+                </div>
+            </div>
+
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[20px] text-teal-600">
+                <i class="bi bi-people"></i>
+            </span>
         </div>
 
         <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
@@ -391,13 +409,19 @@
     </div>
 
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p class="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
-            <i class="bi bi-clock-history text-teal-600"></i> Horas programadas
-        </p>
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas programadas</p>
 
-        <span class="font-mono-das mt-2 block text-[26px] font-bold leading-none text-slate-900">
-            {{ number_format($totalProgramadas, 1, ',', '.') }} h
-        </span>
+                <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">
+                    {{ number_format($totalProgramadas, 1, ',', '.') }} h
+                </span>
+            </div>
+
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[20px] text-teal-600">
+                <i class="bi bi-clock-history"></i>
+            </span>
+        </div>
 
         <p class="mt-4 text-[12px] text-slate-500">
             Ejecutadas: <strong class="font-semibold text-slate-700">{{ number_format($totalEjecutadas, 1, ',', '.') }} h</strong>
@@ -409,17 +433,26 @@
     </div>
 
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p class="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
-            <i class="bi bi-graph-down-arrow text-teal-600"></i> Brecha de horas
-        </p>
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Brecha de horas</p>
+                <p class="mt-1 text-[11.5px] text-slate-500">Programadas − ejecutadas</p>
 
-        <span class="font-mono-das mt-2 block text-[26px] font-bold leading-none" style="color: {{ $colorBrecha }};">
-            {{ $brechaTexto }}
-        </span>
+                <span class="font-mono-das mt-2 block text-[28px] font-black leading-none {{ $colorBrecha }}">
+                    {{ $brechaTexto }}
+                </span>
+            </div>
 
-        <p class="mt-4 text-[12px] text-slate-500">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[20px] text-amber-600">
+                <i class="bi bi-graph-down-arrow"></i>
+            </span>
+        </div>
+
+        <p class="mt-3 text-[12px] text-slate-500">{{ $brechaSignificado }}</p>
+
+        <p class="mt-1 text-[12px] text-slate-500">
             Cumplimiento general:
-            <strong class="font-semibold" style="color: {{ $colorEstado }};">
+            <strong class="font-semibold {{ $colorEstado }}">
                 {{ number_format($porcentajeGeneral, 1, ',', '.') }}%
             </strong>
         </p>
@@ -427,10 +460,10 @@
 </div>
 
 <div class="mb-4 grid gap-4 lg:grid-cols-2">
-    <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
             <div>
-                <h2 class="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
+                <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
                     <i class="bi bi-exclamation-triangle text-rose-500"></i>
                     Brechas urgentes
                 </h2>
@@ -444,7 +477,7 @@
             </span>
         </div>
 
-        <div class="flex-1 divide-y divide-slate-100 px-5">
+        <div class="flex-1 divide-y divide-slate-100 px-6">
             @forelse ($brechasUrgentes as $fila)
                 <div class="flex items-start justify-between gap-3 py-3">
                     <div class="min-w-0">
@@ -461,7 +494,7 @@
                             {{ sprintf('%02d', $fila->asignacion->mes) }}/{{ $fila->asignacion->anio }} ·
                             Brecha:
                             <strong class="font-semibold text-rose-600">
-                                {{ number_format($fila->brecha, 1, ',', '.') }} h
+                                {{ $fila->brecha > 0 ? '+' : '' }}{{ number_format($fila->brecha, 1, ',', '.') }} h
                             </strong>
                         </p>
                     </div>
@@ -478,7 +511,7 @@
             @endforelse
         </div>
 
-        <div class="border-t border-slate-100 px-5 py-3">
+        <div class="border-t border-slate-100 px-6 py-3">
             <a href="{{ route('asignacion-horas.index') }}"
                class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-teal-700 transition-colors hover:text-teal-800">
                 Actualizar horas en Asignación de tareas
@@ -487,10 +520,10 @@
         </div>
     </div>
 
-    <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
             <div>
-                <h2 class="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
+                <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
                     <i class="bi bi-calendar-event text-amber-500"></i>
                     Tareas por vencer y vencidas
                 </h2>
@@ -504,7 +537,7 @@
             </span>
         </div>
 
-        <div class="flex-1 divide-y divide-slate-100 px-5">
+        <div class="flex-1 divide-y divide-slate-100 px-6">
             @forelse ($tareasPorVencer as $fila)
                 <div class="flex items-start justify-between gap-3 py-3">
                     <div class="min-w-0">
@@ -535,7 +568,7 @@
             @endforelse
         </div>
 
-        <div class="border-t border-slate-100 px-5 py-3">
+        <div class="border-t border-slate-100 px-6 py-3">
             <a href="{{ route('asignacion-horas.index') }}"
                class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-teal-700 transition-colors hover:text-teal-800">
                 Revisar todas las tareas asignadas
@@ -545,36 +578,37 @@
     </div>
 </div>
 
-<div class="mb-4 rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <div class="border-b border-slate-100 px-5 py-4">
-        <h2 class="text-[14.5px] font-bold text-slate-900">Ranking por establecimiento</h2>
+<div class="mb-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div class="border-b border-slate-100 px-6 py-4">
+        <h2 class="text-[15px] font-bold text-slate-900">Ranking por establecimiento</h2>
         <p class="mt-0.5 text-[12.5px] text-slate-500">
             Cumplimiento del período filtrado, ordenado de mayor a menor criticidad.
+            La brecha se calcula como horas programadas − ejecutadas.
             Haz clic en un establecimiento para filtrar el detalle.
         </p>
     </div>
 
-    <div class="overflow-x-auto px-5 pb-5 pt-3">
+    <div class="overflow-x-auto">
         <table class="w-full min-w-[900px] border-collapse">
             <thead>
-                <tr class="bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Establecimiento</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Profesionales</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Tareas</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Horas programadas</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Horas ejecutadas</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Brecha</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Cumplimiento</th>
-                    <th class="whitespace-nowrap px-3 py-2.5 text-left">Estado</th>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Establecimiento</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Profesionales</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Tareas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Horas programadas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Horas ejecutadas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Brecha</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Cumplimiento</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Estado</th>
                 </tr>
             </thead>
 
-            <tbody class="text-[13px] text-slate-700">
+            <tbody class="divide-y divide-slate-100 text-[13px] text-slate-700">
                 @foreach ($rankingEstablecimientos as $fila)
                     @php
                         $colorFila = $fila->porcentaje < $umbralAmarillo
-                            ? '#e11d48'
-                            : ($fila->porcentaje < $umbralVerde ? '#d97706' : '#059669');
+                            ? 'bg-rose-500'
+                            : ($fila->porcentaje < $umbralVerde ? 'bg-amber-400' : 'bg-emerald-500');
 
                         $filtrosEstablecimiento = array_filter([
                             'establecimiento_id' => $fila->establecimiento->id,
@@ -583,35 +617,35 @@
                         ], fn ($valor) => $valor !== null && $valor !== '');
                     @endphp
 
-                    <tr class="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50">
-                        <td class="px-3 py-3">
+                    <tr class="transition-colors hover:bg-slate-50">
+                        <td class="px-6 py-4">
                             <a href="{{ route('dashboard', $filtrosEstablecimiento) }}"
                                class="font-semibold text-slate-800 transition-colors hover:text-teal-700">
                                 {{ $fila->establecimiento->nombre }}
                             </a>
                         </td>
 
-                        <td class="px-3 py-3">{{ $fila->tiene_datos ? $fila->profesionales : '—' }}</td>
-                        <td class="px-3 py-3">{{ $fila->tiene_datos ? $fila->tareas : '—' }}</td>
+                        <td class="px-6 py-4">{{ $fila->tiene_datos ? $fila->profesionales : '—' }}</td>
+                        <td class="px-6 py-4">{{ $fila->tiene_datos ? $fila->tareas : '—' }}</td>
 
-                        <td class="font-mono-das px-3 py-3">
+                        <td class="font-mono-das px-6 py-4">
                             {{ $fila->tiene_datos ? number_format($fila->programadas, 1, ',', '.') . ' h' : '—' }}
                         </td>
 
-                        <td class="font-mono-das px-3 py-3">
+                        <td class="font-mono-das px-6 py-4">
                             {{ $fila->tiene_datos ? number_format($fila->ejecutadas, 1, ',', '.') . ' h' : '—' }}
                         </td>
 
-                        <td class="font-mono-das px-3 py-3 {{ $fila->tiene_datos && $fila->brecha < 0 ? 'font-semibold text-rose-600' : '' }}">
+                        <td class="font-mono-das px-6 py-4 {{ $fila->tiene_datos && $fila->brecha > 0 ? 'font-semibold text-rose-600' : '' }}">
                             {{ $fila->tiene_datos ? number_format($fila->brecha, 1, ',', '.') . ' h' : '—' }}
                         </td>
 
-                        <td class="min-w-[140px] px-3 py-3">
+                        <td class="min-w-[140px] px-6 py-4">
                             @if ($fila->tiene_datos)
                                 <div class="flex items-center gap-2">
                                     <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                                        <div class="h-full rounded-full"
-                                             style="width: {{ min(100, max(0, $fila->porcentaje)) }}%; background: {{ $colorFila }};"></div>
+                                        <div class="h-full rounded-full {{ $colorFila }}"
+                                             style="width: {{ min(100, max(0, $fila->porcentaje)) }}%;"></div>
                                     </div>
                                     <span class="font-mono-das text-[11.5px] font-semibold text-slate-600">
                                         {{ number_format($fila->porcentaje, 1, ',', '.') }}%
@@ -622,7 +656,7 @@
                             @endif
                         </td>
 
-                        <td class="px-3 py-3">
+                        <td class="px-6 py-4">
                             @if ($fila->tiene_datos)
                                 <span class="{{ $claseBadge }} {{ $fila->clase_estado }}">{{ $fila->estado }}</span>
                             @else
@@ -636,16 +670,16 @@
     </div>
 </div>
 
-<div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <div class="border-b border-slate-100 px-5 py-4">
-        <h2 class="text-[14.5px] font-bold text-slate-900">Detalle de cumplimiento de horas</h2>
+<div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div class="border-b border-slate-100 px-6 py-4">
+        <h2 class="text-[15px] font-bold text-slate-900">Detalle de cumplimiento de horas</h2>
         <p class="mt-0.5 text-[12.5px] text-slate-500">
             {{ $asignacionesHoras->count() }}
             {{ $asignacionesHoras->count() === 1 ? 'asignación' : 'asignaciones' }}
         </p>
     </div>
 
-    <div class="border-b border-slate-100 px-5 py-5">
+    <div class="border-b border-slate-100 px-6 py-5">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
             {{-- SEMÁFORO --}}
             <div class="flex shrink-0 flex-row gap-2 rounded-xl bg-slate-900 p-3 sm:flex-col">
@@ -659,7 +693,7 @@
                 <p class="text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Cumplimiento general</p>
 
                 <div class="mt-1 flex flex-wrap items-baseline gap-2">
-                    <span class="font-mono-das text-[26px] font-bold leading-none" style="color: {{ $colorEstado }};">
+                    <span class="font-mono-das text-[28px] font-black leading-none {{ $colorEstado }}">
                         {{ $porcentajeCumplimiento }}%
                     </span>
 
@@ -669,8 +703,8 @@
                 </div>
 
                 <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
-                    <div class="h-full rounded-full"
-                         style="width: {{ min(100, max(0, $porcentajeCumplimiento)) }}%; background: {{ $colorEstado }};"></div>
+                    <div class="h-full rounded-full {{ $colorBarraEstado }}"
+                         style="width: {{ min(100, max(0, $porcentajeCumplimiento)) }}%;"></div>
                 </div>
 
                 <div class="mt-3 flex flex-wrap justify-between gap-2 text-[12px] text-slate-500">
@@ -688,26 +722,27 @@
         </div>
     </div>
 
-    <div class="px-5 py-4">
+    <div class="px-6 py-4">
         <h3 class="text-[13.5px] font-bold text-slate-900">Usuarios con tareas asignadas</h3>
         <p class="mt-0.5 text-[12.5px] text-slate-500">Listado de usuarios, establecimientos y horas asignadas.</p>
+    </div>
 
-        <div class="mt-4 overflow-x-auto">
-            <table class="w-full min-w-[900px] border-collapse">
-                <thead>
-                    <tr class="bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
-                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Usuario</th>
-                        <th class="whitespace-nowrap px-3 py-2.5 text-left">RUT</th>
-                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Establecimiento</th>
-                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Tarea</th>
-                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Período</th>
-                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Horas programadas</th>
-                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Horas ejecutadas</th>
-                        <th class="whitespace-nowrap px-3 py-2.5 text-left">Estado</th>
-                    </tr>
-                </thead>
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[900px] border-collapse">
+            <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Usuario</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">RUT</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Establecimiento</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Tarea</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Período</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Horas programadas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Horas ejecutadas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Estado</th>
+                </tr>
+            </thead>
 
-                <tbody class="text-[13px] text-slate-700">
+            <tbody class="divide-y divide-slate-100 text-[13px] text-slate-700">
                     @foreach ($usuariosConAsignaciones as $u)
                         @foreach ($u->asignacionesHoras as $asignacion)
                             @php
@@ -745,26 +780,26 @@
                                     : 0;
                             @endphp
 
-                            <tr class="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50">
-                                <td class="px-3 py-3 font-semibold text-slate-800">{{ $u->nombre }} {{ $u->apellido }}</td>
+                            <tr class="transition-colors hover:bg-slate-50">
+                                <td class="px-6 py-4 font-semibold text-slate-800">{{ $u->nombre }} {{ $u->apellido }}</td>
 
-                                <td class="font-mono-das px-3 py-3">{{ $u->rut }}</td>
+                                <td class="font-mono-das px-6 py-4">{{ $u->rut }}</td>
 
-                                <td class="px-3 py-3">
+                                <td class="px-6 py-4">
                                     {{ $u->establecimientoAsignado?->nombre ?? '—' }}
                                 </td>
 
-                                <td class="px-3 py-3">{{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}</td>
+                                <td class="px-6 py-4">{{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}</td>
 
-                                <td class="font-mono-das px-3 py-3">
+                                <td class="font-mono-das px-6 py-4">
                                     {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}
                                 </td>
 
-                                <td class="font-mono-das px-3 py-3">{{ number_format($programadas, 1, ',', '.') }} h</td>
+                                <td class="font-mono-das px-6 py-4">{{ number_format($programadas, 1, ',', '.') }} h</td>
 
-                                <td class="font-mono-das px-3 py-3">{{ number_format($ejecutadas, 1, ',', '.') }} h</td>
+                                <td class="font-mono-das px-6 py-4">{{ number_format($ejecutadas, 1, ',', '.') }} h</td>
 
-                                <td class="px-3 py-3">
+                                <td class="px-6 py-4">
                                     @if ($porcentaje >= $umbralVerde)
                                         <span class="{{ $claseBadge }} border-emerald-200 bg-emerald-50 text-emerald-700">Adecuado</span>
                                     @elseif ($porcentaje >= $umbralAmarillo)

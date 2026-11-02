@@ -26,15 +26,17 @@ return new class extends Migration
         Schema::table('asignacion_horas', function (Blueprint $table) {
             $indices = collect(Schema::getIndexes('asignacion_horas'))->keyBy('name');
 
-            if ($indices->has('asignacion_usuario_mes_unico')) {
-                $table->dropUnique('asignacion_usuario_mes_unico');
-            }
-
             if (!$indices->has('asignacion_usuario_actividad_periodo_unico')) {
                 $table->unique(
                     ['usuario_id', 'actividad_id', 'mes', 'anio'],
                     'asignacion_usuario_actividad_periodo_unico'
                 );
+            }
+
+            // El índice antiguo sostiene la FK de usuario_id; se elimina solo
+            // después de que exista el nuevo índice que también la cubre.
+            if ($indices->has('asignacion_usuario_mes_unico')) {
+                $table->dropUnique('asignacion_usuario_mes_unico');
             }
         });
     }

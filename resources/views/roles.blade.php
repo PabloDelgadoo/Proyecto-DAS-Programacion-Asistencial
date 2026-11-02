@@ -1,319 +1,272 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Roles - DAS</title>
-    <!-- Bootstrap 5 CSS -->
-    <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.css') }}">
+@extends('layouts.app')
 
-    <style>
-        body {
-            background-color: #f4f6f9;
-        }
+@php
+    $resumen = $resumen ?? ['total' => 0, 'activos' => 0, 'inactivos' => 0, 'administrador' => 0, 'usuario' => 0];
 
-        .content {
-            min-height: calc(100vh - 60px);
-        }
+    $claseBadge = 'inline-flex items-center rounded-md border px-2.5 py-1 text-[10px] font-extrabold uppercase';
 
-        .page-title {
-            font-weight: 600;
-            color: #212529;
-        }
+    $permisos = [
+        ['grupo' => 'Operación', 'modulo' => 'Dashboard e indicadores', 'admin' => true, 'usuario' => false, 'detalle' => 'El rol Usuario es redirigido a Mis consultas.'],
+        ['grupo' => 'Operación', 'modulo' => 'Asignación de tareas (ver)', 'admin' => true, 'usuario' => true, 'detalle' => 'El Usuario ve solo las tareas asignadas a su cuenta.'],
+        ['grupo' => 'Operación', 'modulo' => 'Asignación de tareas (crear, editar, eliminar)', 'admin' => true, 'usuario' => false, 'detalle' => 'Solo el Administrador programa tareas y horarios.'],
+        ['grupo' => 'Operación', 'modulo' => 'Mis consultas', 'admin' => true, 'usuario' => true, 'detalle' => 'Cada usuario ve las consultas asignadas a su cuenta.'],
+        ['grupo' => 'Operación', 'modulo' => 'Bitácora', 'admin' => true, 'usuario' => true, 'detalle' => 'El Administrador ve toda la actividad; el Usuario, solo la suya.'],
+        ['grupo' => 'Operación', 'modulo' => 'Mi perfil', 'admin' => true, 'usuario' => true, 'detalle' => 'Cada usuario edita sus propios datos y foto.'],
 
-        .subtitle {
-            font-size: 14px;
-        }
+        ['grupo' => 'Administración', 'modulo' => 'Usuarios: ver y editar', 'admin' => true, 'usuario' => false, 'detalle' => 'Incluye asignar el rol de cada cuenta.'],
+        ['grupo' => 'Administración', 'modulo' => 'Usuarios: crear y activar/desactivar', 'admin' => true, 'usuario' => false, 'detalle' => 'Las cuentas nuevas nacen activas con el RUT como contraseña.'],
+        ['grupo' => 'Administración', 'modulo' => 'Consultas asignadas', 'admin' => true, 'usuario' => false, 'detalle' => 'Asignar, actualizar y quitar consultas.'],
+        ['grupo' => 'Administración', 'modulo' => 'Roles y permisos', 'admin' => true, 'usuario' => false, 'detalle' => 'Esta página.'],
+        ['grupo' => 'Administración', 'modulo' => 'Configuración', 'admin' => true, 'usuario' => false, 'detalle' => 'Parámetros del sistema y umbrales.'],
+        ['grupo' => 'Administración', 'modulo' => 'Alertas', 'admin' => true, 'usuario' => false, 'detalle' => 'Reglas automáticas y evaluación de cumplimiento.'],
+        ['grupo' => 'Administración', 'modulo' => 'Notificaciones', 'admin' => true, 'usuario' => false, 'detalle' => 'Avisos generados por las alertas.'],
+        ['grupo' => 'Administración', 'modulo' => 'Exportaciones (PDF y Excel)', 'admin' => true, 'usuario' => false, 'detalle' => 'Descarga de reportes de programación.'],
+    ];
 
-        .card {
-            border: none;
-            border-radius: 12px;
-        }
+    $grupoAnterior = null;
+@endphp
 
-        .card-header {
-            border-radius: 12px 12px 0 0 !important;
-        }
+@section('title', 'Roles y permisos')
+@section('section_number', '02')
+@section('section_name', 'Administración')
+@section('subtitle', 'Roles fijos del sistema y lo que puede hacer cada uno.')
 
-        .btn {
-            border-radius: 8px;
-        }
+@section('actions')
+    <a href="{{ route('usuarios') }}"
+       class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+        <i class="bi bi-people"></i> Gestionar usuarios
+    </a>
+@endsection
 
-        .badge {
-            padding: 6px 10px;
-            border-radius: 20px;
-            font-weight: 500;
-        }
+@section('content')
+<div class="space-y-6">
 
-        .user-icon {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            background-color: #0d6efd;
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-        }
-
-        /* Estilos personalizados para las tarjetas de información y roles */
-        .icon-box {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            flex-shrink: 0;
-        }
-
-        .role-avatar {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-        }
-    </style>
-    @include('partials.das-estilos')
-</head>
-
-<body>
-
-@include('partials.das-navbar')
-
-<div class="ds-layout">
-    @include('partials.das-sidebar')
-
-    <!-- CONTENIDO PRINCIPAL -->
-    <main class="ds-main content p-4">
-        <div class="container-fluid">
-
-            <!-- Título y subtítulo -->
-            <div class="mb-4">
-                <h2 class="page-title mb-1">Gestión de Roles</h2>
-                <p class="text-muted mb-0 subtitle">
-                    Administra los permisos y responsabilidades de cada tipo de usuario dentro del sistema DAS.
-                </p>
+    {{-- Resumen real de cuentas --}}
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Usuarios registrados</p>
+                    <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">{{ $resumen['total'] }}</span>
+                </div>
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[20px] text-indigo-600">
+                    <i class="bi bi-people"></i>
+                </span>
             </div>
-
-            <!-- 3 Tarjetas Superiores (Seguridad, Organización, Control) -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <div class="card shadow-sm h-100 p-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="icon-box bg-primary text-white">
-                                <i class="bi bi-shield-check"></i>
-                            </div>
-                            <div>
-                                <h6 class="fw-bold mb-1">Seguridad</h6>
-                                <p class="text-muted mb-0 small">Restringe funciones sensibles únicamente a usuarios autorizados.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="card shadow-sm h-100 p-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="icon-box bg-primary text-white">
-                                <i class="bi bi-people-fill"></i>
-                            </div>
-                            <div>
-                                <h6 class="fw-bold mb-1">Organización</h6>
-                                <p class="text-muted mb-0 small">Cada usuario accede solo a las herramientas que necesita.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="card shadow-sm h-100 p-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="icon-box bg-primary text-white">
-                                <i class="bi bi-gear-fill"></i>
-                            </div>
-                            <div>
-                                <h6 class="fw-bold mb-1">Control</h6>
-                                <p class="text-muted mb-0 small">Facilita la administración sin modificar permisos individuales.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Fila con las 2 Tablas: Roles del Sistema y Matriz de Permisos -->
-            <div class="row g-4 mb-4">
-                
-                <!-- Tabla 1: Roles del sistema -->
-                <div class="col-lg-7">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 fw-semibold">Roles del sistema</h6>
-                            <button class="btn btn-sm btn-outline-light d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#nuevoRolModal">
-                                <i class="bi bi-plus-square"></i> Nuevo rol
-                            </button>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle mb-0">
-                                    <thead class="table-light">
-                                        <tr class="text-secondary small">
-                                            <th class="ps-4">Rol</th>
-                                            <th class="text-center">Usuarios</th>
-                                            <th>Permisos</th>
-                                            <th>Estado</th>
-                                            <th class="text-center pe-4">Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <!-- Administrador -->
-                                        <tr>
-                                            <td class="ps-4">
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="role-avatar bg-danger-subtle text-danger">
-                                                        <i class="bi bi-shield-shaded"></i>
-                                                    </div>
-                                                    <span class="fw-semibold">Administrador</span>
-                                                </div>
-                                            </td>
-                                            <td class="text-center fw-semibold">1</td>
-                                            <td class="text-muted">Completo</td>
-                                            <td>
-                                                <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                                    ● Activo
-                                                </span>
-                                            </td>
-                                            <td class="text-center pe-4">
-                                                <a href="#" class="btn btn-outline-secondary btn-sm px-2 py-1">
-                                                    <i class="bi bi-eye text-primary me-1"></i>Ver
-                                                </a>
-                                            </td>
-                                        </tr>
-                                        <!-- Usuario -->
-                                        <tr>
-                                            <td class="ps-4">
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="role-avatar bg-primary-subtle text-primary">
-                                                        <i class="bi bi-person-fill"></i>
-                                                    </div>
-                                                    <span class="fw-semibold">Usuario</span>
-                                                </div>
-                                            </td>
-                                            <td class="text-center fw-semibold">5</td>
-                                            <td class="text-muted">Básico</td>
-                                            <td>
-                                                <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                                    ● Activo
-                                                </span>
-                                            </td>
-                                            <td class="text-center pe-4">
-                                                <a href="#" class="btn btn-outline-secondary btn-sm px-2 py-1">
-                                                    <i class="bi bi-eye text-primary me-1"></i>Ver
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        <div class="card-footer bg-white border-top-0 p-3">
-                            <small class="text-muted d-flex align-items-center gap-2">
-                                <i class="bi bi-info-circle-fill text-primary"></i>
-                                Los valores de usuarios pueden variar según los registros en la base de datos.
-                            </small>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tabla 2: Matriz de permisos -->
-                <div class="col-lg-5">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-header bg-primary text-white py-3">
-                            <h6 class="mb-0 fw-semibold">Matriz de permisos</h6>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle mb-0">
-                                    <thead class="table-light">
-                                        <tr class="text-secondary small">
-                                            <th class="ps-4">Acción</th>
-                                            <th class="text-center">Administrador</th>
-                                            <th class="text-center pe-4">Usuario</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td class="ps-4 text-secondary">Ver Dashboard</td>
-                                            <td class="text-center"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                            <td class="text-center pe-4"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="ps-4 text-secondary">Ver usuarios</td>
-                                            <td class="text-center"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                            <td class="text-center pe-4"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="ps-4 text-secondary">Crear usuarios</td>
-                                            <td class="text-center"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                            <td class="text-center pe-4"><i class="bi bi-x-circle-fill text-danger fs-5"></i></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="ps-4 text-secondary">Editar usuarios</td>
-                                            <td class="text-center"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                            <td class="text-center pe-4"><i class="bi bi-x-circle-fill text-danger fs-5"></i></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="ps-4 text-secondary">Cambiar estado</td>
-                                            <td class="text-center"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                            <td class="text-center pe-4"><i class="bi bi-x-circle-fill text-danger fs-5"></i></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="ps-4 text-secondary">Ver bitácora</td>
-                                            <td class="text-center"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                            <td class="text-center pe-4"><i class="bi bi-x-circle-fill text-danger fs-5"></i></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="ps-4 text-secondary">Editar perfil</td>
-                                            <td class="text-center"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                            <td class="text-center pe-4"><i class="bi bi-check-circle-fill text-success fs-5"></i></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Tarjeta Inferior Informativa -->
-            <div class="card shadow-sm p-3">
-                <div class="d-flex align-items-start gap-3">
-                    <div class="icon-box bg-primary text-white rounded-circle flex-shrink-0" style="width: 38px; height: 38px; font-size: 18px;">
-                        <i class="bi bi-info-lg"></i>
-                    </div>
-                    <div>
-                        <h6 class="fw-bold mb-1">¿Por qué es importante?</h6>
-                        <p class="text-muted mb-0 small leading-normal">
-                            Los roles permiten mantener el orden y la seguridad en el sistema. Al separar las responsabilidades entre administradores y usuarios normales, se reducen errores accidentales y se protege la información del sistema. Además, si en el futuro se agregan nuevos cargos —como Supervisor o Auditor— bastará con crear un nuevo rol y asignarle los permisos correspondientes.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
+            <p class="mt-4 text-[12px] text-slate-500">
+                Cuentas activas: <strong class="font-semibold text-slate-700">{{ $resumen['activos'] }}</strong>
+            </p>
         </div>
-    </main>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Administradores</p>
+                    <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">{{ $resumen['administrador'] }}</span>
+                </div>
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[20px] text-indigo-600">
+                    <i class="bi bi-shield-shaded"></i>
+                </span>
+            </div>
+            <p class="mt-4 text-[12px] text-slate-500">Acceso completo al sistema</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Usuarios estándar</p>
+                    <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">{{ $resumen['usuario'] }}</span>
+                </div>
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[20px] text-teal-600">
+                    <i class="bi bi-person-badge"></i>
+                </span>
+            </div>
+            <p class="mt-4 text-[12px] text-slate-500">Solo sus tareas y consultas</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Cuentas inactivas</p>
+                    <span class="font-mono-das mt-2 block text-[28px] font-black leading-none {{ $resumen['inactivos'] > 0 ? 'text-amber-600' : 'text-slate-900' }}">{{ $resumen['inactivos'] }}</span>
+                </div>
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[20px] text-amber-600">
+                    <i class="bi bi-person-dash"></i>
+                </span>
+            </div>
+            <p class="mt-4 text-[12px] text-slate-500">No pueden iniciar sesión</p>
+        </div>
+    </div>
+
+    {{-- Roles del sistema --}}
+    <div class="grid gap-4 lg:grid-cols-2">
+        <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+                <div class="flex items-start gap-3">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[20px] text-indigo-600">
+                        <i class="bi bi-shield-shaded"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-[15px] font-bold text-slate-900">Administrador</h2>
+                        <p class="mt-0.5 text-[12.5px] text-slate-500">Gestiona el sistema completo y las cuentas de la red.</p>
+                    </div>
+                </div>
+                <span class="{{ $claseBadge }} shrink-0 border-indigo-200 bg-indigo-50 text-indigo-700">
+                    {{ $resumen['administrador'] }} {{ $resumen['administrador'] === 1 ? 'cuenta' : 'cuentas' }}
+                </span>
+            </div>
+
+            <div class="flex-1 px-6 py-4">
+                <ul class="space-y-2.5 text-[13px] text-slate-600">
+                    <li class="flex items-start gap-2.5">
+                        <i class="bi bi-check-circle-fill mt-0.5 text-[13px] text-emerald-500"></i>
+                        Acceso completo a todos los módulos del sistema.
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="bi bi-check-circle-fill mt-0.5 text-[13px] text-emerald-500"></i>
+                        Crea y edita usuarios, y define el rol de cada cuenta.
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="bi bi-check-circle-fill mt-0.5 text-[13px] text-emerald-500"></i>
+                        Programa tareas, consultas y metas por establecimiento.
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="bi bi-check-circle-fill mt-0.5 text-[13px] text-emerald-500"></i>
+                        Revisa alertas, bitácora, notificaciones y exportaciones.
+                    </li>
+                </ul>
+            </div>
+
+            <div class="border-t border-slate-100 px-6 py-3">
+                <a href="{{ route('usuarios', ['rol' => 'Administrador']) }}"
+                   class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-indigo-600 transition-colors hover:text-indigo-700">
+                    Ver usuarios con este rol <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+                <div class="flex items-start gap-3">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[20px] text-teal-600">
+                        <i class="bi bi-person-badge"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-[15px] font-bold text-slate-900">Usuario</h2>
+                        <p class="mt-0.5 text-[12.5px] text-slate-500">Profesional de la red APS con acceso a su propia programación.</p>
+                    </div>
+                </div>
+                <span class="{{ $claseBadge }} shrink-0 border-slate-200 bg-slate-100 text-slate-600">
+                    {{ $resumen['usuario'] }} {{ $resumen['usuario'] === 1 ? 'cuenta' : 'cuentas' }}
+                </span>
+            </div>
+
+            <div class="flex-1 px-6 py-4">
+                <ul class="space-y-2.5 text-[13px] text-slate-600">
+                    <li class="flex items-start gap-2.5">
+                        <i class="bi bi-check-circle-fill mt-0.5 text-[13px] text-emerald-500"></i>
+                        Consulta las consultas y el avance asignados a su cuenta.
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="bi bi-check-circle-fill mt-0.5 text-[13px] text-emerald-500"></i>
+                        Revisa las tareas y horas programadas para su establecimiento.
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="bi bi-check-circle-fill mt-0.5 text-[13px] text-emerald-500"></i>
+                        Edita sus datos personales y su foto de perfil.
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="bi bi-x-circle mt-0.5 text-[13px] text-slate-400"></i>
+                        Sin acceso a usuarios, roles, configuración ni reportes globales.
+                    </li>
+                </ul>
+            </div>
+
+            <div class="border-t border-slate-100 px-6 py-3">
+                <a href="{{ route('usuarios', ['rol' => 'Usuario']) }}"
+                   class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-indigo-600 transition-colors hover:text-indigo-700">
+                    Ver usuarios con este rol <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {{-- Matriz de permisos --}}
+    <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="border-b border-slate-100 px-6 py-4">
+            <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                <i class="bi bi-table text-indigo-500"></i>
+                Matriz de permisos
+            </h2>
+            <p class="mt-0.5 text-[12.5px] text-slate-500">Reglas que aplica el sistema en cada módulo, según el rol de la cuenta.</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[760px] border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-200 bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+                        <th class="px-6 py-3 text-left">Módulo o acción</th>
+                        <th class="w-[140px] px-6 py-3 text-center">Administrador</th>
+                        <th class="w-[140px] px-6 py-3 text-center">Usuario</th>
+                        <th class="px-6 py-3 text-left">Alcance</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100 text-[13px] text-slate-700">
+                    @foreach($permisos as $permiso)
+                        @if($permiso['grupo'] !== $grupoAnterior)
+                            <tr class="border-b border-slate-200 bg-slate-50">
+                                <td colspan="4" class="px-6 py-2.5 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-slate-400">
+                                    {{ $permiso['grupo'] }}
+                                </td>
+                            </tr>
+                            @php($grupoAnterior = $permiso['grupo'])
+                        @endif
+
+                        <tr class="transition-colors hover:bg-slate-50">
+                            <td class="px-6 py-3 font-medium text-slate-700">{{ $permiso['modulo'] }}</td>
+                            <td class="px-6 py-3 text-center">
+                                <i class="bi bi-check-circle-fill text-[16px] text-emerald-500"></i>
+                                <span class="sr-only">Permitido</span>
+                            </td>
+                            <td class="px-6 py-3 text-center">
+                                @if($permiso['usuario'])
+                                    <i class="bi bi-check-circle-fill text-[16px] text-emerald-500"></i>
+                                    <span class="sr-only">Permitido</span>
+                                @else
+                                    <i class="bi bi-dash-circle text-[16px] text-slate-400"></i>
+                                    <span class="sr-only">No permitido</span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-3 text-[12.5px] text-slate-500">{{ $permiso['detalle'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- Nota sobre alcance del módulo --}}
+    <div class="rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-4">
+        <div class="flex items-start gap-3">
+            <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[16px] text-indigo-600">
+                <i class="bi bi-info-circle"></i>
+            </span>
+            <div>
+                <p class="text-[13.5px] font-bold text-indigo-800">Los roles están definidos por el sistema</p>
+                <p class="mt-1 text-[12.5px] leading-relaxed text-indigo-700">
+                    El sistema usa dos roles fijos, Administrador y Usuario, que cubren los permisos diferenciados exigidos para la
+                    programación asistencial. El rol se cambia por cuenta desde <strong>Usuarios → Editar</strong>.
+                    Agregar un rol nuevo implica definir su matriz de permisos y las validaciones correspondientes en el código,
+                    por eso esta página no permite crearlos.
+                </p>
+                <a href="{{ route('usuarios') }}"
+                   class="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-indigo-700 underline-offset-2 transition-colors hover:text-indigo-800 hover:underline">
+                    Ir a Usuarios para asignar roles <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
 
 </div>
-
-<!-- Bootstrap 5 Bundle JS -->
-<script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-
-</body>
-</html>
+@endsection

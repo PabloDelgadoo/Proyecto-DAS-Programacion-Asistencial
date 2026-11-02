@@ -81,7 +81,7 @@
         </div>
 
         @if (session('success'))
-            <div class="das-toast-success mb-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-[13px] text-emerald-800 shadow-sm" role="alert">
+            <div class="das-toast-success mb-4 flex items-start gap-3 rounded-xl border-l-4 border-emerald-500 bg-emerald-50 p-4 text-[13px] text-emerald-800 shadow-sm" role="alert">
                 <i class="bi bi-check-circle-fill mt-0.5"></i>
                 <div class="flex-1">{{ session('success') }}</div>
                 <button type="button" class="text-emerald-700/70 hover:text-emerald-700" data-dismiss-alert aria-label="Cerrar">
@@ -91,7 +91,7 @@
         @endif
 
         @if (session('error'))
-            <div class="das-toast-error mb-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-[13px] text-rose-800 shadow-sm" role="alert">
+            <div class="das-toast-error mb-4 flex items-start gap-3 rounded-xl border-l-4 border-rose-500 bg-rose-50 p-4 text-[13px] text-rose-800 shadow-sm" role="alert">
                 <i class="bi bi-exclamation-triangle-fill mt-0.5"></i>
                 <div class="flex-1">{{ session('error') }}</div>
                 <button type="button" class="text-rose-700/70 hover:text-rose-700" data-dismiss-alert aria-label="Cerrar">
@@ -101,7 +101,7 @@
         @endif
 
         @if ($errors->any())
-            <div class="das-toast-error mb-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-[13px] text-rose-800 shadow-sm" role="alert">
+            <div class="das-toast-error mb-4 flex items-start gap-3 rounded-xl border-l-4 border-rose-500 bg-rose-50 p-4 text-[13px] text-rose-800 shadow-sm" role="alert">
                 <i class="bi bi-exclamation-circle-fill mt-0.5"></i>
                 <div class="flex-1">
                     <p class="font-semibold">Revisa los siguientes datos:</p>
