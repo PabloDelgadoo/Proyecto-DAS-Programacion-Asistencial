@@ -31,6 +31,9 @@ Route::middleware('auth')->group(function () {
     // El administrador ve todas las asignaciones; el usuario, solo las suyas.
     Route::get('/asignacion-horas', [AsignacionHorasController::class, 'index'])->name('asignacion-horas.index');
 
+    // El usuario registra las horas que trabajó en una de sus propias tareas.
+    Route::post('/asignacion-horas/{asignacionHora}/registrar-horas', [AsignacionHorasController::class, 'registrarHoras'])->name('asignacion-horas.registrar');
+
     // Rutas exclusivas del administrador
     Route::middleware('admin')->group(function () {
         Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios');

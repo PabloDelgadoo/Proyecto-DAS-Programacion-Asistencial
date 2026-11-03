@@ -75,6 +75,53 @@ class AsignacionHorasController extends Controller
         );
     }
 
+    /**
+     * El usuario registra las horas que trabajó en una de sus propias tareas.
+     * Las horas se suman a las ejecutadas, sin pasarse de las programadas.
+     */
+    public function registrarHoras(Request $request, $id)
+    {
+        // Solo puede registrar horas en una tarea que sea suya
+        $asignacion = AsignacionHora::with('actividad')
+            ->where('id', $id)
+            ->where('usuario_id', Auth::id())
+            ->firstOrFail();
+
+        $datos = $request->validate([
+            'horas' => 'required|numeric|min:0.5|max:24',
+        ], [
+            'horas.required' => 'Ingresa las horas que trabajaste.',
+            'horas.numeric' => 'Las horas deben ser un número.',
+            'horas.min' => 'Debes registrar al menos 0,5 horas.',
+            'horas.max' => 'No puedes registrar más de 24 horas de una vez.',
+        ]);
+
+        $pendientes = max(0, (float) $asignacion->horas_programadas - (float) $asignacion->horas_ejecutadas);
+        $horas = (float) $datos['horas'];
+
+        if ($pendientes <= 0) {
+            throw ValidationException::withMessages([
+                'horas' => 'Esta tarea ya tiene todas sus horas registradas.',
+            ]);
+        }
+
+        if ($horas > $pendientes) {
+            throw ValidationException::withMessages([
+                'horas' => 'Solo quedan ' . number_format($pendientes, 2, ',', '.') . ' h pendientes en esta tarea.',
+            ]);
+        }
+
+        $asignacion->horas_ejecutadas = (float) $asignacion->horas_ejecutadas + $horas;
+        $asignacion->save();
+
+        $tarea = $asignacion->actividad?->nombre ?? 'la tarea';
+
+        return back()->with(
+            'success',
+            'Registraste ' . number_format($horas, 2, ',', '.') . ' h en «' . $tarea . '».'
+        );
+    }
+
     public function store(Request $request)
     {
         abort_unless(

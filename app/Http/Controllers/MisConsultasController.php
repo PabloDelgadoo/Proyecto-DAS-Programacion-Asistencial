@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AsignacionHora;
 use App\Models\Consulta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,6 +44,13 @@ class MisConsultasController extends Controller
 
         $hayFiltros = $buscar !== '' || $estado !== '';
 
-        return view('misConsultas', compact('consultas', 'metricas', 'usuarioActual', 'hayFiltros'));
+        // Tareas (asignaciones de horas) del usuario, para que las vea al entrar
+        $tareas = AsignacionHora::with('actividad')
+            ->where('usuario_id', $usuarioActual->id)
+            ->orderByDesc('anio')
+            ->orderByDesc('mes')
+            ->get();
+
+        return view('misConsultas', compact('consultas', 'metricas', 'usuarioActual', 'hayFiltros', 'tareas'));
     }
 }

@@ -42,6 +42,10 @@
         .tono-sin{background:#fdecec;color:#b42318}
         .tono-neutro{background:#eef2f6;color:#526675}
 
+        .tono-vencida{background:#fdecec;color:#b42318}
+        .panel-titulo{padding:16px 20px;border-bottom:1px solid #eef3f7;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+        .panel-titulo h2{font-size:16px;font-weight:700;margin:0;color:#263746}
+
         .estado-vacio{text-align:center;padding:50px 20px;color:#718394}
         .estado-vacio .bi{font-size:42px;color:#b9d9ea;display:block;margin-bottom:10px}
 
@@ -118,6 +122,90 @@
                 </div>
             </div>
         </div>
+
+        {{-- Tareas asignadas (asignaciones de horas) --}}
+        @php
+            $nombresMeses = [1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril', 5 => 'Mayo', 6 => 'Junio',
+                7 => 'Julio', 8 => 'Agosto', 9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'];
+            $hoy = now('America/Santiago')->startOfDay();
+        @endphp
+        <section class="panel-das mb-4">
+            <div class="panel-titulo">
+                <div>
+                    <h2><i class="bi bi-clock-history me-2"></i>Mis tareas asignadas</h2>
+                    <small class="text-secondary">Registra aquí las horas que trabajas en cada tarea.</small>
+                </div>
+                <a href="{{ route('asignacion-horas.index') }}" class="btn btn-light-das btn-sm">Ver todas</a>
+            </div>
+
+            @if(($tareas ?? collect())->isEmpty())
+                <div class="estado-vacio py-4">
+                    Aún no tienes tareas asignadas. Cuando el administrador te asigne una, aparecerá aquí.
+                </div>
+            @else
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Tarea</th>
+                                <th>Periodo</th>
+                                <th class="text-center">Horas</th>
+                                <th style="min-width:170px">Avance</th>
+                                <th>Fecha límite</th>
+                                <th>Estado</th>
+                                <th class="text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($tareas as $tarea)
+                                @php
+                                    $programadas = (float) $tarea->horas_programadas;
+                                    $ejecutadas = (float) $tarea->horas_ejecutadas;
+                                    $avance = $programadas > 0 ? min(100, round($ejecutadas / $programadas * 100)) : 0;
+                                    $completa = $programadas > 0 && $ejecutadas >= $programadas;
+                                    $limite = $tarea->fecha_limite ? $tarea->fecha_limite->copy()->startOfDay() : null;
+
+                                    // Estado de la tarea según sus horas y su fecha límite
+                                    if ($completa) {
+                                        [$estadoTexto, $estadoTono] = ['Completada', 'tono-cumplida'];
+                                    } elseif ($limite && $limite->lt($hoy)) {
+                                        [$estadoTexto, $estadoTono] = ['Vencida', 'tono-vencida'];
+                                    } elseif ($limite && $hoy->diffInDays($limite) <= 3) {
+                                        [$estadoTexto, $estadoTono] = ['Por vencer', 'tono-curso'];
+                                    } else {
+                                        [$estadoTexto, $estadoTono] = ['En curso', 'tono-neutro'];
+                                    }
+                                @endphp
+                                <tr>
+                                    <td class="consulta-nombre">{{ $tarea->actividad?->nombre ?? 'Sin actividad' }}</td>
+                                    <td>{{ $nombresMeses[$tarea->mes] ?? $tarea->mes }} {{ $tarea->anio }}</td>
+                                    <td class="text-center">{{ number_format($ejecutadas, 1, ',', '.') }} de {{ number_format($programadas, 1, ',', '.') }} h</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="barra flex-grow-1 {{ $completa ? 'cumplida' : '' }}">
+                                                <div style="width: {{ $avance }}%"></div>
+                                            </div>
+                                            <span class="small fw-semibold text-secondary" style="min-width:38px">{{ $avance }}%</span>
+                                        </div>
+                                    </td>
+                                    <td>{{ $tarea->fecha_limite ? $tarea->fecha_limite->format('d/m/Y') : 'Sin fecha' }}</td>
+                                    <td><span class="chip {{ $estadoTono }}">{{ $estadoTexto }}</span></td>
+                                    <td class="text-center">
+                                        @if(!$completa)
+                                            <a href="{{ route('asignacion-horas.index', ['registrar' => $tarea->id]) }}" class="btn btn-das btn-sm text-nowrap">
+                                                <i class="bi bi-plus-circle me-1"></i>Registrar horas
+                                            </a>
+                                        @else
+                                            <span class="text-secondary small">—</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
 
         {{-- Listado --}}
         <section class="panel-das">

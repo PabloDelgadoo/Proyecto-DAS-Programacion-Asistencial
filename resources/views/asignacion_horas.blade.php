@@ -51,7 +51,7 @@
     </div>
 
     <div class="overflow-x-auto">
-        <table class="w-full min-w-[1000px] border-collapse">
+        <table class="w-full border-collapse" style="min-width: {{ $esAdmin ? 1000 : 860 }}px">
             <thead>
                 <tr class="border-b border-slate-200 bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
                     @if($esAdmin)
@@ -61,12 +61,12 @@
                     <th class="whitespace-nowrap px-6 py-3 text-left">Periodo</th>
                     <th class="whitespace-nowrap px-6 py-3 text-left">Programadas</th>
                     <th class="whitespace-nowrap px-6 py-3 text-left">Ejecutadas</th>
-                    <th class="whitespace-nowrap px-6 py-3 text-left">Pendientes</th>
+                    @if($esAdmin)
+                        <th class="whitespace-nowrap px-6 py-3 text-left">Pendientes</th>
+                    @endif
                     <th class="min-w-[160px] px-6 py-3 text-left">Cumplimiento</th>
                     <th class="whitespace-nowrap px-6 py-3 text-left">Fecha límite</th>
-                    @if($esAdmin)
-                        <th class="whitespace-nowrap px-6 py-3 text-center">Acciones</th>
-                    @endif
+                    <th class="whitespace-nowrap px-6 py-3 text-center">Acciones</th>
                 </tr>
             </thead>
 
@@ -126,10 +126,12 @@
                             {{ number_format($ejecutadas, 2, ',', '.') }} h
                         </td>
 
-                        {{-- Horas pendientes --}}
-                        <td class="font-mono-das whitespace-nowrap px-6 py-4">
-                            {{ number_format($pendientes, 2, ',', '.') }} h
-                        </td>
+                        {{-- Horas pendientes (solo administrador) --}}
+                        @if($esAdmin)
+                            <td class="font-mono-das whitespace-nowrap px-6 py-4">
+                                {{ number_format($pendientes, 2, ',', '.') }} h
+                            </td>
+                        @endif
 
                         {{-- Cumplimiento --}}
                         <td class="min-w-[160px] px-6 py-4">
@@ -151,15 +153,24 @@
                                 : 'Sin fecha' }}
                         </td>
 
-                        {{-- Botón para abrir el modal --}}
-                        @if($esAdmin)
-                            <td class="px-6 py-4 text-center">
+                        {{-- Botón para abrir el modal: el admin edita, el usuario registra sus horas --}}
+                        <td class="px-6 py-4 text-center">
+                            @if($esAdmin)
                                 <button type="button" data-modal-open="editarHoras{{ $asignacion->id }}"
                                         class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[12px] font-semibold text-teal-700 transition-colors hover:bg-teal-100">
                                     <i class="bi bi-pencil-square"></i> Editar horas
                                 </button>
-                            </td>
-                        @endif
+                            @elseif($pendientes > 0)
+                                <button type="button" data-modal-open="registrarHoras{{ $asignacion->id }}"
+                                        class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-600 px-2.5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-teal-700">
+                                    <i class="bi bi-plus-circle"></i> Registrar horas
+                                </button>
+                            @else
+                                <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-emerald-50 px-2 py-1 text-[11.5px] font-bold text-emerald-700">
+                                    <i class="bi bi-check2-circle"></i> Completada
+                                </span>
+                            @endif
+                        </td>
                     </tr>
                 @empty
                     <tr>
@@ -387,6 +398,92 @@
         </div>
     </div>
 @endif
+
+{{-- Modales del usuario: registrar las horas trabajadas en una tarea propia --}}
+@if(!$esAdmin)
+    @foreach($asignaciones as $asignacion)
+        @php
+            $pendientesTarea = max(0, (float) $asignacion->horas_programadas - (float) $asignacion->horas_ejecutadas);
+        @endphp
+
+        @if($pendientesTarea > 0)
+            <div id="registrarHoras{{ $asignacion->id }}" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
+                 class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
+                <div class="das-modal-card w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                    <form action="{{ route('asignacion-horas.registrar', $asignacion->id) }}" method="POST">
+                        @csrf
+                        {{-- Sirve para saber que los errores vienen de este formulario --}}
+                        <input type="hidden" name="formulario" value="registrar_{{ $asignacion->id }}">
+
+                        <div class="flex items-start justify-between gap-3 bg-slate-800 px-6 py-4">
+                            <div>
+                                <h2 class="flex items-center gap-2 text-[15px] font-bold text-white">
+                                    <i class="bi bi-stopwatch"></i> Registrar horas
+                                </h2>
+                                <p class="mt-0.5 text-[12.5px] text-slate-300">Anota las horas que trabajaste en esta tarea.</p>
+                            </div>
+                            <button type="button" data-modal-close class="text-slate-300 transition-colors hover:text-white" aria-label="Cerrar">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <div class="px-6 py-5">
+                            {{-- Errores del formulario, para que se vean dentro de la ventana --}}
+                            @if($errors->any() && old('formulario') === 'registrar_' . $asignacion->id)
+                                <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
+                                    <ul class="list-disc space-y-1 pl-4">
+                                        @foreach($errors->all() as $error)
+                                            <li>{{ $error }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+
+                            <div class="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                <p class="text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Tarea asignada</p>
+                                <p class="mt-0.5 text-[13px] font-semibold text-slate-800">
+                                    {{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}
+                                </p>
+                                <p class="font-mono-das mt-1 text-[12px] text-slate-500">
+                                    {{ $meses[$asignacion->mes] ?? '' }} {{ $asignacion->anio }} ·
+                                    {{ number_format((float) $asignacion->horas_ejecutadas, 2, ',', '.') }} de
+                                    {{ number_format((float) $asignacion->horas_programadas, 2, ',', '.') }} h ·
+                                    quedan {{ number_format($pendientesTarea, 2, ',', '.') }} h
+                                </p>
+                            </div>
+
+                            <label for="horasRegistro{{ $asignacion->id }}" class="{{ $claseLabel }}">
+                                <i class="bi bi-clock mr-1 text-teal-600"></i> Horas trabajadas
+                            </label>
+                            <input type="number"
+                                   class="font-mono-das w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-[13px] font-bold text-slate-800 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                                   id="horasRegistro{{ $asignacion->id }}"
+                                   name="horas"
+                                   value="{{ old('formulario') === 'registrar_' . $asignacion->id ? old('horas') : '' }}"
+                                   min="0.5"
+                                   max="{{ min(24, $pendientesTarea) }}"
+                                   step="0.5"
+                                   placeholder="Ej. 2"
+                                   required>
+
+                            <p class="mt-3 text-[12px] text-slate-500">
+                                Las horas se suman a las ya ejecutadas. Puedes registrar de a 0,5 horas.
+                            </p>
+                        </div>
+
+                        <div class="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
+                            <button type="button" data-modal-close class="{{ $claseBotonSecundario }}">Cancelar</button>
+                            <button type="submit"
+                                    class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-teal-700">
+                                <i class="bi bi-check-lg"></i> Registrar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+    @endforeach
+@endif
 @endsection
 
 @push('scripts')
@@ -412,6 +509,16 @@
     // Si al asignar una tarea hubo errores, se vuelve a abrir el formulario con los datos escritos
     @if($errors->any() && old('formulario') === 'nueva_asignacion')
         abrirModal('nuevaAsignacion');
+    @endif
+
+    // Si al registrar horas hubo errores, se vuelve a abrir esa ventana
+    @if($errors->any() && str_starts_with((string) old('formulario'), 'registrar_'))
+        abrirModal('registrarHoras{{ (int) substr(old('formulario'), 10) }}');
+    @endif
+
+    // Si se llegó desde "Mis consultas" con una tarea elegida, se abre su ventana directamente
+    @if(!$errors->any() && ctype_digit((string) request('registrar')))
+        abrirModal('registrarHoras{{ (int) request('registrar') }}');
     @endif
 </script>
 @endpush
