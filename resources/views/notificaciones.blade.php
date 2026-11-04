@@ -48,7 +48,11 @@
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
             <div>
                 <h1 class="page-title">Notificaciones</h1>
-                <p class="page-subtitle">Avisos sobre las tareas asignadas: cuando se completan y cuando se acerca o pasa su fecha límite.</p>
+                @if($esAdmin ?? true)
+                    <p class="page-subtitle">Avisos sobre las tareas asignadas: cuando se completan y cuando se acerca o pasa su fecha límite.</p>
+                @else
+                    <p class="page-subtitle">Avisos sobre tus tareas: cuando se te asigna una nueva y cuando se acerca su fecha límite.</p>
+                @endif
             </div>
             @if($totalNoLeidas > 0)
                 <form action="{{ route('notificaciones.leer-todas') }}" method="POST" class="m-0">
@@ -115,7 +119,11 @@
 
         <p class="nota-ayuda mt-3 mb-0">
             <i class="bi bi-info-circle me-1"></i>
-            Se avisa cuando faltan {{ $diasAviso }} días o menos para la fecha límite de una tarea sin completar.
+            @if($esAdmin ?? true)
+                Se avisa cuando faltan {{ $diasAviso }} días o menos para la fecha límite de una tarea sin completar.
+            @else
+                Te avisamos cuando se te asigna una tarea, una semana antes de su fecha límite y cuando faltan {{ $diasAviso }} días o menos.
+            @endif
         </p>
     </main>
 </div>

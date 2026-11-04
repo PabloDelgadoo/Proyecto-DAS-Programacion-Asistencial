@@ -18,10 +18,18 @@ use Illuminate\Support\Facades\Cache;
  *  - vencida:    pasó la fecha límite y no se completó.
  *
  * Nunca crea dos veces el mismo aviso para la misma tarea.
+ *
+ * Al Usuario (trabajador) dueño de la tarea también le avisa:
+ *  - asignada:     se le asignó una tarea nueva.
+ *  - aviso_semana: falta una semana (o menos) para la fecha límite.
+ *  - por_vencer:   faltan los mismos días que usa la regla del administrador.
  */
 class MotorNotificaciones
 {
     private const ZONA = 'America/Santiago';
+
+    /** Días de anticipación del aviso semanal al trabajador. */
+    private const DIAS_SEMANA = 7;
 
     /** Días de aviso configurados para la regla "tarea por vencer". */
     public static function diasAviso(): int
@@ -50,9 +58,28 @@ class MotorNotificaciones
         ];
     }
 
+    /** Se llama cuando se crea una asignación: avisa al trabajador que tiene una tarea nueva. */
+    public static function alCrearAsignacion(AsignacionHora $asignacion): void
+    {
+        try {
+            self::avisarNuevaTarea($asignacion);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     /** Se llama cuando se actualiza una asignación: avisa si recién se completó. */
     public static function alActualizarAsignacion(AsignacionHora $asignacion): void
     {
+        // Si la tarea pasó a otro trabajador, al nuevo le llega el aviso de tarea asignada.
+        if ($asignacion->wasChanged('usuario_id')) {
+            try {
+                self::avisarNuevaTarea($asignacion);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         if (!$asignacion->wasChanged(['horas_ejecutadas', 'horas_programadas'])) {
             return;
         }
@@ -88,12 +115,8 @@ class MotorNotificaciones
         try {
             $config = self::configuracionReglas();
 
-            if (!$config['por_vencer'] && !$config['vencida']) {
-                return;
-            }
-
             $hoy = now(self::ZONA)->startOfDay();
-            $limiteAviso = $hoy->copy()->addDays($config['dias']);
+            $limiteAviso = $hoy->copy()->addDays(max($config['dias'], self::DIAS_SEMANA));
 
             $pendientes = AsignacionHora::with('usuario')
                 ->whereNotNull('fecha_limite')
@@ -103,6 +126,7 @@ class MotorNotificaciones
 
             foreach ($pendientes as $asignacion) {
                 self::revisarVencimientoDe($asignacion, $hoy, $config);
+                self::avisarPlazoAlTrabajador($asignacion, $hoy, $config);
             }
         } catch (\Throwable $e) {
             // Si algo falla (ej. falta una tabla), no se interrumpe la página.
@@ -120,16 +144,13 @@ class MotorNotificaciones
 
             $config = self::configuracionReglas();
 
-            if (!$config['por_vencer'] && !$config['vencida']) {
-                return;
-            }
-
             $hoy = now(self::ZONA)->startOfDay();
             $fecha = Carbon::parse($asignacion->fecha_limite->toDateString(), self::ZONA)->startOfDay();
 
-            if ($fecha->lte($hoy->copy()->addDays($config['dias']))) {
+            if ($fecha->lte($hoy->copy()->addDays(max($config['dias'], self::DIAS_SEMANA)))) {
                 $asignacion->loadMissing('usuario');
                 self::revisarVencimientoDe($asignacion, $hoy, $config);
+                self::avisarPlazoAlTrabajador($asignacion, $hoy, $config);
             }
         } catch (\Throwable $e) {
             report($e);
@@ -160,6 +181,10 @@ class MotorNotificaciones
             }
 
             $dias = (int) $hoy->diffInDays($fecha);
+
+            if ($dias > $config['dias']) {
+                return; // todavía no corresponde avisar al administrador
+            }
             $cuando = match ($dias) {
                 0 => 'vence hoy',
                 1 => 'vence mañana',
@@ -174,6 +199,103 @@ class MotorNotificaciones
                 $asignacion
             );
         }
+    }
+
+    /* ----------------------------------------------------------------- */
+    /*  Avisos para el trabajador (rol Usuario)                          */
+    /* ----------------------------------------------------------------- */
+
+    /** Aviso de "tarea asignada" al trabajador dueño de la tarea. */
+    private static function avisarNuevaTarea(AsignacionHora $asignacion): void
+    {
+        $asignacion->loadMissing('actividad');
+
+        $mensaje = 'Se te asignó la tarea «' . self::nombreTarea($asignacion) . '»: '
+            . self::horas($asignacion->horas_programadas) . ' para ' . self::periodo($asignacion);
+
+        if ($asignacion->fecha_limite) {
+            $mensaje .= ', con fecha límite el ' . $asignacion->fecha_limite->format('d/m/Y');
+        }
+
+        self::avisarTrabajador($asignacion, 'asignada', 'Nueva tarea asignada', $mensaje . '.');
+    }
+
+    /**
+     * Avisos de plazo al trabajador:
+     *  - por_vencer:   faltan los días de la regla del administrador (ej. 3) o menos.
+     *  - aviso_semana: falta una semana o menos (si todavía no corresponde "por vencer").
+     */
+    private static function avisarPlazoAlTrabajador(AsignacionHora $asignacion, Carbon $hoy, array $config): void
+    {
+        $fecha = Carbon::parse($asignacion->fecha_limite->toDateString(), self::ZONA)->startOfDay();
+
+        if ($fecha->lt($hoy)) {
+            return; // ya venció: eso lo ve el administrador
+        }
+
+        $dias = (int) $hoy->diffInDays($fecha);
+        $tarea = '«' . self::nombreTarea($asignacion) . '»';
+        $avance = 'Llevas ' . self::horas($asignacion->horas_ejecutadas) . ' de '
+            . self::horas($asignacion->horas_programadas) . ' (' . self::porcentaje($asignacion) . '%).';
+
+        if ($config['por_vencer'] && $dias <= $config['dias']) {
+            $cuando = match ($dias) {
+                0 => 'vence hoy',
+                1 => 'vence mañana',
+                default => 'vence en ' . $dias . ' días',
+            };
+
+            self::avisarTrabajador(
+                $asignacion,
+                'por_vencer',
+                'Tu tarea está por vencer',
+                'Tu tarea ' . $tarea . ' ' . $cuando . ' (' . $fecha->format('d/m/Y') . '). ' . $avance
+            );
+
+            return;
+        }
+
+        if ($dias <= self::DIAS_SEMANA) {
+            self::avisarTrabajador(
+                $asignacion,
+                'aviso_semana',
+                'Queda una semana',
+                'Tu tarea ' . $tarea . ' termina el ' . $fecha->format('d/m/Y') . ' (en ' . $dias . ' días). ' . $avance
+            );
+        }
+    }
+
+    /** Crea el aviso para el trabajador dueño de la tarea, solo si no lo tenía ya. */
+    private static function avisarTrabajador(AsignacionHora $asignacion, string $tipo, string $titulo, string $mensaje): void
+    {
+        // Se busca de nuevo por si la tarea se acaba de pasar a otro trabajador
+        $usuario = Usuario::find($asignacion->usuario_id);
+
+        if (!$usuario || $usuario->rol !== 'Usuario' || !$usuario->estado) {
+            return;
+        }
+
+        Notificacion::firstOrCreate(
+            [
+                'usuario_id' => $usuario->id,
+                'tipo' => $tipo,
+                'referencia_tipo' => 'asignacion_horas',
+                'referencia_id' => $asignacion->id,
+            ],
+            [
+                'titulo' => $titulo,
+                'mensaje' => mb_substr($mensaje, 0, 255),
+                'url' => route('mis-consultas'),
+            ]
+        );
+    }
+
+    private static function periodo(AsignacionHora $asignacion): string
+    {
+        $meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+            'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+        return ($meses[(int) $asignacion->mes] ?? 'el mes') . ' ' . $asignacion->anio;
     }
 
     /* ----------------------------------------------------------------- */

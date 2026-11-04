@@ -34,6 +34,11 @@ Route::middleware('auth')->group(function () {
     // El usuario registra las horas que trabajó en una de sus propias tareas.
     Route::post('/asignacion-horas/{asignacionHora}/registrar-horas', [AsignacionHorasController::class, 'registrarHoras'])->name('asignacion-horas.registrar');
 
+    // Notificaciones: cada usuario (administrador o trabajador) ve solo las suyas.
+    Route::get('/notificaciones', [NotificacionController::class, 'index'])->name('notificaciones.index');
+    Route::post('/notificaciones/leer-todas', [NotificacionController::class, 'leerTodas'])->name('notificaciones.leer-todas');
+    Route::post('/notificaciones/{notificacion}/leer', [NotificacionController::class, 'leer'])->name('notificaciones.leer');
+
     // Rutas exclusivas del administrador
     Route::middleware('admin')->group(function () {
         Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios');
@@ -62,9 +67,5 @@ Route::middleware('auth')->group(function () {
         Route::get('/exportar/excel', [ExportacionController::class, 'exportarExcel'])->name('exportar.excel');
         Route::get('/dashboard/exportar/pdf', [ExportacionController::class, 'exportarPdf'])->name('dashboard.exportar.pdf');
         Route::get('/dashboard/exportar/excel', [ExportacionController::class, 'exportarExcel'])->name('dashboard.exportar.excel');
-
-        Route::get('/notificaciones', [NotificacionController::class, 'index'])->name('notificaciones.index');
-        Route::post('/notificaciones/leer-todas', [NotificacionController::class, 'leerTodas'])->name('notificaciones.leer-todas');
-        Route::post('/notificaciones/{notificacion}/leer', [NotificacionController::class, 'leer'])->name('notificaciones.leer');
     });
 });
