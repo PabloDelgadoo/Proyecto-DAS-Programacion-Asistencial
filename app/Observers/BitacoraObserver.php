@@ -169,6 +169,16 @@ class BitacoraObserver
             return ['Actualización', 'Consultas', 'Sumó una consulta realizada a ' . $this->describir($modelo)];
         }
 
+        // El usuario registró horas trabajadas en su propia tarea
+        if ($modelo instanceof AsignacionHora
+            && array_diff($cambiados, ['horas_ejecutadas', 'updated_at']) === []
+            && Auth::id() !== null
+            && (int) Auth::id() === (int) $modelo->usuario_id) {
+            $sumadas = (float) $modelo->horas_ejecutadas - (float) $modelo->getRawOriginal('horas_ejecutadas');
+
+            return ['Registro de horas', $this->modulo($modelo), 'Registró ' . number_format($sumadas, 2, ',', '.') . ' h en ' . $this->describir($modelo)];
+        }
+
         return ['Actualización', $this->modulo($modelo), 'Modificó ' . $this->describir($modelo)];
     }
 

@@ -44,6 +44,15 @@
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('asignacion-horas*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-clock-history w-4 text-center"></i> Asignación de Tareas
                     </a>
+                    <a href="{{ route('notificaciones.index') }}"
+                       class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('notificaciones*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
+                        <i class="bi bi-bell w-4 text-center"></i> Notificaciones
+                        @if(($notifNoLeidas ?? 0) > 0)
+                            <span class="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10.5px] font-bold text-white">
+                                {{ $notifNoLeidas > 9 ? '9+' : $notifNoLeidas }}
+                            </span>
+                        @endif
+                    </a>
                     <a href="{{ route('bitacora') }}"
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('bitacora*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-journal-text w-4 text-center"></i> Bitácora

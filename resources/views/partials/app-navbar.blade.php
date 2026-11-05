@@ -23,7 +23,8 @@
             <i class="bi bi-sun icono-sol"></i>
         </button>
 
-        @if($usuarioActual?->rol === 'Administrador')
+        @if($usuarioActual)
+            {{-- Campana de notificaciones (cada rol ve las suyas) --}}
             <div class="relative">
                 <button type="button" data-dropdown-toggle="menu-notificaciones"
                         class="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50"
