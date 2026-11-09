@@ -76,8 +76,8 @@ Los respaldos contienen datos y credenciales: no deben versionarse ni compartirs
 
 | Rol | Acceso |
 |---|---|
-| **Administrador** | Dashboard, usuarios, roles, configuración, bitácora, asignación de tareas, notificaciones, exportaciones |
-| **Usuario** | Mis consultas, asignación de tareas (solo propias), perfil |
+| **Administrador** | Dashboard, usuarios, roles, establecimientos, configuración, alertas, bitácora, asignación de tareas, notificaciones, exportaciones |
+| **Usuario** | Mi cumplimiento, mis consultas, asignación de tareas (solo propias), notificaciones, bitácora (solo su actividad), perfil |
 
 El ingreso es con **correo electrónico** y **RUT** como contraseña. Las cuentas desactivadas no pueden iniciar sesión y el login tiene límite de 5 intentos fallidos por minuto.
 
@@ -87,7 +87,7 @@ El ingreso es con **correo electrónico** y **RUT** como contraseña. Las cuenta
 - **Semáforo configurable:** umbrales amarillo y verde editables en `/configuracion` (solo administrador) y almacenados en la tabla `configuraciones`.
 - **Programación de horas:** registro de horas programadas/ejecutadas por profesional, mes y año.
 - **Exportaciones:** PDF y Excel respetando los filtros activos del dashboard.
-- **Alertas configurables:** 5 reglas activas (plazos, brecha mensual, establecimiento bajo y profesional sin ejecución), evaluables desde `/alertas` o con `php artisan alertas:evaluar`.
+- **Alertas configurables:** 5 reglas activas (plazos, brecha mensual, establecimiento bajo y profesional sin ejecución), evaluables desde `/alertas` o con `php artisan alertas:evaluar`. Cada alerta generada queda en el historial y, si el canal está activo, se envía por correo a los destinatarios configurados.
 - **Notificaciones:** avisos de tareas completadas, por vencer, vencidas y desviaciones de cumplimiento.
 - **Bitácora:** registro de acciones relevantes del sistema.
 
@@ -96,7 +96,7 @@ El ingreso es con **correo electrónico** y **RUT** como contraseña. Las cuenta
 ```
 app/Http/Controllers/     Controladores (Auth, User, AsignacionHoras, Exportacion, Configuracion…)
 app/Models/               Usuario, Establecimiento, Consulta, AsignacionHora, Notificacion, Configuracion
-app/Services/             MotorNotificaciones, MotorAlertas
+app/Services/             MotorNotificaciones, MotorAlertas, RegistroAlertas
 app/Console/Commands/     EvaluarAlertas (php artisan alertas:evaluar)
 resources/views/          Vistas Blade (dashboard, usuarios, configuración, reportes)
 routes/web.php            Rutas agrupadas por auth y admin
@@ -112,9 +112,9 @@ docs/                     Manual de usuario y manual técnico
 
 ## Limitaciones conocidas
 
-- El catálogo de actividades está modelado, pero aún no tiene un mantenedor visual de establecimientos, actividades y jornadas.
-- El dashboard muestra el período filtrado, pero todavía no una serie comparativa de 12 meses móviles ni gráficos.
-- Las alertas se muestran en la plataforma para administradores; no hay envío por correo ni notificación push.
+- El catálogo de actividades está modelado; establecimientos ya tiene mantenedor visual, pero actividades y jornadas aún no.
+- El dashboard muestra el período filtrado y una serie comparativa de 12 meses móviles con gráficos.
+- Las alertas se muestran en la plataforma para administradores y quedan en un historial en `/alertas`; el envío por correo es opcional y se configura en `/configuracion`. No hay notificación push.
 - La evaluación automática requiere que el servidor ejecute el scheduler de Laravel (`schedule:run` vía cron).
 - La brecha se calcula como **horas programadas − horas ejecutadas** (positivo = déficit) en dashboard, PDF, Excel y alertas.
 - La brecha de prestaciones (volumen de atenciones) todavía no está implementada; el cálculo actual es solo de horas.

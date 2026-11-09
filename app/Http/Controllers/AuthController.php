@@ -16,7 +16,7 @@ class AuthController extends Controller
     {
         if (Auth::check()) {
             return redirect()->route(
-                Auth::user()->rol === 'Administrador' ? 'dashboard' : 'mis-consultas'
+                Auth::user()->rol === 'Administrador' ? 'dashboard' : 'mi-cumplimiento'
             );
         }
 
@@ -77,7 +77,9 @@ public function login(Request $request)
             RateLimiter::clear($llave);
             $request->session()->regenerate();
 
-            return redirect('/dashboard');
+            return redirect()->route(
+                Auth::user()->rol === 'Administrador' ? 'dashboard' : 'mi-cumplimiento'
+            );
         }
     }
 

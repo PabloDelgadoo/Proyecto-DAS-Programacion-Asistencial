@@ -5,6 +5,17 @@
     $usuarios = $usuarios ?? collect();
     $establecimientos = $establecimientos ?? collect();
     $rol = $rol ?? null;
+    $hayFiltros = $hayFiltros ?? false;
+
+    // Códigos usados en disponibilidad (se guardan en el JSON del usuario).
+    $diasSemana = ['lun' => 'Lun', 'mar' => 'Mar', 'mie' => 'Mié', 'jue' => 'Jue', 'vie' => 'Vie', 'sab' => 'Sáb', 'dom' => 'Dom'];
+
+    $profesionesAps = [
+        'Médico/a', 'Enfermero/a', 'Matrón/a', 'Kinesiólogo/a', 'Nutricionista',
+        'Psicólogo/a', 'Odontólogo/a', 'Asistente social', 'Químico farmacéutico',
+        'Terapeuta ocupacional', 'Fonoaudiólogo/a', 'Podólogo/a',
+        'Técnico/a en enfermería (TENS)', 'Administrativo/a',
+    ];
 
     $claseInput = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 outline-none transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20';
     $claseLabel = 'mb-1.5 block text-[11.5px] font-bold uppercase tracking-wider text-slate-500';
@@ -19,6 +30,14 @@
 
 @section('actions')
     @if($esAdmin)
+        <a href="{{ route('usuarios.exportar') }}"
+           class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+            <i class="bi bi-download"></i> Exportar catálogo
+        </a>
+        <button type="button" data-modal-open="importarCatalogo"
+                class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+            <i class="bi bi-upload"></i> Importar catálogo
+        </button>
         <button type="button" data-modal-open="crearUsuario"
                 class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-indigo-700">
             <i class="bi bi-person-plus"></i> Nuevo usuario
@@ -27,6 +46,29 @@
 @endsection
 
 @section('content')
+@if(session('import_errores'))
+    <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-[13px] text-rose-800 shadow-sm" role="alert">
+        <p class="flex items-center gap-2 font-bold">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            La importación no se aplicó: {{ session('import_total', count(session('import_errores'))) }}
+            {{ (int) session('import_total', count(session('import_errores'))) === 1 ? 'fila con errores' : 'filas con errores' }}
+        </p>
+        <p class="mt-1 text-[12.5px] text-rose-700">
+            No se guardó ningún cambio. Corrige el archivo y vuelve a importarlo.
+        </p>
+        <ul class="mt-2 max-h-64 list-disc space-y-1 overflow-y-auto pl-5 font-mono text-[12px]">
+            @foreach(session('import_errores') as $errorImportacion)
+                <li>{{ $errorImportacion }}</li>
+            @endforeach
+        </ul>
+        @if((int) session('import_total', 0) > count(session('import_errores')))
+            <p class="mt-2 text-[12px] font-semibold text-rose-700">
+                Se muestran las primeras {{ count(session('import_errores')) }} filas con problemas.
+            </p>
+        @endif
+    </div>
+@endif
+
 <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
         <div>
@@ -38,7 +80,7 @@
                 @endif
             </h2>
             <p class="mt-0.5 text-[12.5px] text-slate-500">
-                {{ $usuarios->count() }} {{ $usuarios->count() === 1 ? 'usuario registrado' : 'usuarios registrados' }}@if($rol) con rol {{ $rol }}@endif
+                {{ $usuarios->count() }} {{ $usuarios->count() === 1 ? 'usuario registrado' : 'usuarios registrados' }}@if($rol) con rol {{ $rol }}@elseif($hayFiltros) que coinciden con los filtros @endif
             </p>
         </div>
 
@@ -49,6 +91,50 @@
             </a>
         @endif
     </div>
+
+    {{-- Buscador y filtro por establecimiento --}}
+    <form method="GET" action="{{ route('usuarios') }}" class="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+        @if($rol)
+            <input type="hidden" name="rol" value="{{ $rol }}">
+        @endif
+
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="min-w-[220px] flex-1">
+                <label class="{{ $claseLabel }}">Buscar por nombre</label>
+                <div class="relative">
+                    <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-slate-400"></i>
+                    <input type="text" name="buscar" value="{{ request('buscar') }}" maxlength="100"
+                           placeholder="Ej. Juan Pérez" class="{{ $claseInput }} pl-9">
+                </div>
+            </div>
+
+            <div class="min-w-[220px] flex-1">
+                <label class="{{ $claseLabel }}">Establecimiento</label>
+                <select name="establecimiento_id" class="{{ $claseInput }}">
+                    <option value="">Todos los establecimientos</option>
+                    @foreach($establecimientos as $establecimiento)
+                        <option value="{{ $establecimiento->id }}" @selected((string) request('establecimiento_id') === (string) $establecimiento->id)>
+                            {{ $establecimiento->nombre }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-indigo-700">
+                    <i class="bi bi-funnel"></i> Filtrar
+                </button>
+
+                @if($hayFiltros)
+                    <a href="{{ route('usuarios', $rol ? ['rol' => $rol] : []) }}"
+                       class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+                        <i class="bi bi-x-lg"></i> Limpiar
+                    </a>
+                @endif
+            </div>
+        </div>
+    </form>
 
     <div class="overflow-x-auto">
         <table class="w-full min-w-[900px] border-collapse">
@@ -68,7 +154,23 @@
             </thead>
 
             <tbody class="divide-y divide-slate-100 text-[13px] text-slate-700">
-                @forelse($usuarios as $u)
+                @if($usuarios->isEmpty())
+                    <tr>
+                        <td colspan="{{ $esAdmin ? 8 : 7 }}" class="px-6 py-12 text-center">
+                            <div class="mx-auto flex max-w-xs flex-col items-center">
+                                <span class="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[24px] text-slate-300">
+                                    <i class="bi bi-people"></i>
+                                </span>
+                                @php
+                                    $busquedaActiva = request()->filled('buscar') || request()->filled('establecimiento_id');
+                                @endphp
+                                <p class="mt-3 text-[15px] font-bold text-slate-600">{{ $busquedaActiva ? 'Sin resultados' : ($rol ? 'Sin usuarios con este rol' : 'Sin usuarios registrados') }}</p>
+                                <p class="text-[13px] text-slate-500">{{ $busquedaActiva ? 'Prueba con otro nombre o establecimiento.' : ($rol ? 'Ninguna cuenta tiene el rol ' . $rol . ' por ahora.' : 'Aún no hay usuarios en el sistema.') }}</p>
+                            </div>
+                        </td>
+                    </tr>
+                @else
+                    @foreach($usuarios as $u)
                     <tr class="transition-colors hover:bg-slate-50">
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-2.5">
@@ -79,7 +181,20 @@
                                         <i class="bi bi-person"></i>
                                     </span>
                                 @endif
-                                <span class="font-semibold text-slate-800">{{ $u->nombre }} {{ $u->apellido }}</span>
+                                <span class="min-w-0">
+                                    <span class="block font-semibold text-slate-800">{{ $u->nombre }} {{ $u->apellido }}</span>
+                                    @if($u->profesion || $u->horas_semana)
+                                        <span class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-slate-500">
+                                            @if($u->profesion)
+                                                <span>{{ $u->profesion }}</span>
+                                            @endif
+                                            @if($u->horas_semana)
+                                                <span class="text-slate-300">·</span>
+                                                <span class="font-mono-das">{{ $u->horas_semana }} h/sem</span>
+                                            @endif
+                                        </span>
+                                    @endif
+                                </span>
                             </div>
                         </td>
 
@@ -132,6 +247,10 @@
                                             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
                                         <i class="bi bi-pencil"></i> Editar
                                     </button>
+                                    <button type="button" data-modal-open="gestionarConsultas{{ $u->id }}"
+                                            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+                                        <i class="bi bi-clipboard-check"></i> Consultas
+                                    </button>
                                     <button type="button" data-modal-open="quitarTarea{{ $u->id }}"
                                             class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white">
                                         <i class="bi bi-trash3"></i> Quitar tarea
@@ -140,29 +259,29 @@
                             </td>
                         @endif
                     </tr>
-                @empty
-                    <tr>
-                        <td colspan="{{ $esAdmin ? 8 : 7 }}" class="px-6 py-12 text-center">
-                            <div class="mx-auto flex max-w-xs flex-col items-center">
-                                <span class="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[24px] text-slate-300">
-                                    <i class="bi bi-people"></i>
-                                </span>
-                                <p class="mt-3 text-[15px] font-bold text-slate-600">{{ $rol ? 'Sin usuarios con este rol' : 'Sin usuarios registrados' }}</p>
-                                <p class="text-[13px] text-slate-500">{{ $rol ? 'Ninguna cuenta tiene el rol ' . $rol . ' por ahora.' : 'Aún no hay usuarios en el sistema.' }}</p>
-                            </div>
-                        </td>
-                    </tr>
-                @endforelse
+                    @endforeach
+                @endif
             </tbody>
         </table>
     </div>
 </div>
 
 @if($esAdmin)
+    <datalist id="profesionesAps">
+        @foreach($profesionesAps as $profesion)
+            <option value="{{ $profesion }}"></option>
+        @endforeach
+    </datalist>
+
     @foreach($usuarios as $u)
         @php
             $edicionConError = $errors->any() && old('formulario') === 'editar_usuario'.$u->id;
             $valorEdicion = fn ($campo, $actual) => $edicionConError ? old($campo, $actual) : $actual;
+
+            $diasEdicion = $edicionConError
+                ? (array) old('disponibilidad_dias', [])
+                : (array) ($u->disponibilidad['dias'] ?? []);
+            $horarioEdicion = $valorEdicion('disponibilidad_horario', $u->disponibilidad['horario'] ?? '');
         @endphp
         <div id="editarUsuario{{ $u->id }}" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
              class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
@@ -237,6 +356,37 @@
                                 @endforeach
                             </select>
                         </div>
+
+                        <div>
+                            <label class="{{ $claseLabel }}">Profesión</label>
+                            <input type="text" name="profesion" class="{{ $claseInput }}" list="profesionesAps"
+                                   value="{{ $valorEdicion('profesion', $u->profesion) }}" maxlength="80" placeholder="Ej. Enfermero/a">
+                        </div>
+                        <div>
+                            <label class="{{ $claseLabel }}">Especialidad</label>
+                            <input type="text" name="especialidad" class="{{ $claseInput }}"
+                                   value="{{ $valorEdicion('especialidad', $u->especialidad) }}" maxlength="100" placeholder="Opcional">
+                        </div>
+                        <div>
+                            <label class="{{ $claseLabel }}">Jornada semanal (horas)</label>
+                            <input type="number" name="horas_semana" class="{{ $claseInput }}" min="1" max="44" step="1"
+                                   value="{{ $valorEdicion('horas_semana', $u->horas_semana) }}" placeholder="Ej. 44">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="{{ $claseLabel }}">Disponibilidad semanal</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach($diasSemana as $codigo => $dia)
+                                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-600 transition-colors hover:bg-slate-50">
+                                        <input type="checkbox" name="disponibilidad_dias[]" value="{{ $codigo }}"
+                                               class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/30"
+                                               @checked(in_array($codigo, $diasEdicion, true))>
+                                        {{ $dia }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            <input type="text" name="disponibilidad_horario" class="{{ $claseInput }} mt-2"
+                                   value="{{ $horarioEdicion }}" maxlength="60" placeholder="Horario, ej. 08:00 a 17:00">
+                        </div>
                     </div>
 
                     <div class="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
@@ -253,7 +403,7 @@
         <div id="quitarTarea{{ $u->id }}" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
              class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
             <div class="das-modal-card max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
-                <form action="{{ route('asignacion-horas.destroy', $u->id) }}" method="POST">
+                <form action="{{ route('asignacion-horas.destroy', $u) }}" method="POST">
                     @csrf
                     @method('DELETE')
 
@@ -296,6 +446,102 @@
                 </form>
             </div>
         </div>
+
+        <div id="gestionarConsultas{{ $u->id }}" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
+             class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
+            <div class="das-modal-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                <div class="flex items-center justify-between bg-slate-800 px-6 py-4">
+                    <h2 class="flex items-center gap-2 text-[15px] font-bold text-white">
+                        <i class="bi bi-clipboard-check"></i>
+                        Consultas de {{ $u->nombre }} {{ $u->apellido }}
+                    </h2>
+                    <button type="button" data-modal-close class="text-slate-300 transition-colors hover:text-white" aria-label="Cerrar">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-4 px-6 py-5">
+                    @if($u->consultas->isEmpty())
+                        <p class="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[12.5px] text-slate-500">
+                            <i class="bi bi-info-circle mt-0.5"></i> Este usuario aún no tiene consultas asignadas.
+                        </p>
+                    @else
+                        @foreach($u->consultas as $consulta)
+                            <div class="rounded-xl border border-slate-200 p-3">
+                                <form action="{{ route('consultas.actualizar', $consulta) }}" method="POST"
+                                      class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_90px_90px_auto] sm:items-end">
+                                    @csrf
+                                    @method('PUT')
+                                    <div>
+                                        <label class="{{ $claseLabel }}">Consulta</label>
+                                        <input type="text" name="nombre" value="{{ $consulta->nombre }}" maxlength="255" required class="{{ $claseInput }}">
+                                    </div>
+                                    <div>
+                                        <label class="{{ $claseLabel }}">Meta</label>
+                                        <input type="number" name="meta_mensual" value="{{ $consulta->meta_mensual }}" min="0" required class="{{ $claseInput }}">
+                                    </div>
+                                    <div>
+                                        <label class="{{ $claseLabel }}">Realizadas</label>
+                                        <input type="number" name="realizadas" value="{{ $consulta->realizadas }}" min="0" required class="{{ $claseInput }}">
+                                    </div>
+                                    <button type="submit"
+                                            class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-indigo-700">
+                                        <i class="bi bi-check2"></i> Guardar
+                                    </button>
+                                </form>
+
+                                <div class="mt-2 flex flex-wrap justify-end gap-2">
+                                    <form action="{{ route('consultas.aumentar', $consulta) }}" method="POST">
+                                        @csrf
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100">
+                                            <i class="bi bi-plus-lg"></i> +1 realizada
+                                        </button>
+                                    </form>
+                                    <form action="{{ route('consultas.quitar', $u) }}" method="POST"
+                                          onsubmit="return confirm('¿Quitar esta consulta?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="consulta_id" value="{{ $consulta->id }}">
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white">
+                                            <i class="bi bi-trash3"></i> Quitar
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        @endforeach
+                    @endif
+
+                    <form action="{{ route('consultas.store') }}" method="POST"
+                          class="grid gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 sm:grid-cols-[minmax(0,1fr)_90px_90px_auto] sm:items-end">
+                        @csrf
+                        <input type="hidden" name="usuario_id" value="{{ $u->id }}">
+                        <div>
+                            <label class="{{ $claseLabel }}">Nueva consulta</label>
+                            <input type="text" name="nombre" maxlength="255" required class="{{ $claseInput }}"
+                                   placeholder="Ej. Consultas nutricionales">
+                        </div>
+                        <div>
+                            <label class="{{ $claseLabel }}">Meta</label>
+                            <input type="number" name="meta_mensual" value="0" min="0" required class="{{ $claseInput }}">
+                        </div>
+                        <div>
+                            <label class="{{ $claseLabel }}">Realizadas</label>
+                            <input type="number" name="realizadas" value="0" min="0" required class="{{ $claseInput }}">
+                        </div>
+                        <button type="submit"
+                                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-indigo-700">
+                            <i class="bi bi-plus-lg"></i> Agregar
+                        </button>
+                    </form>
+                </div>
+
+                <div class="flex justify-end border-t border-slate-100 px-6 py-4">
+                    <button type="button" data-modal-close class="{{ $claseBotonSecundario }}">Cerrar</button>
+                </div>
+            </div>
+        </div>
     @endforeach
 
     {{-- Modal: crear usuario --}}
@@ -320,6 +566,7 @@
                     @php
                         $errorCrear = $errors->any() && old('formulario') === 'crear_usuario';
                         $mensajeCampo = fn ($campo) => $errorCrear ? $errors->first($campo) : null;
+                        $diasCrear = (array) old('disponibilidad_dias', []);
                     @endphp
 
                     {{-- Errores del formulario, para que se vean dentro de la ventana --}}
@@ -394,6 +641,48 @@
                                 <p class="mt-1 text-[11.5px] font-medium text-rose-600">{{ $mensajeCampo('establecimiento_id') }}</p>
                             @endif
                         </div>
+                        <div>
+                            <label class="{{ $claseLabel }}">Profesión</label>
+                            <input type="text" name="profesion" class="{{ $claseInput }}" list="profesionesAps"
+                                   value="{{ old('profesion') }}" maxlength="80" placeholder="Ej. Enfermero/a">
+                            @if($mensajeCampo('profesion'))
+                                <p class="mt-1 text-[11.5px] font-medium text-rose-600">{{ $mensajeCampo('profesion') }}</p>
+                            @endif
+                        </div>
+                        <div>
+                            <label class="{{ $claseLabel }}">Especialidad</label>
+                            <input type="text" name="especialidad" class="{{ $claseInput }}"
+                                   value="{{ old('especialidad') }}" maxlength="100" placeholder="Opcional">
+                            @if($mensajeCampo('especialidad'))
+                                <p class="mt-1 text-[11.5px] font-medium text-rose-600">{{ $mensajeCampo('especialidad') }}</p>
+                            @endif
+                        </div>
+                        <div>
+                            <label class="{{ $claseLabel }}">Jornada semanal (horas)</label>
+                            <input type="number" name="horas_semana" class="{{ $claseInput }}" min="1" max="44" step="1"
+                                   value="{{ old('horas_semana') }}" placeholder="Ej. 44">
+                            @if($mensajeCampo('horas_semana'))
+                                <p class="mt-1 text-[11.5px] font-medium text-rose-600">{{ $mensajeCampo('horas_semana') }}</p>
+                            @endif
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="{{ $claseLabel }}">Disponibilidad semanal</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach($diasSemana as $codigo => $dia)
+                                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-600 transition-colors hover:bg-slate-50">
+                                        <input type="checkbox" name="disponibilidad_dias[]" value="{{ $codigo }}"
+                                               class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/30"
+                                               @checked(in_array($codigo, $diasCrear, true))>
+                                        {{ $dia }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            <input type="text" name="disponibilidad_horario" class="{{ $claseInput }} mt-2"
+                                   value="{{ old('disponibilidad_horario') }}" maxlength="60" placeholder="Horario, ej. 08:00 a 17:00">
+                            @if($mensajeCampo('disponibilidad_horario'))
+                                <p class="mt-1 text-[11.5px] font-medium text-rose-600">{{ $mensajeCampo('disponibilidad_horario') }}</p>
+                            @endif
+                        </div>
                     </div>
                 </div>
 
@@ -402,6 +691,79 @@
                     <button type="submit"
                             class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-indigo-700">
                         <i class="bi bi-plus-lg"></i> Crear usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Modal: importar catálogo desde CSV o XLSX --}}
+    <div id="importarCatalogo" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
+         class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
+        <div class="das-modal-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <form action="{{ route('usuarios.importar') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+
+                <div class="flex items-center justify-between bg-slate-800 px-6 py-4">
+                    <h2 class="flex items-center gap-2 text-[15px] font-bold text-white">
+                        <i class="bi bi-upload"></i> Importar catálogo
+                    </h2>
+                    <button type="button" data-modal-close class="text-slate-300 transition-colors hover:text-white" aria-label="Cerrar">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-4 px-6 py-5">
+                    @if(session('import_errores'))
+                        <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
+                            <p class="font-semibold">
+                                {{ session('import_total', count(session('import_errores'))) }}
+                                {{ (int) session('import_total', count(session('import_errores'))) === 1 ? 'fila con errores' : 'filas con errores' }}.
+                                No se guardó ningún cambio.
+                            </p>
+                            <ul class="mt-1 max-h-40 list-disc space-y-1 overflow-y-auto pl-4 font-mono text-[11.5px]">
+                                @foreach(session('import_errores') as $errorImportacion)
+                                    <li>{{ $errorImportacion }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <div>
+                        <label class="{{ $claseLabel }}">Archivo</label>
+                        <input type="file" name="archivo" accept=".csv,.txt,.xlsx" required
+                               class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-[12px] file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100">
+                        <p class="mt-1 text-[11.5px] text-slate-400">
+                            Hasta 4 MB y 2000 filas. La importación es todo o nada: si una fila falla, no se guarda ninguna.
+                        </p>
+                    </div>
+
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[12px] text-slate-600">
+                        <p class="font-bold text-slate-700">Columnas del archivo</p>
+                        <p class="mt-1">
+                            Obligatorias: <span class="font-mono">rut</span>, <span class="font-mono">nombre</span>,
+                            <span class="font-mono">apellido</span>, <span class="font-mono">usuario</span>,
+                            <span class="font-mono">email</span>, <span class="font-mono">rol</span>.
+                        </p>
+                        <p class="mt-1">
+                            Opcionales: <span class="font-mono">estado</span>, <span class="font-mono">profesion</span>,
+                            <span class="font-mono">especialidad</span>, <span class="font-mono">horas_semana</span>,
+                            <span class="font-mono">disponibilidad</span> (ej. <span class="font-mono">lun,mar,mie</span>),
+                            <span class="font-mono">horario</span>, <span class="font-mono">establecimiento</span>
+                            (nombre o código; no aplica a Administrador).
+                        </p>
+                        <p class="mt-2 text-[11.5px] text-slate-500">
+                            Descarga el catálogo con "Exportar catálogo" para usar ese mismo archivo como plantilla.
+                            Si el RUT ya existe, el usuario se actualiza; la contraseña no se modifica.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
+                    <button type="button" data-modal-close class="{{ $claseBotonSecundario }}">Cancelar</button>
+                    <button type="submit"
+                            class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-indigo-700">
+                        <i class="bi bi-upload"></i> Importar
                     </button>
                 </div>
             </form>
@@ -422,6 +784,11 @@
     // Igual al editar: se reabre la ventana del usuario afectado y se muestran los errores
     @if($errors->any() && str_starts_with((string) old('formulario'), 'editar_usuario'))
         abrirModal('editarUsuario' + @json(substr((string) old('formulario'), strlen('editar_usuario'))));
+    @endif
+
+    // Si la importación del catálogo falló, se reabre la ventana con el detalle
+    @if(session('import_errores'))
+        abrirModal('importarCatalogo');
     @endif
 </script>
 @endpush

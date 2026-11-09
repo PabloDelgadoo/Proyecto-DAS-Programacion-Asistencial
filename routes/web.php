@@ -7,6 +7,8 @@ use App\Http\Controllers\BitacoraController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\ConsultaController;
 use App\Http\Controllers\ExportacionController;
+use App\Http\Controllers\EstablecimientoController;
+use App\Http\Controllers\MiCumplimientoController;
 use App\Http\Controllers\MisConsultasController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\UserController;
@@ -24,6 +26,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/bitacora', [BitacoraController::class, 'index'])->name('bitacora');
     Route::get('/mis-consultas', [MisConsultasController::class, 'index'])->name('mis-consultas');
 
+    // Cumplimiento propio del usuario: horas, brecha y evolución de 12 meses.
+    Route::get('/mi-cumplimiento', [MiCumplimientoController::class, 'index'])->name('mi-cumplimiento');
+
     Route::get('/perfil', fn () => view('perfil'))->name('perfil');
     Route::put('/perfil', [UserController::class, 'actualizarPerfil'])->name('perfil.actualizar');
     Route::post('/perfil/foto', [UserController::class, 'subirFoto'])->name('perfil.foto');
@@ -31,13 +36,27 @@ Route::middleware('auth')->group(function () {
     // El administrador ve todas las asignaciones; el usuario, solo las suyas.
     Route::get('/asignacion-horas', [AsignacionHorasController::class, 'index'])->name('asignacion-horas.index');
 
+    // El usuario registra las horas que trabajó en una de sus propias tareas.
+    Route::post('/asignacion-horas/{asignacionHora}/registrar-horas', [AsignacionHorasController::class, 'registrarHoras'])->name('asignacion-horas.registrar');
+
+    // Notificaciones: cada usuario (administrador o trabajador) ve solo las suyas.
+    Route::get('/notificaciones', [NotificacionController::class, 'index'])->name('notificaciones.index');
+    Route::post('/notificaciones/leer-todas', [NotificacionController::class, 'leerTodas'])->name('notificaciones.leer-todas');
+    Route::post('/notificaciones/{notificacion}/leer', [NotificacionController::class, 'leer'])->name('notificaciones.leer');
+
     // Rutas exclusivas del administrador
     Route::middleware('admin')->group(function () {
         Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios');
         Route::post('/usuarios', [UserController::class, 'store'])->name('usuarios.store');
+        Route::get('/usuarios/exportar', [UserController::class, 'exportarCatalogo'])->name('usuarios.exportar');
+        Route::post('/usuarios/importar', [UserController::class, 'importarCatalogo'])->name('usuarios.importar');
         Route::put('/usuarios/{id}', [UserController::class, 'actualizar'])->name('usuarios.actualizar');
         Route::patch('/usuarios/{usuario}/estado', [UserController::class, 'cambiarEstado'])->name('usuarios.estado');
         Route::get('/roles', [UserController::class, 'roles'])->name('roles');
+
+        Route::get('/establecimientos', [EstablecimientoController::class, 'index'])->name('establecimientos');
+        Route::post('/establecimientos', [EstablecimientoController::class, 'store'])->name('establecimientos.store');
+        Route::put('/establecimientos/{establecimiento}', [EstablecimientoController::class, 'actualizar'])->name('establecimientos.actualizar');
 
         Route::get('/configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
         Route::post('/configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
@@ -48,7 +67,7 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/asignacion-horas', [AsignacionHorasController::class, 'store'])->name('asignacion-horas.store');
         Route::put('/asignacion-horas/{asignacionHora}', [AsignacionHorasController::class, 'update'])->name('asignacion-horas.update');
-        Route::delete('/asignacion-horas/{asignacionHora}', [AsignacionHorasController::class, 'destroy'])->name('asignacion-horas.destroy');
+        Route::delete('/usuarios/{usuario}/asignaciones', [AsignacionHorasController::class, 'destroy'])->name('asignacion-horas.destroy');
 
         Route::post('/consultas', [ConsultaController::class, 'store'])->name('consultas.store');
         Route::put('/consultas/{consulta}', [ConsultaController::class, 'actualizar'])->name('consultas.actualizar');
@@ -59,9 +78,5 @@ Route::middleware('auth')->group(function () {
         Route::get('/exportar/excel', [ExportacionController::class, 'exportarExcel'])->name('exportar.excel');
         Route::get('/dashboard/exportar/pdf', [ExportacionController::class, 'exportarPdf'])->name('dashboard.exportar.pdf');
         Route::get('/dashboard/exportar/excel', [ExportacionController::class, 'exportarExcel'])->name('dashboard.exportar.excel');
-
-        Route::get('/notificaciones', [NotificacionController::class, 'index'])->name('notificaciones.index');
-        Route::post('/notificaciones/leer-todas', [NotificacionController::class, 'leerTodas'])->name('notificaciones.leer-todas');
-        Route::post('/notificaciones/{notificacion}/leer', [NotificacionController::class, 'leer'])->name('notificaciones.leer');
     });
 });

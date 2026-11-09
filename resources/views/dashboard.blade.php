@@ -113,7 +113,7 @@
         ->values();
 
     if ($aniosDisponibles->isEmpty()) {
-        $aniosDisponibles = collect([now()->year]);
+        $aniosDisponibles = collect([now('America/Santiago')->year]);
     }
 
     $meses = [
@@ -305,6 +305,24 @@
     $tareasPorVencerTotal = $tareasPorVencer->count();
     $tareasPorVencer = $tareasPorVencer->take(5);
 
+    // Filas del gráfico por establecimiento: mismo filtro y orden del ranking,
+    // con el color del semáforo para cada barra.
+    $filasGraficoEstablecimientos = $rankingEstablecimientos
+        ->filter(fn ($fila) => $fila->tiene_datos)
+        ->map(function ($fila) {
+            $fila->etiqueta_corta = \Illuminate\Support\Str::limit($fila->establecimiento->nombre, 26, '…');
+
+            $fila->estado_hex = match ($fila->estado) {
+                'Crítico' => '#f43f5e',
+                'En seguimiento' => '#f59e0b',
+                'Adecuado' => '#10b981',
+                default => '#cbd5e1',
+            };
+
+            return $fila;
+        })
+        ->values();
+
     $claseInput = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
     $claseLabel = 'mb-1.5 block text-[11.5px] font-bold uppercase tracking-wider text-slate-500';
     $claseBadge = 'inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 text-[10px] font-extrabold uppercase';
@@ -456,6 +474,63 @@
                 {{ number_format($porcentajeGeneral, 1, ',', '.') }}%
             </strong>
         </p>
+    </div>
+</div>
+
+<div class="mb-4 grid gap-4 lg:grid-cols-3">
+    <div class="rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div>
+                <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                    <i class="bi bi-graph-up-arrow text-teal-600"></i>
+                    Evolución de los últimos 12 meses
+                </h2>
+                <p class="mt-0.5 text-[12.5px] text-slate-500">
+                    Horas programadas y ejecutadas por mes, con el cumplimiento como línea.
+                </p>
+            </div>
+
+            <span class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                {{ count($serieDoceMeses) }} meses móviles
+            </span>
+        </div>
+
+        <div class="px-4 pb-4 pt-3">
+            @include('partials.grafico-serie', ['canvasId' => 'graficoEvolucion', 'serie' => $serieDoceMeses])
+        </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div>
+                <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                    <i class="bi bi-building text-indigo-500"></i>
+                    Cumplimiento por establecimiento
+                </h2>
+                <p class="mt-0.5 text-[12.5px] text-slate-500">
+                    Porcentaje del período filtrado, coloreado según el semáforo.
+                </p>
+            </div>
+        </div>
+
+        <div class="px-4 pb-4 pt-3">
+            @include('partials.grafico-establecimientos', ['canvasId' => 'graficoEstablecimientos', 'filas' => $filasGraficoEstablecimientos])
+
+            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500">
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+                    Crítico (&lt; {{ $umbralAmarillo }}%)
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+                    En seguimiento
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                    Adecuado (≥ {{ $umbralVerde }}%)
+                </span>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -817,3 +892,7 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
+@endpush

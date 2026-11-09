@@ -45,8 +45,10 @@ class AppServiceProvider extends ServiceProvider
             MotorNotificaciones::revisarAsignacion($asignacion);
         });
 
-        // Notificaciones: si se crea una tarea con fecha límite cercana o pasada, avisar al tiro.
+        // Notificaciones: al crear una tarea se avisa al trabajador, y si la fecha límite
+        // está cerca o ya pasó, se avisa al tiro.
         AsignacionHora::created(function (AsignacionHora $asignacion) {
+            MotorNotificaciones::alCrearAsignacion($asignacion);
             MotorNotificaciones::revisarAsignacion($asignacion);
         });
 
@@ -55,7 +57,8 @@ class AppServiceProvider extends ServiceProvider
             $noLeidas = 0;
             $recientes = collect();
 
-            if (Auth::user()?->rol === 'Administrador') {
+            // Administrador y Usuario tienen su propia campana (cada uno ve solo lo suyo)
+            if (Auth::check()) {
                 try {
                     MotorNotificaciones::revisarVencimientos();
 

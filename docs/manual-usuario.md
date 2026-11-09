@@ -66,6 +66,8 @@ En **Configuración** se ajustan los umbrales del semáforo:
 
 El umbral verde debe ser mayor que el amarillo. Cada cambio queda registrado en la bitácora y se aplica de inmediato al dashboard y a los reportes.
 
+El mismo formulario incluye **Alertas por correo**: un interruptor para activar el envío y un campo con los destinatarios separados por comas. Si se deja vacío, se usan los correos de los administradores activos. Las direcciones inválidas se rechazan al guardar.
+
 ## 5. Asignación de tareas (administrador)
 
 Permite registrar la programación de un profesional para un mes y año:
@@ -81,7 +83,9 @@ El sistema calcula la brecha y el porcentaje de cumplimiento. Las tareas se pued
 
 ## 6. Consultas (administrador)
 
-Permite crear y gestionar consultas o requerimientos internos, asignarlos a un usuario y cambiar su estado y prioridad. Los cambios quedan en la bitácora.
+Las consultas son metas mensuales de atenciones que el Administrador asigna a un usuario desde **Usuarios → Consultas**. Cada consulta tiene un nombre, una meta mensual y un avance de realizadas; no representan tareas ni horas, que se administran en Asignación de tareas.
+
+En la ventana **Consultas** de cada usuario se puede agregar una consulta nueva, editar su nombre, meta y realizadas, sumar una realizada con **+1 realizada** o quitarla. El usuario ve el resultado en **Mis consultas**, con su avance y estado (cumplida, en curso o sin avance). Los cambios quedan en la bitácora.
 
 ## 7. Notificaciones
 
@@ -112,9 +116,13 @@ Cada regla se puede activar o desactivar y guardar por separado. El botón **Eva
 
 Las reglas de brecha evalúan el mes anterior cuando tiene datos; si no, el mes en curso desde el día 20. Cada alerta se genera una sola vez por período.
 
-## 8. Bitácora (administrador)
+**Historial:** debajo de las reglas, la tabla **Historial de alertas generadas** muestra las últimas 25 alertas con fecha, regla, detalle, período y estado del correo (enviado, error, sin destinatarios o sin configuración). El encabezado indica cuántas alertas hay en total y cuándo fue la última evaluación.
 
-Registra automáticamente las acciones relevantes: creación, modificación y eliminación de usuarios, consultas, asignaciones y establecimientos, además de exportaciones y cambios de configuración.
+**Correo:** el envío se configura en **Configuración → Alertas por correo**. Se puede activar o desactivar y definir una lista de destinatarios separados por comas; si la lista queda vacía se usan los correos de los administradores activos. Con el correo desactivado, las alertas solo quedan como notificación en el sistema.
+
+## 8. Bitácora
+
+Registra automáticamente las acciones relevantes: creación, modificación y eliminación de usuarios, consultas, asignaciones y establecimientos, además de exportaciones y cambios de configuración. El Administrador ve toda la actividad; un Usuario ve únicamente la propia.
 
 ## 9. Usuarios (administrador)
 
@@ -135,10 +143,11 @@ Las cuentas desactivadas conservan su historial pero no pueden iniciar sesión.
 
 Un usuario con rol **Usuario**:
 
-- Ingresa directamente a **Mis consultas**.
-- Puede revisar sus consultas asignadas.
+- Ingresa directamente a **Mi cumplimiento** (horas, brecha, semáforo y evolución de 12 meses).
+- Puede revisar sus consultas asignadas en **Mis consultas**.
 - Puede ver y actualizar sus horas ejecutadas en **Asignación de Tareas**.
-- No accede a usuarios, configuración, bitácora ni exportaciones.
+- Recibe **Notificaciones** y puede revisar **Bitácora** con su propia actividad.
+- No accede a usuarios, establecimientos, configuración, roles, alertas ni exportaciones.
 
 ## 11. Problemas frecuentes
 

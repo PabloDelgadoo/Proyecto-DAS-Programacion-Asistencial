@@ -14,8 +14,8 @@
             <i class="bi bi-sun icono-sol"></i>
         </button>
 
-        @if(Auth::user()?->rol === 'Administrador')
-            {{-- Campana de notificaciones --}}
+        @auth
+            {{-- Campana de notificaciones (cada rol ve las suyas) --}}
             <div class="dropdown">
                 <button type="button" class="ds-campana" data-bs-toggle="dropdown" data-bs-auto-close="outside"
                         aria-expanded="false" aria-label="Notificaciones" title="Notificaciones">
@@ -66,7 +66,7 @@
                     </div>
                 </div>
             </div>
-        @endif
+        @endauth
 
         @if(Auth::user()?->foto_perfil)
             <img src="{{ asset('storage/' . Auth::user()->foto_perfil) }}" class="ds-user-photo" alt="Foto de perfil">

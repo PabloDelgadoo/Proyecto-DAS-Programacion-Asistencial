@@ -23,7 +23,8 @@
             <i class="bi bi-sun icono-sol"></i>
         </button>
 
-        @if($usuarioActual?->rol === 'Administrador')
+        @if($usuarioActual)
+            {{-- Campana de notificaciones (cada rol ve las suyas) --}}
             <div class="relative">
                 <button type="button" data-dropdown-toggle="menu-notificaciones"
                         class="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50"
@@ -74,12 +75,12 @@
                         @if(($notifNoLeidas ?? 0) > 0)
                             <form action="{{ route('notificaciones.leer-todas') }}" method="POST">
                                 @csrf
-                                <button type="submit" class="text-[12.5px] font-semibold text-blue-600 hover:underline">Marcar todas como leídas</button>
+                                <button type="submit" class="text-[12.5px] font-semibold text-teal-600 hover:underline">Marcar todas como leídas</button>
                             </form>
                         @else
                             <span></span>
                         @endif
-                        <a href="{{ route('notificaciones.index') }}" class="text-[12.5px] font-semibold text-blue-600 hover:underline">Ver todas</a>
+                        <a href="{{ route('notificaciones.index') }}" class="text-[12.5px] font-semibold text-teal-600 hover:underline">Ver todas</a>
                     </div>
                 </div>
             </div>

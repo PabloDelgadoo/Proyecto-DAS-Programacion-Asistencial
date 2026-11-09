@@ -77,7 +77,7 @@
 
     <p>
         <strong>Fecha de generación:</strong>
-        {{ now()->format('d/m/Y H:i') }}
+        {{ now('America/Santiago')->format('d/m/Y H:i') }}
     </p>
 
     <p>
