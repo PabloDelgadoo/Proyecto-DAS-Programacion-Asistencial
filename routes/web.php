@@ -27,6 +27,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/perfil', fn () => view('perfil'))->name('perfil');
     Route::put('/perfil', [UserController::class, 'actualizarPerfil'])->name('perfil.actualizar');
     Route::post('/perfil/foto', [UserController::class, 'subirFoto'])->name('perfil.foto');
+    Route::put('/perfil/password', [UserController::class, 'cambiarPassword'])->name('perfil.password');
 
     // El administrador ve todas las asignaciones; el usuario, solo las suyas.
     Route::get('/asignacion-horas', [AsignacionHorasController::class, 'index'])->name('asignacion-horas.index');
@@ -45,6 +46,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/usuarios', [UserController::class, 'store'])->name('usuarios.store');
         Route::put('/usuarios/{id}', [UserController::class, 'actualizar'])->name('usuarios.actualizar');
         Route::patch('/usuarios/{usuario}/estado', [UserController::class, 'cambiarEstado'])->name('usuarios.estado');
+        Route::patch('/usuarios/{usuario}/restablecer-password', [UserController::class, 'restablecerPassword'])->name('usuarios.restablecer-password');
         Route::get('/roles', [UserController::class, 'roles'])->name('roles');
 
         Route::get('/configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
