@@ -11,6 +11,7 @@ use App\Http\Controllers\EstablecimientoController;
 use App\Http\Controllers\MiCumplimientoController;
 use App\Http\Controllers\MisConsultasController;
 use App\Http\Controllers\NotificacionController;
+use App\Http\Controllers\ProgramacionAnualController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +65,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/alertas', [AlertaController::class, 'index'])->name('alertas.index');
         Route::put('/alertas/{regla}', [AlertaController::class, 'update'])->name('alertas.update');
         Route::post('/alertas/evaluar', [AlertaController::class, 'evaluar'])->name('alertas.evaluar');
+
+        // Programación anual: matriz de 12 meses y carga de horas comprometidas.
+        Route::get('/programacion-anual', [ProgramacionAnualController::class, 'index'])->name('programacion-anual.index');
+        Route::post('/programacion-anual', [ProgramacionAnualController::class, 'guardar'])->name('programacion-anual.guardar');
 
         Route::post('/asignacion-horas', [AsignacionHorasController::class, 'store'])->name('asignacion-horas.store');
         Route::put('/asignacion-horas/{asignacionHora}', [AsignacionHorasController::class, 'update'])->name('asignacion-horas.update');

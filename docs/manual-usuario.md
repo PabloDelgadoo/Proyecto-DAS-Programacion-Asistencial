@@ -25,8 +25,9 @@ Es la vista principal de seguimiento. Muestra:
 
 - **Indicadores de cobertura:** establecimientos con datos y profesionales con programación sobre el total, con su porcentaje.
 - **Indicadores de volumen:** horas programadas, horas ejecutadas, tareas del período y brecha total de horas.
-- **Panel de atención prioritaria:** muestra hasta cinco **brechas urgentes** (tareas bajo el umbral amarillo, ordenadas de menor a mayor cumplimiento) y hasta cinco **tareas por vencer o vencidas** (pendientes con fecha límite dentro de los días de aviso configurados). Los contadores indican el total real del período.
+- **Panel de atención prioritaria:** muestra hasta cinco **brechas urgentes** (tareas bajo el umbral amarillo, ordenadas de menor a mayor cumplimiento), hasta cinco **tareas por vencer o vencidas** (pendientes con fecha límite dentro de los días de aviso configurados) y la **brecha de prestaciones** (meta mensual declarada vs. prestaciones realizadas). Los contadores indican el total real del período.
 - **Ranking por establecimiento:** tabla con profesionales, tareas, horas, brecha, porcentaje y estado por centro, ordenada de mayor a menor criticidad. Los establecimientos sin programación aparecen al final como «Sin datos».
+- **Ranking por profesional:** la misma tabla, pero por persona, para identificar quién requiere apoyo. Muestra solo a los profesionales con programación en el período filtrado.
 - **Semáforo general:** estado del cumplimiento del período seleccionado.
 - **Porcentaje de cumplimiento:** horas ejecutadas sobre horas programadas.
 - **Tabla de tareas:** profesional, RUT, establecimiento, tarea, período, horas y estado.
@@ -80,6 +81,12 @@ Permite registrar la programación de un profesional para un mes y año:
 El catálogo solo muestra actividades activas y disponibles para el establecimiento del profesional (las actividades sin establecimiento aplican a toda la red). **Un profesional puede tener varias actividades distintas en el mismo mes**; el sistema bloquea únicamente la repetición de la misma actividad en el mismo período, con el mensaje «El usuario ya tiene esta actividad asignada en el período seleccionado».
 
 El sistema calcula la brecha y el porcentaje de cumplimiento. Las tareas se pueden editar (horas) o quitar desde el listado y desde **Usuarios**. Las actividades se mantienen en el catálogo: si deja de usarse una, conviene desactivarla en lugar de eliminarla para no perder el historial.
+
+### Programación anual (12 meses)
+
+El menú **Programación anual** muestra una matriz con las horas comprometidas de cada profesional en los 12 meses del año seleccionado, con total anual, horas ejecutadas, brecha, porcentaje y semáforo. Se puede filtrar por establecimiento y año, y exportar el detalle a Excel con los mismos filtros.
+
+El botón **Cargar programación anual** permite definir en una sola operación las horas de un profesional en una actividad para varios meses. Los meses que se dejan en blanco o en cero no se crean; los meses que ya existían se actualizan y conservan sus horas ejecutadas. Cada alta o cambio queda registrado en la bitácora.
 
 ## 6. Consultas (administrador)
 

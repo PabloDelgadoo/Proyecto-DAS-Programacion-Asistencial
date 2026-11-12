@@ -32,6 +32,11 @@
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('asignacion-horas*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-clock-history w-4 text-center"></i> Asignación de Tareas
                     </a>
+
+                    <a href="{{ route('programacion-anual.index') }}"
+                       class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('programacion-anual*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
+                        <i class="bi bi-calendar3 w-4 text-center"></i> Programación anual
+                    </a>
                 @endif
 
                 @if(Auth::user()?->rol === 'Usuario')

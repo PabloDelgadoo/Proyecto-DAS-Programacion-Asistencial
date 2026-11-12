@@ -59,6 +59,7 @@ Todas las rutas internas están dentro de `Route::middleware('auth')`. Las de ad
 | `/dashboard` | GET | Autenticado (usuario es redirigido a mis consultas) |
 | `/mis-consultas` | GET | Autenticado |
 | `/asignacion-horas` | GET | Autenticado (admin ve todo; usuario solo lo propio) |
+| `/programacion-anual` | GET/POST | Administrador |
 | `/perfil`, `/perfil/foto` | GET/PUT/POST | Autenticado |
 | `/usuarios*` | GET/POST/PUT/PATCH | Administrador |
 | `/roles` | GET | Administrador |
@@ -69,7 +70,7 @@ Todas las rutas internas están dentro de `Route::middleware('auth')`. Las de ad
 | `/alertas` | GET | Administrador |
 | `/alertas/{regla}`, `/alertas/evaluar` | PUT/POST | Administrador |
 
-Defensa en profundidad: además del middleware, `UserController`, `ConsultaController`, `ExportacionController`, `ConfiguracionController`, `NotificacionController` y `AlertaController` verifican el rol y responden `403` cuando corresponde.
+Defensa en profundidad: además del middleware, `UserController`, `ConsultaController`, `ExportacionController`, `ConfiguracionController`, `NotificacionController`, `AlertaController` y `ProgramacionAnualController` verifican el rol y responden `403` cuando corresponde.
 
 ### Login
 
@@ -254,12 +255,11 @@ php artisan test
 
 `alertas:evaluar` es idempotente: la segunda ejecución seguida debe informar 0 notificaciones nuevas. Para probar el acceso, entrar como administrador a `/alertas` (200) y como usuario estándar (403).
 
-Las pruebas automáticas actuales son las de ejemplo de Laravel. Para pruebas de acceso con base de datos, usar una base MySQL de prueba creada con `php artisan migrate --seed`; no apuntar las pruebas a la base operativa.
+Las pruebas automáticas incluyen `tests/Feature/CharterVerificacionTest.php`, que cubre la matriz anual de programación, la carga de 12 meses y los bloques de semáforo por profesional y brecha de prestaciones del dashboard. Usan SQLite en memoria (`phpunit.xml`), por lo que no tocan la base operativa.
 
 ## 12. Problemas conocidos
 
 - Una tarea por profesional, actividad y mes (índice único).
 - El envío de alertas por correo es opcional y depende de la configuración `MAIL_*`; no hay notificación push. La evaluación diaria requiere cron con `schedule:run`.
-- La brecha de prestaciones (volumen de atenciones) no está implementada; solo se calcula la brecha de horas.
-- KPI-2: 15 establecimientos registrados frente a 16 mencionados en el documento del proyecto.
-- `app/Models/ExportacionController.php` es un archivo duplicado sin uso; se puede eliminar en una limpieza posterior.
+- KPI-2: 15 establecimientos registrados frente a 16 mencionados en el documento del proyecto. Falta que la contraparte DAS confirme el establecimiento restante; no se debe inventar para no distorsionar los indicadores.
+- La brecha de prestaciones usa la meta mensual vigente de cada consulta, porque las consultas no guardan período histórico.
