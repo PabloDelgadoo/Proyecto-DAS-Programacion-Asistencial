@@ -49,29 +49,72 @@ class AsignacionHorasController extends Controller
         ));
     }
 
+    /** Editar una tarea completa: usuario, actividad, período, fecha límite y horas. */
     public function update(Request $request, $id)
     {
         abort_unless(
             Auth::user()?->rol === 'Administrador',
             403,
-            'No tienes permiso para editar estas horas.'
+            'No tienes permiso para editar esta tarea.'
         );
-
-        $datos = $request->validate([
-            'horas_programadas' => 'required|numeric|min:0|max:9999',
-            'horas_ejecutadas' => 'required|numeric|min:0|max:9999',
-        ]);
 
         $asignacion = AsignacionHora::findOrFail($id);
 
-        $asignacion->horas_programadas = $datos['horas_programadas'];
-        $asignacion->horas_ejecutadas = $datos['horas_ejecutadas'];
+        $datos = $request->validate([
+            'usuario_id' => 'required|exists:usuarios,id',
+            'actividad_id' => 'required|exists:actividades,id',
+            'mes' => 'required|integer|between:1,12',
+            'anio' => 'required|integer|min:2020|max:2100',
+            'horas_programadas' => 'required|numeric|min:0|max:9999',
+            'horas_ejecutadas' => 'required|numeric|min:0|max:9999',
+            'fecha_limite' => 'required|date',
+        ], [], [
+            'usuario_id' => 'usuario',
+            'actividad_id' => 'actividad',
+            'anio' => 'año',
+            'horas_programadas' => 'horas programadas',
+            'horas_ejecutadas' => 'horas ejecutadas',
+            'fecha_limite' => 'fecha límite',
+        ]);
 
-        $asignacion->save();
+        $usuario = Usuario::findOrFail($datos['usuario_id']);
+        $actividad = Actividad::findOrFail($datos['actividad_id']);
+
+        $cambiaActividad = (int) $asignacion->actividad_id !== (int) $actividad->id;
+        $cambiaUsuario = (int) $asignacion->usuario_id !== (int) $usuario->id;
+
+        // Una actividad inactiva solo se acepta si la tarea ya la tenía
+        if ($cambiaActividad && !$actividad->activo) {
+            throw ValidationException::withMessages([
+                'actividad_id' => 'La actividad seleccionada está inactiva.',
+            ]);
+        }
+
+        if (($cambiaActividad || $cambiaUsuario) && !$actividad->disponibleEn($usuario->establecimiento_id)) {
+            throw ValidationException::withMessages([
+                'actividad_id' => 'La actividad no está disponible para el establecimiento del usuario.',
+            ]);
+        }
+
+        // No puede quedar repetida con otra tarea del mismo usuario en el mismo período
+        $existe = AsignacionHora::where('usuario_id', $usuario->id)
+            ->where('actividad_id', $actividad->id)
+            ->where('mes', $datos['mes'])
+            ->where('anio', $datos['anio'])
+            ->where('id', '!=', $asignacion->id)
+            ->exists();
+
+        if ($existe) {
+            throw ValidationException::withMessages([
+                'actividad_id' => 'El usuario ya tiene esta actividad asignada en el período seleccionado.',
+            ]);
+        }
+
+        $asignacion->fill($datos)->save();
 
         return redirect()->back()->with(
             'success',
-            'Las horas se actualizaron correctamente.'
+            'La tarea se actualizó correctamente.'
         );
     }
 

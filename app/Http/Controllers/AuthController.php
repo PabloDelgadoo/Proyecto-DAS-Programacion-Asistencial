@@ -27,13 +27,13 @@ public function login(Request $request)
 {
     $request->validate([
         'email' => 'required|email|max:100',
-        'password' => 'required|string|max:12',
+        'password' => 'required|string|max:100',
     ], [
         'email.required' => 'Ingresa tu correo electrónico.',
         'email.email' => 'Ingresa un correo electrónico válido.',
         'email.max' => 'El correo no puede tener más de 100 caracteres.',
-        'password.required' => 'Ingresa tu contraseña (RUT).',
-        'password.max' => 'La contraseña (RUT) no puede tener más de 12 caracteres.',
+        'password.required' => 'Ingresa tu contraseña.',
+        'password.max' => 'La contraseña no puede tener más de 100 caracteres.',
     ]);
 
     $llave = Str::lower((string) $request->input('email')) . '|' . $request->ip();
@@ -46,8 +46,9 @@ public function login(Request $request)
             ->with('error', "Demasiados intentos fallidos. Intenta nuevamente en {$segundos} segundos.");
     }
 
-    // La contraseña es el RUT. Se prueba tal como se escribió y, si no calza,
-    // con el formato en que se guarda (12345678-9), por si se escribió con puntos.
+    // La contraseña inicial es el RUT (el usuario puede cambiarla en "Mi perfil").
+    // Se prueba tal como se escribió y, si no calza, con el formato del RUT
+    // (12345678-9), por si se escribió con puntos.
     $intentos = array_unique([
         $request->password,
         RutValido::formatear($request->password),

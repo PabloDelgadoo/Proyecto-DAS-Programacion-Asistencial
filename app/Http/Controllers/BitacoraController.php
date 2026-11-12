@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bitacora;
+use App\Models\Establecimiento;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -32,6 +33,7 @@ class BitacoraController extends Controller
             'modulo' => mb_substr((string) $request->query('modulo', ''), 0, 60),
             'accion' => mb_substr((string) $request->query('accion', ''), 0, 50),
             'usuario_id' => ctype_digit((string) $request->query('usuario_id', '')) ? (int) $request->query('usuario_id') : null,
+            'establecimiento_id' => ctype_digit((string) $request->query('establecimiento_id', '')) ? (int) $request->query('establecimiento_id') : null,
             'desde' => $this->fechaValida($request->query('desde')),
             'hasta' => $this->fechaValida($request->query('hasta')),
         ];
@@ -42,6 +44,11 @@ class BitacoraController extends Controller
             ->when($filtros['modulo'] ?? null, fn ($q, $modulo) => $q->where('modulo', $modulo))
             ->when($filtros['accion'] ?? null, fn ($q, $accion) => $q->where('accion', $accion))
             ->when($esAdmin && ($filtros['usuario_id'] ?? null), fn ($q) => $q->where('usuario_id', $filtros['usuario_id']))
+            // Establecimiento: actividad de los usuarios que pertenecen a ese establecimiento
+            ->when($esAdmin && ($filtros['establecimiento_id'] ?? null), fn ($q) => $q->whereHas(
+                'usuario',
+                fn ($u) => $u->where('establecimiento_id', $filtros['establecimiento_id'])
+            ))
             ->when($filtros['desde'] ?? null, fn ($q, $desde) => $q->where('created_at', '>=', Carbon::parse($desde, self::ZONA)->startOfDay()->utc()))
             ->when($filtros['hasta'] ?? null, fn ($q, $hasta) => $q->where('created_at', '<=', Carbon::parse($hasta, self::ZONA)->endOfDay()->utc()))
             ->orderByDesc('created_at')
@@ -64,6 +71,9 @@ class BitacoraController extends Controller
         $usuarios = $esAdmin
             ? Usuario::orderBy('nombre')->get(['id', 'nombre', 'apellido'])
             : collect();
+        $establecimientos = $esAdmin
+            ? Establecimiento::orderBy('nombre')->get(['id', 'nombre'])
+            : collect();
 
         $hayFiltros = collect($filtros)->filter(fn ($valor) => filled($valor))->isNotEmpty();
 
@@ -73,6 +83,7 @@ class BitacoraController extends Controller
             'modulos',
             'acciones',
             'usuarios',
+            'establecimientos',
             'esAdmin',
             'hayFiltros'
         ));

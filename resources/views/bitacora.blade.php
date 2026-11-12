@@ -204,6 +204,17 @@
                             @endforeach
                         </select>
                     </div>
+                    <div class="col-12 col-lg-4">
+                        <label for="establecimiento_id">Establecimiento</label>
+                        <select id="establecimiento_id" name="establecimiento_id" class="form-select">
+                            <option value="">Todos los establecimientos</option>
+                            @foreach($establecimientos ?? [] as $est)
+                                <option value="{{ $est->id }}" @selected((string) request('establecimiento_id') === (string) $est->id)>
+                                    {{ $est->nombre }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 @endif
                 <div class="col-6 col-lg-2">
                     <label for="desde">Desde</label>
