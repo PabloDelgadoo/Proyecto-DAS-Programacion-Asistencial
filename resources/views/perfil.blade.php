@@ -329,6 +329,66 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Seguridad: cambiar la contraseña -->
+                <div class="profile-card mt-4" id="cambiar-password">
+                    <div class="p-4 p-lg-5">
+                        <div class="profile-heading">
+                            <div>
+                                <h4><i class="bi bi-shield-lock me-2"></i>Cambiar contraseña</h4>
+                                <p class="text-muted mb-0">
+                                    Tu primera contraseña es tu RUT. Te recomendamos cambiarla por una que solo tú conozcas.
+                                </p>
+                            </div>
+                        </div>
+
+                        @if($errors->password->any())
+                            <div class="alert alert-danger">
+                                <ul class="mb-0">
+                                    @foreach($errors->password->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <form action="{{ route('perfil.password') }}" method="POST" autocomplete="off">
+                            @csrf
+                            @method('PUT')
+
+                            <div class="row g-3">
+                                <div class="col-lg-4">
+                                    <label for="password_actual" class="form-label fw-semibold small">Contraseña actual</label>
+                                    <input type="password" id="password_actual" name="password_actual"
+                                           class="form-control @if($errors->password->has('password_actual')) is-invalid @endif"
+                                           maxlength="100" autocomplete="current-password" required>
+                                </div>
+                                <div class="col-lg-4">
+                                    <label for="password_nueva" class="form-label fw-semibold small">Nueva contraseña</label>
+                                    <input type="password" id="password_nueva" name="password"
+                                           class="form-control @if($errors->password->has('password')) is-invalid @endif"
+                                           minlength="8" maxlength="100" autocomplete="new-password" required>
+                                    <div class="form-text">Mínimo 8 caracteres. No puede ser tu RUT.</div>
+                                </div>
+                                <div class="col-lg-4">
+                                    <label for="password_confirmation" class="form-label fw-semibold small">Repite la nueva contraseña</label>
+                                    <input type="password" id="password_confirmation" name="password_confirmation"
+                                           class="form-control" minlength="8" maxlength="100" autocomplete="new-password" required>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
+                                <p class="text-muted small mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Si olvidas tu contraseña, pídele al administrador que la restablezca.
+                                </p>
+                                <button type="submit" class="btn btn-primary px-4">
+                                    <i class="bi bi-key me-1"></i> Cambiar contraseña
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </main>
 </div>
 

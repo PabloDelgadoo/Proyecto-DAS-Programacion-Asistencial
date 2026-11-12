@@ -197,6 +197,65 @@ return view('dashboard', compact(
         return view('roles', compact('resumen'));
     }
 
+    /** El usuario cambia su propia contraseña desde "Mi perfil". */
+    public function cambiarPassword(Request $request)
+    {
+        $usuario = Auth::user();
+
+        $request->validateWithBag('password', [
+            'password_actual' => 'required|string|max:100',
+            'password' => 'required|string|min:8|max:100|confirmed',
+        ], [
+            'password_actual.required' => 'Escribe tu contraseña actual.',
+            'password.required' => 'Escribe la nueva contraseña.',
+            'password.min' => 'La nueva contraseña debe tener al menos 8 caracteres.',
+            'password.max' => 'La nueva contraseña no puede tener más de 100 caracteres.',
+            'password.confirmed' => 'La confirmación no coincide con la nueva contraseña.',
+        ]);
+
+        // La contraseña actual puede ser el RUT escrito con o sin puntos
+        $actual = (string) $request->input('password_actual');
+        $correcta = collect(array_unique([$actual, RutValido::formatear($actual)]))
+            ->contains(fn ($clave) => Hash::check($clave, $usuario->password));
+
+        if (!$correcta) {
+            return back()->withErrors(['password_actual' => 'La contraseña actual no es correcta.'], 'password');
+        }
+
+        $nueva = (string) $request->input('password');
+
+        if (RutValido::formatear($nueva) === $usuario->rut) {
+            return back()->withErrors(['password' => 'La nueva contraseña no puede ser tu RUT.'], 'password');
+        }
+
+        if (Hash::check($nueva, $usuario->password)) {
+            return back()->withErrors(['password' => 'La nueva contraseña debe ser distinta de la actual.'], 'password');
+        }
+
+        $usuario->password = Hash::make($nueva);
+        $usuario->save();
+
+        return redirect()->route('perfil')
+            ->with('success', 'Tu contraseña se cambió correctamente.');
+    }
+
+    /** El administrador deja la contraseña de un usuario de nuevo como su RUT. */
+    public function restablecerPassword(Usuario $usuario)
+    {
+        abort_unless(Auth::user()?->rol === 'Administrador', 403, 'No tienes permiso para restablecer contraseñas.');
+
+        if (!$usuario->rut) {
+            return redirect()->route('usuarios')
+                ->with('error', 'Este usuario no tiene RUT registrado, por eso no se puede restablecer su contraseña.');
+        }
+
+        $usuario->password = Hash::make($usuario->rut);
+        $usuario->save();
+
+        return redirect()->route('usuarios')
+            ->with('success', 'La contraseña de ' . trim($usuario->nombre . ' ' . $usuario->apellido) . ' se restableció: ahora es su RUT.');
+    }
+
     public function cambiarEstado(Request $request, Usuario $usuario)
     {
         if (Auth::user()?->rol !== 'Administrador') {

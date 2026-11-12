@@ -39,7 +39,7 @@
 
         <button type="button" data-modal-open="nuevaAsignacion"
                 class="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-teal-700">
-            <i class="bi bi-plus-circle"></i> Nueva asignación
+            <i class="bi bi-plus-circle"></i> Crear tarea
         </button>
     @endif
 @endsection
@@ -98,7 +98,7 @@
     </div>
 
     <div class="overflow-x-auto">
-        <table class="w-full border-collapse" style="min-width: {{ $esAdmin ? 1000 : 940 }}px">
+        <table class="w-full border-collapse" style="min-width: {{ $esAdmin ? 1000 : 860 }}px">
             <thead>
                 <tr class="border-b border-slate-200 bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
                     @if($esAdmin)
@@ -108,7 +108,9 @@
                     <th class="whitespace-nowrap px-6 py-3 text-left">Periodo</th>
                     <th class="whitespace-nowrap px-6 py-3 text-left">Programadas</th>
                     <th class="whitespace-nowrap px-6 py-3 text-left">Ejecutadas</th>
-                    <th class="whitespace-nowrap px-6 py-3 text-left">Pendientes</th>
+                    @if($esAdmin)
+                        <th class="whitespace-nowrap px-6 py-3 text-left">Pendientes</th>
+                    @endif
                     <th class="min-w-[160px] px-6 py-3 text-left">Cumplimiento</th>
                     <th class="whitespace-nowrap px-6 py-3 text-left">Fecha límite</th>
                     <th class="whitespace-nowrap px-6 py-3 text-center">Acciones</th>
@@ -198,10 +200,12 @@
                             {{ number_format($ejecutadas, 2, ',', '.') }} h
                         </td>
 
-                        {{-- Horas pendientes --}}
-                        <td class="font-mono-das whitespace-nowrap px-6 py-4 {{ $pendientes > 0 ? 'font-semibold text-amber-700' : 'text-slate-400' }}">
-                            {{ number_format($pendientes, 2, ',', '.') }} h
-                        </td>
+                        {{-- Horas pendientes (solo administrador) --}}
+                        @if($esAdmin)
+                            <td class="font-mono-das whitespace-nowrap px-6 py-4">
+                                {{ number_format($pendientes, 2, ',', '.') }} h
+                            </td>
+                        @endif
 
                         {{-- Cumplimiento --}}
                         <td class="min-w-[160px] px-6 py-4">
@@ -229,9 +233,9 @@
                         {{-- Botón para abrir el modal: el admin edita, el usuario registra sus horas --}}
                         <td class="px-6 py-4 text-center">
                             @if($esAdmin)
-                                <button type="button" data-modal-open="editarHoras{{ $asignacion->id }}"
+                                <button type="button" data-modal-open="editarTarea{{ $asignacion->id }}"
                                         class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[12px] font-semibold text-teal-700 transition-colors hover:bg-teal-100">
-                                    <i class="bi bi-pencil-square"></i> Editar horas
+                                    <i class="bi bi-pencil-square"></i> Editar tarea
                                 </button>
                             @elseif($pendientes > 0)
                                 <button type="button" data-modal-open="registrarHoras{{ $asignacion->id }}"
@@ -265,22 +269,32 @@
 </div>
 
 @if($esAdmin)
+    {{-- Modales: editar una tarea completa (usuario, actividad, período, fecha límite y horas) --}}
     @foreach($asignaciones as $asignacion)
-        <div id="editarHoras{{ $asignacion->id }}" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
+        @php
+            $idT = $asignacion->id;
+            // Si este formulario tuvo errores, se muestran los datos que se habían escrito
+            $conError = $errors->any() && old('formulario') === 'editar_' . $idT;
+            $valor = fn ($campo, $actual) => $conError ? old($campo) : $actual;
+            $actividadActualEnLista = $tiposActividad->flatMap->actividades->contains('id', $asignacion->actividad_id);
+        @endphp
+        <div id="editarTarea{{ $idT }}" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
              class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
-            <div class="das-modal-card w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
-                <form action="{{ route('asignacion-horas.update', $asignacion->id) }}" method="POST">
+            <div class="das-modal-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                <form action="{{ route('asignacion-horas.update', $idT) }}" method="POST">
                     @csrf
                     @method('PUT')
+                    {{-- Sirve para saber que los errores vienen de este formulario --}}
+                    <input type="hidden" name="formulario" value="editar_{{ $idT }}">
 
                     <div class="flex items-start justify-between gap-3 bg-slate-800 px-6 py-4">
                         <div>
                             <h2 class="flex items-center gap-2 text-[15px] font-bold text-white">
-                                <i class="bi bi-clock-history"></i> Editar horas
+                                <i class="bi bi-pencil-square"></i> Editar tarea
                             </h2>
                             <p class="mt-0.5 text-[12.5px] text-slate-300">
-                                {{ $asignacion->usuario?->nombre ?? 'Usuario' }}
-                                {{ $asignacion->usuario?->apellido ?? '' }}
+                                {{ $asignacion->actividad?->nombre ?? 'Sin actividad' }} ·
+                                {{ $asignacion->usuario?->nombre ?? 'Usuario' }} {{ $asignacion->usuario?->apellido ?? '' }}
                             </p>
                         </div>
                         <button type="button" data-modal-close class="text-slate-300 transition-colors hover:text-white" aria-label="Cerrar">
@@ -289,49 +303,100 @@
                     </div>
 
                     <div class="px-6 py-5">
-                        <div class="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <p class="text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Tarea asignada</p>
-                            <p class="mt-0.5 text-[13px] font-semibold text-slate-800">
-                                {{ $asignacion->actividad?->nombre ?? 'Sin actividad' }}
-                            </p>
-                            @if($asignacion->actividad?->tipoActividad)
-                                <p class="text-[12px] text-slate-500">
-                                    {{ $asignacion->actividad->tipoActividad->nombre }}
-                                </p>
-                            @endif
-                            <p class="font-mono-das mt-1 text-[12px] text-slate-500">
-                                Período: {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}
-                            </p>
+                        {{-- Errores del formulario, para que se vean dentro de la ventana --}}
+                        @if($conError)
+                            <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
+                                <ul class="list-disc space-y-1 pl-4">
+                                    @foreach($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <label for="usuario_id{{ $idT }}" class="{{ $claseLabel }}">Usuario</label>
+                                <select name="usuario_id" id="usuario_id{{ $idT }}" class="{{ $claseInput }}" required>
+                                    @foreach($usuarios as $usuario)
+                                        <option value="{{ $usuario->id }}" @selected($valor('usuario_id', $asignacion->usuario_id) == $usuario->id)>
+                                            {{ $usuario->nombre }} {{ $usuario->apellido ?? '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="actividad_id{{ $idT }}" class="{{ $claseLabel }}">Actividad</label>
+                                <select name="actividad_id" id="actividad_id{{ $idT }}" class="{{ $claseInput }}" required>
+                                    {{-- Si la actividad actual ya no está activa, igual se muestra para no perderla --}}
+                                    @if(!$actividadActualEnLista && $asignacion->actividad)
+                                        <option value="{{ $asignacion->actividad_id }}" @selected($valor('actividad_id', $asignacion->actividad_id) == $asignacion->actividad_id)>
+                                            {{ $asignacion->actividad->nombre }} (actual)
+                                        </option>
+                                    @endif
+                                    @foreach($tiposActividad as $tipo)
+                                        @if($tipo->actividades->isNotEmpty())
+                                            <optgroup label="{{ $tipo->nombre }}">
+                                                @foreach($tipo->actividades as $actividad)
+                                                    <option value="{{ $actividad->id }}" @selected($valor('actividad_id', $asignacion->actividad_id) == $actividad->id)>
+                                                        {{ $actividad->nombre }}@if($actividad->establecimiento) — {{ $actividad->establecimiento->nombre }}@endif
+                                                    </option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endif
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="programadas{{ $idT }}" class="{{ $claseLabel }}">
+                                    <i class="bi bi-calendar-check mr-1 text-teal-600"></i> Horas programadas
+                                </label>
+                                <input type="number" name="horas_programadas" id="programadas{{ $idT }}"
+                                       class="{{ $claseInput }} font-mono-das"
+                                       value="{{ $valor('horas_programadas', $asignacion->horas_programadas) }}"
+                                       min="0" max="9999" step="0.01" required>
+                            </div>
+
+                            <div>
+                                <label for="ejecutadas{{ $idT }}" class="{{ $claseLabel }}">
+                                    <i class="bi bi-check-circle mr-1 text-emerald-600"></i> Horas ejecutadas
+                                </label>
+                                <input type="number" name="horas_ejecutadas" id="ejecutadas{{ $idT }}"
+                                       class="{{ $claseInput }} font-mono-das"
+                                       value="{{ $valor('horas_ejecutadas', $asignacion->horas_ejecutadas) }}"
+                                       min="0" max="9999" step="0.01" required>
+                            </div>
+
+                            <div>
+                                <label for="mes{{ $idT }}" class="{{ $claseLabel }}">Mes</label>
+                                <select name="mes" id="mes{{ $idT }}" class="{{ $claseInput }}" required>
+                                    @foreach($meses as $numero => $nombreMes)
+                                        <option value="{{ $numero }}" @selected($valor('mes', $asignacion->mes) == $numero)>
+                                            {{ $nombreMes }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="anio{{ $idT }}" class="{{ $claseLabel }}">Año</label>
+                                <input type="number" name="anio" id="anio{{ $idT }}" class="{{ $claseInput }}"
+                                       min="2020" max="2100"
+                                       value="{{ $valor('anio', $asignacion->anio) }}" required>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label for="fecha_limite{{ $idT }}" class="{{ $claseLabel }}">Fecha límite</label>
+                                <input type="date" name="fecha_limite" id="fecha_limite{{ $idT }}" class="{{ $claseInput }}"
+                                       value="{{ $valor('fecha_limite', $asignacion->fecha_limite ? \Carbon\Carbon::parse($asignacion->fecha_limite)->format('Y-m-d') : '') }}"
+                                       required>
+                            </div>
                         </div>
 
-                        <label for="programadas{{ $asignacion->id }}" class="{{ $claseLabel }}">
-                            <i class="bi bi-calendar-check mr-1 text-teal-600"></i> Horas programadas
-                        </label>
-                        <input type="number"
-                               class="font-mono-das w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-[13px] font-bold text-slate-800 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
-                               id="programadas{{ $asignacion->id }}"
-                               name="horas_programadas"
-                               value="{{ $asignacion->horas_programadas }}"
-                               min="0"
-                               max="9999"
-                               step="0.5"
-                               required>
-
-                        <label for="ejecutadas{{ $asignacion->id }}" class="{{ $claseLabel }} mt-3">
-                            <i class="bi bi-check-circle mr-1 text-emerald-600"></i> Horas ejecutadas
-                        </label>
-                        <input type="number"
-                               class="font-mono-das w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-[13px] font-bold text-slate-800 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
-                               id="ejecutadas{{ $asignacion->id }}"
-                               name="horas_ejecutadas"
-                               value="{{ $asignacion->horas_ejecutadas }}"
-                               min="0"
-                               max="9999"
-                               step="0.5"
-                               required>
-
                         <p class="mt-3 text-[12px] text-slate-500">
-                            Ajusta las cantidades y guarda los cambios para actualizar el cumplimiento.
+                            Si cambias el usuario, al nuevo trabajador le llega el aviso de tarea asignada.
                         </p>
                     </div>
 
@@ -347,7 +412,7 @@
         </div>
     @endforeach
 
-    {{-- Modal: nueva asignación de horas --}}
+    {{-- Modal: crear una tarea nueva --}}
     <div id="nuevaAsignacion" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
          class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
         <div class="das-modal-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
@@ -359,7 +424,7 @@
                 <div class="flex items-start justify-between gap-3 bg-slate-800 px-6 py-4">
                     <div>
                         <h2 class="flex items-center gap-2 text-[15px] font-bold text-white">
-                            <i class="bi bi-clock-history"></i> Nueva asignación
+                            <i class="bi bi-plus-circle"></i> Crear tarea
                         </h2>
                         <p class="mt-0.5 text-[12.5px] text-slate-300">
                             Define el usuario, la tarea y las horas correspondientes al periodo.
@@ -465,7 +530,7 @@
                     <button type="button" data-modal-close class="{{ $claseBotonSecundario }}">Cancelar</button>
                     <button type="submit"
                             class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-teal-700">
-                        <i class="bi bi-plus-circle"></i> Asignar horas
+                        <i class="bi bi-plus-circle"></i> Crear tarea
                     </button>
                 </div>
             </form>
@@ -583,6 +648,11 @@
     // Si al asignar una tarea hubo errores, se vuelve a abrir el formulario con los datos escritos
     @if($errors->any() && old('formulario') === 'nueva_asignacion')
         abrirModal('nuevaAsignacion');
+    @endif
+
+    // Si al editar una tarea hubo errores, se vuelve a abrir esa ventana con lo que se escribió
+    @if($errors->any() && str_starts_with((string) old('formulario'), 'editar_'))
+        abrirModal('editarTarea{{ (int) substr(old('formulario'), 7) }}');
     @endif
 
     // Si al registrar horas hubo errores, se vuelve a abrir esa ventana

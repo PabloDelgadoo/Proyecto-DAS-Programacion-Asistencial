@@ -144,7 +144,7 @@
             </div>
 
             <div>
-                <label for="password" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Contraseña (RUT)</label>
+                <label for="password" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Contraseña</label>
                 <div class="relative">
                     <i class="bi bi-shield-lock pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
                     <input
@@ -152,11 +152,14 @@
                         id="password"
                         name="password"
                         class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-[13.5px] text-slate-700 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                        placeholder="12.345.678-9"
-                        maxlength="12"
+                        placeholder="Tu contraseña"
+                        maxlength="100"
                         required
                     >
                 </div>
+                <p class="mt-1.5 text-[11.5px] text-slate-400">
+                    Si es tu primer ingreso, tu contraseña es tu RUT (ej. 12345678-9).
+                </p>
             </div>
 
             <button type="submit"

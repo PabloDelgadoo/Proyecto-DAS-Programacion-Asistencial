@@ -251,6 +251,10 @@
                                             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
                                         <i class="bi bi-clipboard-check"></i> Consultas
                                     </button>
+                                    <button type="button" data-modal-open="restablecerPassword{{ $u->id }}"
+                                            class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[12px] font-semibold text-amber-700 transition-colors hover:bg-amber-100">
+                                        <i class="bi bi-key"></i> Restablecer contraseña
+                                    </button>
                                     <button type="button" data-modal-open="quitarTarea{{ $u->id }}"
                                             class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white">
                                         <i class="bi bi-trash3"></i> Quitar tarea
@@ -394,6 +398,44 @@
                         <button type="submit"
                                 class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-indigo-700">
                             Guardar cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Restablecer la contraseña: vuelve a ser el RUT del usuario --}}
+        <div id="restablecerPassword{{ $u->id }}" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
+             class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
+            <div class="das-modal-card max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                <form action="{{ route('usuarios.restablecer-password', $u->id) }}" method="POST">
+                    @csrf
+                    @method('PATCH')
+
+                    <div class="flex items-center justify-between bg-slate-800 px-6 py-4">
+                        <h2 class="flex items-center gap-2 text-[15px] font-bold text-white">
+                            <i class="bi bi-key"></i> Restablecer contraseña
+                        </h2>
+                        <button type="button" data-modal-close class="text-slate-300 transition-colors hover:text-white" aria-label="Cerrar">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+
+                    <div class="px-6 py-5 text-[13px] text-slate-600">
+                        <p>
+                            La contraseña de <strong>{{ $u->nombre }} {{ $u->apellido }}</strong> volverá a ser su RUT
+                            (<span class="font-mono-das">{{ $u->rut }}</span>).
+                        </p>
+                        <p class="mt-2 text-[12.5px] text-slate-500">
+                            Úsalo cuando el usuario olvide su contraseña. Después podrá cambiarla en "Mi perfil".
+                        </p>
+                    </div>
+
+                    <div class="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
+                        <button type="button" data-modal-close class="{{ $claseBotonSecundario }}">Cancelar</button>
+                        <button type="submit"
+                                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-amber-700">
+                            <i class="bi bi-key"></i> Restablecer
                         </button>
                     </div>
                 </form>
