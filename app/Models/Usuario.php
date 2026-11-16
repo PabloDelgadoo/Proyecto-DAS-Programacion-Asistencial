@@ -53,4 +53,11 @@ public function asignacionesHoras()
         'usuario_id'
     );
 }
+public function agendas()
+{
+    return $this->hasMany(
+        \App\Models\Agenda::class,
+        'usuario_id'
+    );
+}
 }

@@ -37,6 +37,11 @@
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('programacion-anual*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-calendar3 w-4 text-center"></i> Programación anual
                     </a>
+
+                    <a href="{{ route('agendas.index') }}"
+                       class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('agendas*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
+                        <i class="bi bi-calendar-week w-4 text-center"></i> Agendas
+                    </a>
                 @endif
 
                 @if(Auth::user()?->rol === 'Usuario')
@@ -52,6 +57,10 @@
                     <a href="{{ route('mi-cumplimiento') }}"
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('mi-cumplimiento*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-graph-up-arrow w-4 text-center"></i> Mi cumplimiento
+                    </a>
+                    <a href="{{ route('mi-agenda') }}"
+                       class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('mi-agenda*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
+                        <i class="bi bi-calendar-week w-4 text-center"></i> Mi agenda
                     </a>
                     <a href="{{ route('notificaciones.index') }}"
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('notificaciones*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">

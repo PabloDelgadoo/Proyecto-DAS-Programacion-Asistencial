@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AlertaController;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AsignacionHorasController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BitacoraController;
@@ -29,6 +30,9 @@ Route::middleware('auth')->group(function () {
 
     // Cumplimiento propio del usuario: horas, brecha y evolución de 12 meses.
     Route::get('/mi-cumplimiento', [MiCumplimientoController::class, 'index'])->name('mi-cumplimiento');
+
+    // Agenda propia del profesional: bloques semanales del mes, solo lectura.
+    Route::get('/mi-agenda', [AgendaController::class, 'miAgenda'])->name('mi-agenda');
 
     Route::get('/perfil', fn () => view('perfil'))->name('perfil');
     Route::put('/perfil', [UserController::class, 'actualizarPerfil'])->name('perfil.actualizar');
@@ -71,6 +75,12 @@ Route::middleware('auth')->group(function () {
         // Programación anual: matriz de 12 meses y carga de horas comprometidas.
         Route::get('/programacion-anual', [ProgramacionAnualController::class, 'index'])->name('programacion-anual.index');
         Route::post('/programacion-anual', [ProgramacionAnualController::class, 'guardar'])->name('programacion-anual.guardar');
+
+        // Agendas: bloques semanales por profesional, mes y año.
+        Route::get('/agendas', [AgendaController::class, 'index'])->name('agendas.index');
+        Route::post('/agendas', [AgendaController::class, 'store'])->name('agendas.store');
+        Route::put('/agendas/{agenda}', [AgendaController::class, 'update'])->name('agendas.update');
+        Route::delete('/agendas/{agenda}', [AgendaController::class, 'destroy'])->name('agendas.destroy');
 
         Route::post('/asignacion-horas', [AsignacionHorasController::class, 'store'])->name('asignacion-horas.store');
         Route::put('/asignacion-horas/{asignacionHora}', [AsignacionHorasController::class, 'update'])->name('asignacion-horas.update');
