@@ -49,6 +49,29 @@
         .estado-vacio{text-align:center;padding:50px 20px;color:#718394}
         .estado-vacio .bi{font-size:42px;color:#b9d9ea;display:block;margin-bottom:10px}
 
+        /* Semáforo de cumplimiento personal */
+        .semaforo-panel{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;padding:22px 24px}
+        .semaforo{background:#1f2a37;border-radius:22px;padding:12px 10px;display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 0 0 3px #111827}
+        .semaforo .luz{width:46px;height:46px;border-radius:50%;opacity:.18;transition:opacity .2s}
+        .semaforo .luz.rojo{background:#ef4444}.semaforo .luz.amarillo{background:#f59e0b}.semaforo .luz.verde{background:#22c55e}
+        .semaforo .luz.encendida{opacity:1;box-shadow:0 0 18px 4px currentColor}
+        .semaforo .luz.rojo.encendida{color:rgba(239,68,68,.55)}.semaforo .luz.amarillo.encendida{color:rgba(245,158,11,.55)}.semaforo .luz.verde.encendida{color:rgba(34,197,94,.55)}
+        .semaforo-pct{font-size:44px;font-weight:800;line-height:1;color:#263746}
+        .semaforo-estado{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:4px 10px;border-radius:999px;margin-bottom:8px}
+        .semaforo-estado.verde{background:#e4f5eb;color:#187545}.semaforo-estado.amarillo{background:#fff4dc;color:#946200}
+        .semaforo-estado.rojo{background:#fdecec;color:#b42318}.semaforo-estado.sin{background:#eef2f6;color:#526675}
+        .semaforo-msg{color:#526675;font-size:14px;margin:6px 0 10px}
+        .semaforo-datos{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#526675}
+        .semaforo-datos strong{color:#263746}
+        .semaforo-conteo{display:flex;flex-direction:column;gap:8px;min-width:170px}
+        .semaforo-conteo .fila{display:flex;align-items:center;gap:8px;font-size:13px;color:#526675}
+        .punto{width:12px;height:12px;border-radius:50%;display:inline-block;flex-shrink:0}
+        .punto.verde{background:#22c55e}.punto.amarillo{background:#f59e0b}.punto.rojo{background:#ef4444}
+        .semaforo-leyenda{font-size:11.5px;color:#8a9aab;margin-top:4px}
+        html.dark .semaforo-pct,html.dark .semaforo-datos strong{color:#e2e8f0}
+        html.dark .semaforo-msg,html.dark .semaforo-datos,html.dark .semaforo-conteo .fila{color:#94a3b8}
+        @media(max-width:850px){ .semaforo-panel{grid-template-columns:auto 1fr} .semaforo-conteo{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap} }
+
         @media(max-width:850px){ .content-das{padding:18px} }
     </style>
     @include('partials.das-estilos')
@@ -123,6 +146,58 @@
             </div>
         </div>
 
+        {{-- Semáforo de cumplimiento personal (tareas del mes actual) --}}
+        @php
+            $s = $semaforo ?? null;
+            $colorTarea = function ($pct) use ($s) {
+                if (!$s) return 'rojo';
+                return $pct >= $s['umbrales']['verde'] ? 'verde' : ($pct >= $s['umbrales']['amarillo'] ? 'amarillo' : 'rojo');
+            };
+        @endphp
+        @if($s)
+            <section class="panel-das mb-4" id="mi-semaforo">
+                <div class="panel-titulo">
+                    <div>
+                        <h2><i class="bi bi-stoplights me-2"></i>Mi semáforo de cumplimiento</h2>
+                        <small class="text-secondary">Horas ejecutadas de tus tareas de {{ $s['periodo'] }}.</small>
+                    </div>
+                </div>
+                <div class="semaforo-panel">
+                    <div class="semaforo" role="img" aria-label="Semáforo en {{ $s['estado'] === 'sin' ? 'gris' : $s['estado'] }}">
+                        <span class="luz rojo {{ $s['estado'] === 'rojo' ? 'encendida' : '' }}"></span>
+                        <span class="luz amarillo {{ $s['estado'] === 'amarillo' ? 'encendida' : '' }}"></span>
+                        <span class="luz verde {{ $s['estado'] === 'verde' ? 'encendida' : '' }}"></span>
+                    </div>
+
+                    <div>
+                        <span class="semaforo-estado {{ $s['estado'] }}">
+                            {{ ['verde' => 'En verde', 'amarillo' => 'En amarillo', 'rojo' => 'En rojo', 'sin' => 'Sin tareas'][$s['estado']] }}
+                        </span>
+                        <div class="semaforo-pct">{{ $s['porcentaje'] }}%</div>
+                        <p class="semaforo-msg">{{ $s['mensaje'] }}</p>
+                        @if($s['tareas'] > 0)
+                            <div class="semaforo-datos">
+                                <span>Horas: <strong>{{ number_format($s['ejecutadas'], 1, ',', '.') }} de {{ number_format($s['programadas'], 1, ',', '.') }} h</strong></span>
+                                <span>A esta altura del mes deberías llevar cerca del <strong>{{ $s['esperado'] }}%</strong></span>
+                            </div>
+                        @endif
+                        <div class="semaforo-leyenda">
+                            Verde: {{ $s['umbrales']['verde'] }}% o más · Amarillo: {{ $s['umbrales']['amarillo'] }}% a {{ $s['umbrales']['verde'] - 1 }}% · Rojo: menos de {{ $s['umbrales']['amarillo'] }}%
+                        </div>
+                    </div>
+
+                    @if($s['tareas'] > 0)
+                        <div class="semaforo-conteo">
+                            <div class="small fw-semibold text-secondary">Mis tareas del mes</div>
+                            <div class="fila"><span class="punto verde"></span>{{ $s['conteo']['verde'] }} en verde</div>
+                            <div class="fila"><span class="punto amarillo"></span>{{ $s['conteo']['amarillo'] }} en amarillo</div>
+                            <div class="fila"><span class="punto rojo"></span>{{ $s['conteo']['rojo'] }} en rojo</div>
+                        </div>
+                    @endif
+                </div>
+            </section>
+        @endif
+
         {{-- Tareas asignadas (asignaciones de horas) --}}
         @php
             $nombresMeses = [1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril', 5 => 'Mayo', 6 => 'Junio',
@@ -147,6 +222,9 @@
                     <table class="table">
                         <thead>
                             <tr>
+                                <th class="text-center" style="width:46px" title="Semáforo">
+                                    <i class="bi bi-stoplights"></i>
+                                </th>
                                 <th>Tarea</th>
                                 <th>Periodo</th>
                                 <th class="text-center">Horas</th>
@@ -177,6 +255,9 @@
                                     }
                                 @endphp
                                 <tr>
+                                    <td class="text-center">
+                                        <span class="punto {{ $colorTarea($avance) }}" title="{{ $avance }}% de avance"></span>
+                                    </td>
                                     <td class="consulta-nombre">{{ $tarea->actividad?->nombre ?? 'Sin actividad' }}</td>
                                     <td>{{ $nombresMeses[$tarea->mes] ?? $tarea->mes }} {{ $tarea->anio }}</td>
                                     <td class="text-center">{{ number_format($ejecutadas, 1, ',', '.') }} de {{ number_format($programadas, 1, ',', '.') }} h</td>
