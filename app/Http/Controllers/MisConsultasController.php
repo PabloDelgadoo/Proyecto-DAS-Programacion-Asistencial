@@ -73,7 +73,9 @@ class MisConsultasController extends Controller
         $delMes = $tareas->filter(fn ($t) => (int) $t->mes === $hoy->month && (int) $t->anio === $hoy->year);
 
         $programadas = (float) $delMes->sum('horas_programadas');
-        $ejecutadas = (float) $delMes->sum('horas_ejecutadas');
+        // Las horas que superan lo programado no suman: una tarea con horas de más
+        // no debe compensar a otra atrasada.
+        $ejecutadas = (float) $delMes->sum(fn ($t) => min((float) $t->horas_ejecutadas, (float) $t->horas_programadas));
         $porcentaje = $programadas > 0 ? (int) min(100, round($ejecutadas / $programadas * 100)) : 0;
 
         $color = fn (int $pct) => $pct >= $umbrales['verde'] ? 'verde' : ($pct >= $umbrales['amarillo'] ? 'amarillo' : 'rojo');
