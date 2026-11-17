@@ -17,17 +17,26 @@ class Usuario extends Authenticatable
         'apellido',
         'rut',
         'usuario',
+        'email',
         'password',
         'rol',
         'estado',
         'establecimiento_id',
+        'profesion',
+        'especialidad',
+        'horas_semana',
+        'disponibilidad',
+        'foto_perfil',
     ];
 
     protected $hidden = [
         'password',
     ];
+
     protected $casts = [
-    'estado' => 'boolean',
+        'estado' => 'boolean',
+        'horas_semana' => 'integer',
+        'disponibilidad' => 'array',
     ];
  public function establecimientoAsignado(): BelongsTo
 {
@@ -41,6 +50,13 @@ public function asignacionesHoras()
 {
     return $this->hasMany(
         \App\Models\AsignacionHora::class,
+        'usuario_id'
+    );
+}
+public function agendas()
+{
+    return $this->hasMany(
+        \App\Models\Agenda::class,
         'usuario_id'
     );
 }

@@ -16,6 +16,13 @@
     $claseInput = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
     $claseLabel = 'mb-1.5 block text-[11.5px] font-bold uppercase tracking-wider text-slate-500';
     $claseBotonSecundario = 'inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50';
+
+    $totalProgramadas = (float) $asignaciones->sum(fn ($a) => (float) ($a->horas_programadas ?? 0));
+    $totalEjecutadas = (float) $asignaciones->sum(fn ($a) => (float) ($a->horas_ejecutadas ?? 0));
+    $totalPendientes = max(0, $totalProgramadas - $totalEjecutadas);
+    $cumplimientoGlobal = $totalProgramadas > 0 ? min(100, (int) round($totalEjecutadas / $totalProgramadas * 100)) : 0;
+
+    $hoy = now('America/Santiago')->startOfDay();
 @endphp
 
 @section('title', 'Asignación de Tareas')
@@ -38,7 +45,47 @@
 @endsection
 
 @section('content')
-<div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+<div class="space-y-6">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas programadas</p>
+            <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">
+                {{ number_format($totalProgramadas, 1, ',', '.') }} h
+            </span>
+            <p class="mt-3 text-[12px] text-slate-500">Total definido en tus tareas</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas ejecutadas</p>
+            <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-emerald-600">
+                {{ number_format($totalEjecutadas, 1, ',', '.') }} h
+            </span>
+            <p class="mt-3 text-[12px] text-slate-500">Horas ya registradas</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas pendientes</p>
+            <span class="font-mono-das mt-2 block text-[28px] font-black leading-none {{ $totalPendientes > 0 ? 'text-amber-600' : 'text-slate-900' }}">
+                {{ number_format($totalPendientes, 1, ',', '.') }} h
+            </span>
+            <p class="mt-3 text-[12px] text-slate-500">
+                {{ $totalPendientes > 0 ? 'Aún quedan por registrar' : 'Todo registrado' }}
+            </p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Cumplimiento global</p>
+            <span class="font-mono-das mt-2 block text-[28px] font-black leading-none {{ $cumplimientoGlobal >= 100 ? 'text-emerald-600' : 'text-slate-900' }}">
+                {{ $cumplimientoGlobal }}%
+            </span>
+            <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                <div class="h-full rounded-full {{ $cumplimientoGlobal >= 100 ? 'bg-emerald-500' : 'bg-teal-500' }}"
+                     style="width: {{ $cumplimientoGlobal }}%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
         <div>
             <h2 class="text-[15px] font-bold text-slate-900">Cumplimiento mensual</h2>
@@ -83,6 +130,33 @@
                             : 0;
 
                         $porcentajeBarra = min(100, max(0, $porcentaje));
+
+                        // Estado de la tarea según sus horas y su fecha límite
+                        $limite = $asignacion->fecha_limite
+                            ? \Carbon\Carbon::parse($asignacion->fecha_limite)->startOfDay()
+                            : null;
+                        $completada = $programadas > 0 && $ejecutadas >= $programadas;
+                        $diasRestantes = $limite ? (int) $hoy->diffInDays($limite, false) : null;
+
+                        if ($completada) {
+                            [$barraColor, $limiteTexto, $limiteColor] = ['bg-emerald-500', 'Completada', 'text-emerald-600'];
+                        } elseif ($diasRestantes === null) {
+                            [$barraColor, $limiteTexto, $limiteColor] = ['bg-teal-500', 'Sin fecha límite', 'text-slate-400'];
+                        } elseif ($diasRestantes < 0) {
+                            $barraColor = 'bg-rose-500';
+                            $limiteTexto = 'Venció hace ' . abs($diasRestantes) . (abs($diasRestantes) === 1 ? ' día' : ' días');
+                            $limiteColor = 'text-rose-600';
+                        } elseif ($diasRestantes === 0) {
+                            [$barraColor, $limiteTexto, $limiteColor] = ['bg-amber-500', 'Vence hoy', 'text-amber-600'];
+                        } elseif ($diasRestantes <= 3) {
+                            $barraColor = 'bg-amber-500';
+                            $limiteTexto = 'Vence en ' . $diasRestantes . ($diasRestantes === 1 ? ' día' : ' días');
+                            $limiteColor = 'text-amber-600';
+                        } else {
+                            $barraColor = 'bg-teal-500';
+                            $limiteTexto = 'Vence en ' . $diasRestantes . ' días';
+                            $limiteColor = 'text-slate-500';
+                        }
                     @endphp
 
                     <tr class="transition-colors hover:bg-slate-50">
@@ -142,15 +216,18 @@
                             </div>
 
                             <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                                <div class="h-full rounded-full bg-teal-500" style="width: {{ $porcentajeBarra }}%;"></div>
+                                <div class="h-full rounded-full {{ $barraColor }}" style="width: {{ $porcentajeBarra }}%;"></div>
                             </div>
                         </td>
 
-                        {{-- Fecha límite --}}
-                        <td class="font-mono-das whitespace-nowrap px-6 py-4">
-                            {{ $asignacion->fecha_limite
-                                ? \Carbon\Carbon::parse($asignacion->fecha_limite)->format('d/m/Y')
-                                : 'Sin fecha' }}
+                        {{-- Fecha límite y días restantes --}}
+                        <td class="whitespace-nowrap px-6 py-4">
+                            <p class="font-mono-das text-slate-700">
+                                {{ $asignacion->fecha_limite
+                                    ? \Carbon\Carbon::parse($asignacion->fecha_limite)->format('d/m/Y')
+                                    : 'Sin fecha' }}
+                            </p>
+                            <p class="text-[11.5px] font-semibold {{ $limiteColor }}">{{ $limiteTexto }}</p>
                         </td>
 
                         {{-- Botón para abrir el modal: el admin edita, el usuario registra sus horas --}}
@@ -174,7 +251,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ $esAdmin ? 9 : 7 }}" class="px-6 py-12 text-center">
+                        <td colspan="{{ $esAdmin ? 9 : 8 }}" class="px-6 py-12 text-center">
                             <div class="mx-auto flex max-w-xs flex-col items-center">
                                 <span class="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[24px] text-slate-300">
                                     <i class="bi bi-calendar2-x"></i>
@@ -187,6 +264,7 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
     </div>
 </div>
 
@@ -417,7 +495,7 @@
                             <label for="mes" class="{{ $claseLabel }}">Mes</label>
                             <select name="mes" id="mes" class="{{ $claseInput }}" required>
                                 @foreach($meses as $numero => $nombreMes)
-                                    <option value="{{ $numero }}" @selected(old('mes', now()->month) == $numero)>
+                                    <option value="{{ $numero }}" @selected(old('mes', now('America/Santiago')->month) == $numero)>
                                         {{ $nombreMes }}
                                     </option>
                                 @endforeach
@@ -432,7 +510,7 @@
                                    class="{{ $claseInput }}"
                                    min="2020"
                                    max="2100"
-                                   value="{{ old('anio', now()->year) }}"
+                                   value="{{ old('anio', now('America/Santiago')->year) }}"
                                    required>
                         </div>
 
@@ -442,7 +520,7 @@
                                    name="fecha_limite"
                                    id="fecha_limite"
                                    class="{{ $claseInput }}"
-                                   value="{{ old('fecha_limite', now()->endOfMonth()->format('Y-m-d')) }}"
+                                   value="{{ old('fecha_limite', now('America/Santiago')->endOfMonth()->format('Y-m-d')) }}"
                                    required>
                         </div>
                     </div>

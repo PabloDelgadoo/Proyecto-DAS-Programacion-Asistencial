@@ -217,7 +217,7 @@ class AsignacionHorasController extends Controller
             ->with('success', 'Tarea asignada correctamente.');
     }
 
-    public function destroy(Request $request, $id)
+    public function destroy(Request $request, Usuario $usuario)
     {
         abort_unless(
             auth()->user()?->rol === 'Administrador',
@@ -225,13 +225,10 @@ class AsignacionHorasController extends Controller
         );
 
         $datos = $request->validate([
-            'asignacion_id' => 'required|exists:asignacion_horas,id',
+            'asignacion_id' => 'required|integer|exists:asignacion_horas,id',
         ]);
 
-        $asignacion = AsignacionHora::where('id', $datos['asignacion_id'])
-            ->where('usuario_id', $id)
-            ->firstOrFail();
-
+        $asignacion = $usuario->asignacionesHoras()->findOrFail($datos['asignacion_id']);
         $asignacion->delete();
 
         return back()->with('success', 'Tarea eliminada correctamente.');

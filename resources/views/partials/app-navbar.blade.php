@@ -75,12 +75,12 @@
                         @if(($notifNoLeidas ?? 0) > 0)
                             <form action="{{ route('notificaciones.leer-todas') }}" method="POST">
                                 @csrf
-                                <button type="submit" class="text-[12.5px] font-semibold text-blue-600 hover:underline">Marcar todas como leídas</button>
+                                <button type="submit" class="text-[12.5px] font-semibold text-teal-600 hover:underline">Marcar todas como leídas</button>
                             </form>
                         @else
                             <span></span>
                         @endif
-                        <a href="{{ route('notificaciones.index') }}" class="text-[12.5px] font-semibold text-blue-600 hover:underline">Ver todas</a>
+                        <a href="{{ route('notificaciones.index') }}" class="text-[12.5px] font-semibold text-teal-600 hover:underline">Ver todas</a>
                     </div>
                 </div>
             </div>

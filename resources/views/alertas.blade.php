@@ -58,6 +58,24 @@
 
         .nota-ayuda{font-size:13px;color:#718394}
 
+        /* Historial de alertas generadas */
+        .historial-panel{background:#fff;border:1px solid #e3edf4;border-radius:12px;overflow:hidden}
+        .historial-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid #eef3f7}
+        .historial-head h2{font-size:16px;font-weight:700;margin:0;color:#263746}
+        .historial-head p{margin:2px 0 0;font-size:12.5px;color:#718394}
+        .tabla-historial{margin:0;vertical-align:middle;font-size:13px}
+        .tabla-historial thead th{background:#f8fafc;color:#526675;font-weight:600;font-size:12px;white-space:nowrap;padding:11px 16px;border-bottom:1px solid #eef3f7}
+        .tabla-historial td{padding:12px 16px;border-color:#eef3f7;color:#375467}
+        .tabla-historial .detalle{max-width:520px}
+        .tabla-historial .fecha{white-space:nowrap;color:#718394}
+        .tono-cumplida{background:#e4f5eb;color:#187545}
+        .tono-sin{background:#fdecec;color:#b42318}
+        .tono-neutro{background:#eef2f6;color:#526675}
+        .chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+        .historial-vacio{padding:36px 20px;text-align:center;color:#718394;font-size:13px}
+        .historial-vacio .bi{display:block;font-size:26px;color:#cbd5e1;margin-bottom:6px}
+        .canal-correo{display:flex;align-items:center;gap:10px;font-size:13px}
+
         @media(max-width:850px){
             .content-das{padding:18px}
             .regla-card{padding:16px}
@@ -132,7 +150,7 @@
         @endphp
 
         <div class="row g-3 mb-3">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="resumen-card">
                     <div class="resumen-icono resumen-azul"><i class="bi bi-list-check"></i></div>
                     <div>
@@ -141,7 +159,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="resumen-card">
                     <div class="resumen-icono resumen-verde"><i class="bi bi-toggle-on"></i></div>
                     <div>
@@ -150,7 +168,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="resumen-card">
                     <div class="resumen-icono resumen-gris"><i class="bi bi-toggle-off"></i></div>
                     <div>
@@ -159,11 +177,42 @@
                     </div>
                 </div>
             </div>
+            <div class="col-md-3">
+                <div class="resumen-card">
+                    <div class="resumen-icono resumen-azul"><i class="bi bi-bell-history"></i></div>
+                    <div>
+                        <div class="resumen-valor">{{ $totalAlertas }}</div>
+                        <div class="resumen-label">Alertas generadas</div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="aviso-info mb-4">
             <i class="bi bi-info-circle"></i>
             <span>Las reglas de brecha evalúan el mes anterior o el mes en curso desde el día 20.</span>
+        </div>
+
+        <div class="aviso-info mb-4 canal-correo">
+            <i class="bi {{ $correoActivo ? 'bi-envelope-check' : 'bi-envelope-slash' }}"></i>
+            <span>
+                @if($correoActivo)
+                    Correo activo: cada alerta nueva se envía a {{ count($destinatarios) }} destinatario(s)
+                    @if(count($destinatarios) > 0)
+                        ({{ implode(', ', $destinatarios) }})
+                    @endif
+                    .
+                @else
+                    El envío por correo está desactivado; las alertas solo quedan como notificación en el sistema.
+                @endif
+
+                @if($ultimaEvaluacion)
+                    <span class="text-secondary">
+                        Última evaluación: {{ \Illuminate\Support\Carbon::parse($ultimaEvaluacion)->format('d/m/Y H:i') }}
+                        ({{ $ultimaEvaluacionOrigen === 'manual' ? 'manual' : 'programada' }}).
+                    </span>
+                @endif
+            </span>
         </div>
 
         @foreach($reglas as $regla)
@@ -253,10 +302,62 @@
             </section>
         @endforeach
 
-        <p class="nota-ayuda mb-0">
+        <p class="nota-ayuda mb-4">
             <i class="bi bi-info-circle me-1"></i>
             Cada aviso se genera una sola vez por período. Los cambios quedan registrados en la bitácora.
         </p>
+
+        <section class="historial-panel">
+            <div class="historial-head">
+                <div>
+                    <h2><i class="bi bi-clock-history me-1"></i>Historial de alertas generadas</h2>
+                    <p>Qué alertas se dispararon, cuándo y si salió el correo.</p>
+                </div>
+                <span class="badge bg-light text-secondary">
+                    {{ $historial->count() }} de {{ $totalAlertas }}
+                </span>
+            </div>
+
+            @if($historial->isEmpty())
+                <div class="historial-vacio">
+                    <i class="bi bi-inbox"></i>
+                    Todavía no se ha generado ninguna alerta.
+                </div>
+            @else
+                <div class="table-responsive">
+                    <table class="table tabla-historial">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Regla</th>
+                                <th>Detalle</th>
+                                <th>Período</th>
+                                <th>Correo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($historial as $alerta)
+                                @php($estado = $alerta->estadoCorreo())
+                                <tr>
+                                    <td class="fecha">{{ $alerta->created_at->copy()->timezone('America/Santiago')->format('d/m/Y H:i') }}</td>
+                                    <td>{{ $alerta->regla?->nombre ?? $alerta->titulo }}</td>
+                                    <td class="detalle">{{ $alerta->mensaje }}</td>
+                                    <td>{{ $alerta->periodoLegible() ?? '—' }}</td>
+                                    <td>
+                                        <span class="chip {{ $estado['clase'] }}" title="{{ $alerta->correo_detalle }}">
+                                            {{ $estado['etiqueta'] }}
+                                        </span>
+                                        @if($alerta->destinatarios > 0)
+                                            <span class="text-secondary ms-1">({{ $alerta->destinatarios }})</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
     </main>
 </div>
 

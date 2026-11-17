@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AsignacionHora;
+use App\Models\Configuracion;
 use App\Models\Notificacion;
 use App\Models\ReglaAlerta;
 use App\Models\Usuario;
@@ -32,8 +33,14 @@ class MotorAlertas
         12 => 'diciembre',
     ];
 
-    /** Evalúa todas las reglas activas y devuelve cuántas notificaciones nuevas creó. */
-    public static function evaluar(): int
+    /**
+     * Evalúa todas las reglas activas y devuelve cuántas notificaciones nuevas creó.
+     *
+     * $origen solo se informa en las evaluaciones explícitas (manual o programada):
+     * ahí se guarda la fecha de la última evaluación y, si $enviarCorreo, se envía
+     * el correo a los destinatarios configurados.
+     */
+    public static function evaluar(?string $origen = null, bool $enviarCorreo = false): int
     {
         $creadas = 0;
 
@@ -44,14 +51,19 @@ class MotorAlertas
 
             try {
                 $creadas += match ($regla->tipo) {
-                    'brecha_mensual' => self::brechaMensual($regla),
-                    'establecimiento_bajo' => self::establecimientoBajo($regla),
-                    'sin_ejecucion' => self::sinEjecucion($regla),
+                    'brecha_mensual' => self::brechaMensual($regla, $enviarCorreo),
+                    'establecimiento_bajo' => self::establecimientoBajo($regla, $enviarCorreo),
+                    'sin_ejecucion' => self::sinEjecucion($regla, $enviarCorreo),
                     default => 0,
                 };
             } catch (\Throwable $e) {
                 report($e);
             }
+        }
+
+        if ($origen !== null) {
+            Configuracion::actualizar('alertas_ultima_evaluacion', now(self::ZONA)->toDateTimeString());
+            Configuracion::actualizar('alertas_ultima_evaluacion_origen', $origen);
         }
 
         return $creadas;
@@ -95,7 +107,7 @@ class MotorAlertas
         return $periodos;
     }
 
-    private static function brechaMensual(ReglaAlerta $regla): int
+    private static function brechaMensual(ReglaAlerta $regla, bool $enviarCorreo): int
     {
         $periodo = self::periodoAEvaluar();
 
@@ -133,6 +145,7 @@ class MotorAlertas
                 : 'Un profesional';
 
             $creadas += self::notificar(
+                $regla,
                 'brecha_mensual',
                 'Brecha mensual alta',
                 'El profesional ' . $nombre . ' registra una brecha de ' . self::porcentaje($brecha)
@@ -140,14 +153,18 @@ class MotorAlertas
                     . ' programadas vs. ' . self::horas($ejecutadas) . ' ejecutadas).',
                 route('dashboard', ['mes' => $periodo['mes'], 'anio' => $periodo['anio']]),
                 'brecha_mensual_' . $periodo['anio'] . '_' . $periodo['mes'],
-                (int) $usuarioId
+                (int) $usuarioId,
+                self::clavePeriodo($periodo),
+                $brecha,
+                $umbral,
+                $enviarCorreo
             );
         }
 
         return $creadas;
     }
 
-    private static function establecimientoBajo(ReglaAlerta $regla): int
+    private static function establecimientoBajo(ReglaAlerta $regla, bool $enviarCorreo): int
     {
         $periodo = self::periodoAEvaluar();
 
@@ -184,6 +201,7 @@ class MotorAlertas
             $nombre = $establecimiento?->nombre ?? 'Establecimiento #' . $establecimientoId;
 
             $creadas += self::notificar(
+                $regla,
                 'establecimiento_bajo',
                 'Establecimiento bajo el umbral',
                 'El establecimiento ' . $nombre . ' registra ' . self::porcentaje($cumplimiento)
@@ -195,14 +213,18 @@ class MotorAlertas
                     'anio' => $periodo['anio'],
                 ]),
                 'establecimiento_bajo_' . $periodo['anio'] . '_' . $periodo['mes'],
-                (int) $establecimientoId
+                (int) $establecimientoId,
+                self::clavePeriodo($periodo),
+                $cumplimiento,
+                $umbral,
+                $enviarCorreo
             );
         }
 
         return $creadas;
     }
 
-    private static function sinEjecucion(ReglaAlerta $regla): int
+    private static function sinEjecucion(ReglaAlerta $regla, bool $enviarCorreo): int
     {
         $meses = max(1, min(12, (int) $regla->parametro('meses', 2)));
         $periodos = self::periodosCerrados($meses);
@@ -249,27 +271,40 @@ class MotorAlertas
             $nombre = trim($usuario->nombre . ' ' . $usuario->apellido);
 
             $creadas += self::notificar(
+                $regla,
                 'sin_ejecucion',
                 'Profesional sin horas ejecutadas',
                 $nombre . ' acumula ' . $meses . ' mes(es) cerrado(s) con programación y 0 horas ejecutadas'
                     . ' (último: ' . self::periodoLegible($ultimo) . ').',
                 route('dashboard', ['mes' => $ultimo['mes'], 'anio' => $ultimo['anio']]),
                 'sin_ejecucion_' . $ultimo['anio'] . '_' . $ultimo['mes'],
-                (int) $usuarioId
+                (int) $usuarioId,
+                self::clavePeriodo($ultimo),
+                null,
+                (float) $meses,
+                $enviarCorreo
             );
         }
 
         return $creadas;
     }
 
-    /** Crea el aviso para cada administrador, solo si no existía para esa referencia. */
+    /**
+     * Crea el aviso para cada administrador, solo si no existía para esa referencia.
+     * Cuando el aviso es nuevo, además queda la traza y (si corresponde) sale el correo.
+     */
     private static function notificar(
+        ReglaAlerta $regla,
         string $tipo,
         string $titulo,
         string $mensaje,
         string $url,
         string $referenciaTipo,
-        int $referenciaId
+        int $referenciaId,
+        ?string $periodo = null,
+        ?float $valor = null,
+        ?float $umbral = null,
+        bool $enviarCorreo = false
     ): int {
         $creadas = 0;
 
@@ -293,7 +328,29 @@ class MotorAlertas
             }
         }
 
+        if ($creadas > 0) {
+            RegistroAlertas::registrar(
+                $regla,
+                $tipo,
+                $titulo,
+                $mensaje,
+                $url,
+                $tipo . '#' . $referenciaTipo . '#' . $referenciaId,
+                $referenciaTipo,
+                $referenciaId,
+                $periodo,
+                $valor,
+                $umbral,
+                $enviarCorreo
+            );
+        }
+
         return $creadas;
+    }
+
+    private static function clavePeriodo(array $periodo): string
+    {
+        return sprintf('%04d-%02d', $periodo['anio'], $periodo['mes']);
     }
 
     private static function periodoLegible(array $periodo): string

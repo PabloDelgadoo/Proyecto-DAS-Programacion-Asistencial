@@ -113,7 +113,7 @@
         ->values();
 
     if ($aniosDisponibles->isEmpty()) {
-        $aniosDisponibles = collect([now()->year]);
+        $aniosDisponibles = collect([now('America/Santiago')->year]);
     }
 
     $meses = [
@@ -305,6 +305,75 @@
     $tareasPorVencerTotal = $tareasPorVencer->count();
     $tareasPorVencer = $tareasPorVencer->take(5);
 
+    // Filas del gráfico por establecimiento: mismo filtro y orden del ranking,
+    // con el color del semáforo para cada barra.
+    $filasGraficoEstablecimientos = $rankingEstablecimientos
+        ->filter(fn ($fila) => $fila->tiene_datos)
+        ->map(function ($fila) {
+            $fila->etiqueta_corta = \Illuminate\Support\Str::limit($fila->establecimiento->nombre, 26, '…');
+
+            $fila->estado_hex = match ($fila->estado) {
+                'Crítico' => '#f43f5e',
+                'En seguimiento' => '#f59e0b',
+                'Adecuado' => '#10b981',
+                default => '#cbd5e1',
+            };
+
+            return $fila;
+        })
+        ->values();
+
+    // Ranking por profesional: mismo período filtrado, con el semáforo aplicado
+    // a cada persona (MI4 exige la vista por establecimiento y por profesional).
+    $rankingProfesionales = $asignacionesFiltradas
+        ->filter(fn ($asignacion) => $asignacion->usuario?->rol === 'Usuario')
+        ->groupBy('usuario_id')
+        ->map(function ($filas) use ($umbralAmarillo, $umbralVerde) {
+            $usuario = $filas->first()->usuario;
+            $programadas = $filas->sum(fn ($asignacion) => (float) ($asignacion->horas_programadas ?? 0));
+            $ejecutadas = $filas->sum(fn ($asignacion) => (float) ($asignacion->horas_ejecutadas ?? 0));
+            $porcentaje = $programadas > 0 ? round($ejecutadas / $programadas * 100, 1) : 0;
+
+            if ($porcentaje < $umbralAmarillo) {
+                $estado = 'Crítico';
+                $claseEstado = 'border-rose-200 bg-rose-50 text-rose-700';
+            } elseif ($porcentaje < $umbralVerde) {
+                $estado = 'En seguimiento';
+                $claseEstado = 'border-amber-200 bg-amber-50 text-amber-700';
+            } else {
+                $estado = 'Adecuado';
+                $claseEstado = 'border-emerald-200 bg-emerald-50 text-emerald-700';
+            }
+
+            return (object) [
+                'usuario' => $usuario,
+                'establecimiento' => $usuario?->establecimientoAsignado,
+                'tareas' => $filas->count(),
+                'programadas' => $programadas,
+                'ejecutadas' => $ejecutadas,
+                'brecha' => $programadas - $ejecutadas,
+                'porcentaje' => $porcentaje,
+                'estado' => $estado,
+                'clase_estado' => $claseEstado,
+            ];
+        })
+        ->sortBy('porcentaje')
+        ->values();
+
+    // Brecha de prestaciones: meta mensual declarada por profesional vs. prestaciones
+    // realizadas. Las consultas no tienen período, por eso se informan como meta vigente.
+    $consultasFiltradas = $consultas->filter(function ($consulta) use ($establecimientoFiltro) {
+        return $establecimientoFiltro === ''
+            || (string) ($consulta->usuario?->establecimiento_id ?? '') === (string) $establecimientoFiltro;
+    });
+
+    $metaPrestaciones = (int) $consultasFiltradas->sum('meta_mensual');
+    $realizadasPrestaciones = (int) $consultasFiltradas->sum('realizadas');
+    $brechaPrestaciones = max(0, $metaPrestaciones - $realizadasPrestaciones);
+    $cumplimientoPrestaciones = $metaPrestaciones > 0
+        ? round($realizadasPrestaciones / $metaPrestaciones * 100, 1)
+        : 0;
+
     $claseInput = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
     $claseLabel = 'mb-1.5 block text-[11.5px] font-bold uppercase tracking-wider text-slate-500';
     $claseBadge = 'inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 text-[10px] font-extrabold uppercase';
@@ -459,7 +528,64 @@
     </div>
 </div>
 
-<div class="mb-4 grid gap-4 lg:grid-cols-2">
+<div class="mb-4 grid gap-4 lg:grid-cols-3">
+    <div class="rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div>
+                <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                    <i class="bi bi-graph-up-arrow text-teal-600"></i>
+                    Evolución de los últimos 12 meses
+                </h2>
+                <p class="mt-0.5 text-[12.5px] text-slate-500">
+                    Horas programadas y ejecutadas por mes, con el cumplimiento como línea.
+                </p>
+            </div>
+
+            <span class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                {{ count($serieDoceMeses) }} meses móviles
+            </span>
+        </div>
+
+        <div class="px-4 pb-4 pt-3">
+            @include('partials.grafico-serie', ['canvasId' => 'graficoEvolucion', 'serie' => $serieDoceMeses])
+        </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div>
+                <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                    <i class="bi bi-building text-indigo-500"></i>
+                    Cumplimiento por establecimiento
+                </h2>
+                <p class="mt-0.5 text-[12.5px] text-slate-500">
+                    Porcentaje del período filtrado, coloreado según el semáforo.
+                </p>
+            </div>
+        </div>
+
+        <div class="px-4 pb-4 pt-3">
+            @include('partials.grafico-establecimientos', ['canvasId' => 'graficoEstablecimientos', 'filas' => $filasGraficoEstablecimientos])
+
+            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500">
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+                    Crítico (&lt; {{ $umbralAmarillo }}%)
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+                    En seguimiento
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                    Adecuado (≥ {{ $umbralVerde }}%)
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mb-4 grid gap-4 lg:grid-cols-3">
     <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
             <div>
@@ -576,6 +702,68 @@
             </a>
         </div>
     </div>
+
+    <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div>
+                <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                    <i class="bi bi-clipboard-data text-indigo-500"></i>
+                    Brecha de prestaciones
+                </h2>
+                <p class="mt-0.5 text-[12.5px] text-slate-500">
+                    Meta mensual declarada por profesional vs. prestaciones realizadas.
+                </p>
+            </div>
+
+            <span class="{{ $claseBadge }} {{ $brechaPrestaciones > 0 ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700' }}">
+                {{ number_format($brechaPrestaciones, 0, ',', '.') }}
+            </span>
+        </div>
+
+        <div class="flex-1 space-y-4 px-6 py-5">
+            <div class="grid grid-cols-2 gap-3">
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Meta mensual</p>
+                    <p class="font-mono-das mt-1 text-[20px] font-black leading-none text-slate-900">
+                        {{ number_format($metaPrestaciones, 0, ',', '.') }}
+                    </p>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Realizadas</p>
+                    <p class="font-mono-das mt-1 text-[20px] font-black leading-none text-emerald-600">
+                        {{ number_format($realizadasPrestaciones, 0, ',', '.') }}
+                    </p>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between text-[12px] text-slate-500">
+                    <span>Cumplimiento de prestaciones</span>
+                    <span class="font-mono-das font-semibold text-slate-700">{{ number_format($cumplimientoPrestaciones, 1, ',', '.') }}%</span>
+                </div>
+
+                <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                    <div class="h-full rounded-full {{ $cumplimientoPrestaciones < $umbralAmarillo ? 'bg-rose-500' : ($cumplimientoPrestaciones < $umbralVerde ? 'bg-amber-400' : 'bg-emerald-500') }}"
+                         style="width: {{ min(100, max(0, $cumplimientoPrestaciones)) }}%;"></div>
+                </div>
+
+                <p class="mt-2 text-[12px] text-slate-500">
+                    {{ $brechaPrestaciones > 0
+                        ? 'Faltan ' . number_format($brechaPrestaciones, 0, ',', '.') . ' prestaciones para alcanzar la meta declarada.'
+                        : 'La meta declarada ya fue alcanzada.' }}
+                </p>
+            </div>
+        </div>
+
+        <div class="border-t border-slate-100 px-6 py-3">
+            <a href="{{ route('usuarios') }}"
+               class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-teal-700 transition-colors hover:text-teal-800">
+                Administrar metas en Usuarios
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
 </div>
 
 <div class="mb-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
@@ -665,6 +853,89 @@
                         </td>
                     </tr>
                 @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mb-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div class="border-b border-slate-100 px-6 py-4">
+        <h2 class="text-[15px] font-bold text-slate-900">Ranking por profesional</h2>
+        <p class="mt-0.5 text-[12.5px] text-slate-500">
+            Cumplimiento del período filtrado por persona, ordenado de mayor a menor criticidad.
+            Muestra solo a los profesionales con programación en el período.
+        </p>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[1000px] border-collapse">
+            <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Profesional</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Establecimiento</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Tareas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Horas programadas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Horas ejecutadas</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Brecha</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Cumplimiento</th>
+                    <th class="whitespace-nowrap px-6 py-3 text-left">Estado</th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-slate-100 text-[13px] text-slate-700">
+                @forelse ($rankingProfesionales as $fila)
+                    @php
+                        $colorFila = $fila->porcentaje < $umbralAmarillo
+                            ? 'bg-rose-500'
+                            : ($fila->porcentaje < $umbralVerde ? 'bg-amber-400' : 'bg-emerald-500');
+                    @endphp
+
+                    <tr class="transition-colors hover:bg-slate-50">
+                        <td class="px-6 py-4">
+                            <span class="font-semibold text-slate-800">
+                                {{ trim(($fila->usuario?->nombre ?? '') . ' ' . ($fila->usuario?->apellido ?? '')) }}
+                            </span>
+                            @if ($fila->usuario?->profesion)
+                                <span class="block text-[11.5px] text-slate-500">{{ $fila->usuario->profesion }}</span>
+                            @endif
+                        </td>
+
+                        <td class="px-6 py-4 text-slate-600">
+                            {{ $fila->establecimiento?->nombre ?? 'Sin establecimiento' }}
+                        </td>
+
+                        <td class="px-6 py-4">{{ $fila->tareas }}</td>
+
+                        <td class="font-mono-das px-6 py-4">{{ number_format($fila->programadas, 1, ',', '.') }} h</td>
+                        <td class="font-mono-das px-6 py-4">{{ number_format($fila->ejecutadas, 1, ',', '.') }} h</td>
+
+                        <td class="font-mono-das px-6 py-4 {{ $fila->brecha > 0 ? 'font-semibold text-rose-600' : '' }}">
+                            {{ number_format($fila->brecha, 1, ',', '.') }} h
+                        </td>
+
+                        <td class="min-w-[140px] px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                    <div class="h-full rounded-full {{ $colorFila }}"
+                                         style="width: {{ min(100, max(0, $fila->porcentaje)) }}%;"></div>
+                                </div>
+                                <span class="font-mono-das text-[11.5px] font-semibold text-slate-600">
+                                    {{ number_format($fila->porcentaje, 1, ',', '.') }}%
+                                </span>
+                            </div>
+                        </td>
+
+                        <td class="px-6 py-4">
+                            <span class="{{ $claseBadge }} {{ $fila->clase_estado }}">{{ $fila->estado }}</span>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="8" class="px-6 py-10 text-center text-[13px] text-slate-500">
+                            No hay profesionales con programación en el período filtrado.
+                        </td>
+                    </tr>
+                @endforelse
             </tbody>
         </table>
     </div>
@@ -817,3 +1088,7 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
+@endpush

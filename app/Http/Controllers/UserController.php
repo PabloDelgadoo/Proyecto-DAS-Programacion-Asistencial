@@ -3,15 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\Usuario;
+use App\Models\Bitacora;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
-use App\Models\Asignacion;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use App\Models\Consulta;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Establecimiento;
-use Illuminate\Validation\Rule;
+use App\Models\TipoEstablecimiento;
 use App\Rules\RutValido;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class UserController extends Controller
 {
@@ -21,9 +26,9 @@ public function dashboard(Request $request)
     
     $esAdmin = $usuario->rol === 'Administrador';
 
-    // El Dashboard es solo para el Administrador; el Usuario va a "Mis consultas".
+    // El Dashboard es solo para el Administrador; el Usuario va a "Mi cumplimiento".
     if (!$esAdmin) {
-        return redirect()->route('mis-consultas');
+        return redirect()->route('mi-cumplimiento');
     }
 
     $establecimientos = \App\Models\Establecimiento::orderBy('nombre')->get();
@@ -73,7 +78,7 @@ public function dashboard(Request $request)
         ->pluck('anio');
 
     if ($aniosDisponibles->isEmpty()) {
-        $aniosDisponibles = collect([now()->year]);
+        $aniosDisponibles = collect([now('America/Santiago')->year]);
     }
 
     // Totales calculados en el controlador
@@ -100,6 +105,16 @@ $consultas = \App\Models\Consulta::with([
 
 $umbrales = \App\Models\Configuracion::umbrales();
 
+// Serie de 12 meses para el gráfico de evolución: respeta el establecimiento,
+// pero no los filtros de mes/año (el objetivo es ver la tendencia completa).
+$asignacionesSerie = \App\Models\AsignacionHora::query()
+    ->when(!empty($establecimientoId), function ($query) use ($establecimientoId) {
+        $query->whereHas('usuario', fn ($usuario) => $usuario->where('establecimiento_id', $establecimientoId));
+    })
+    ->get(['usuario_id', 'mes', 'anio', 'horas_programadas', 'horas_ejecutadas']);
+
+$serieDoceMeses = \App\Services\SerieCumplimiento::construir($asignacionesSerie, $umbrales);
+
 return view('dashboard', compact(
     'usuario',
     'esAdmin',
@@ -109,13 +124,11 @@ return view('dashboard', compact(
     'asignacionesHoras',
     'establecimientos',
     'usuariosConAsignaciones',
-    'umbrales'
+    'umbrales',
+    'serieDoceMeses'
 ));
 }
-public function establecimientoAsignado(): BelongsTo
-{
-    return $this->belongsTo(Establecimiento::class, 'establecimiento_id');
-}
+
     public function index(Request $request)
     {
         $this->soloAdministrador();
@@ -273,6 +286,12 @@ public function establecimientoAsignado(): BelongsTo
             'email' => 'required|email|max:100|unique:usuarios,email',
             'rol' => 'required|in:Administrador,Usuario',
             'establecimiento_id' => 'required|integer|exists:establecimientos,id',
+            'profesion' => 'nullable|string|max:80',
+            'especialidad' => 'nullable|string|max:100',
+            'horas_semana' => 'nullable|integer|min:1|max:44',
+            'disponibilidad_dias' => 'nullable|array',
+            'disponibilidad_dias.*' => 'in:lun,mar,mie,jue,vie,sab,dom',
+            'disponibilidad_horario' => 'nullable|string|max:60',
         ], $this->mensajesValidacion(), $this->nombresCampos());
 
         $usuario = new Usuario();
@@ -285,6 +304,10 @@ public function establecimientoAsignado(): BelongsTo
         $usuario->password = Hash::make($datos['rut']);
         $usuario->rol = $datos['rol'];
         $usuario->establecimiento_id = $datos['establecimiento_id'];
+        $usuario->profesion = $datos['profesion'] ?? null;
+        $usuario->especialidad = $datos['especialidad'] ?? null;
+        $usuario->horas_semana = $datos['horas_semana'] ?? null;
+        $usuario->disponibilidad = $this->armarDisponibilidad($request);
 
         $usuario->save();
 
@@ -327,6 +350,12 @@ public function actualizar(Request $request, $id)
         'rol' => 'required|in:Administrador,Usuario',
         'establecimiento_id' => 'nullable|exists:establecimientos,id',
         'estado' => 'required|boolean',
+        'profesion' => 'nullable|string|max:80',
+        'especialidad' => 'nullable|string|max:100',
+        'horas_semana' => 'nullable|integer|min:1|max:44',
+        'disponibilidad_dias' => 'nullable|array',
+        'disponibilidad_dias.*' => 'in:lun,mar,mie,jue,vie,sab,dom',
+        'disponibilidad_horario' => 'nullable|string|max:60',
     ], $this->mensajesValidacion(), $this->nombresCampos());
 
     $usuario->nombre = $datos['nombre'];
@@ -340,6 +369,10 @@ public function actualizar(Request $request, $id)
     $usuario->establecimiento_id =
         $datos['establecimiento_id'] ?? null;
     $usuario->estado = $datos['estado'];
+    $usuario->profesion = $datos['profesion'] ?? null;
+    $usuario->especialidad = $datos['especialidad'] ?? null;
+    $usuario->horas_semana = $datos['horas_semana'] ?? null;
+    $usuario->disponibilidad = $this->armarDisponibilidad($request);
 
     $usuario->save();
 
@@ -416,6 +449,418 @@ public function actualizar(Request $request, $id)
             ->with('success', 'Foto de perfil actualizada correctamente.');
     }
 
+    /** Descarga el catálogo de usuarios con los datos profesionales. */
+    public function exportarCatalogo()
+    {
+        $this->soloAdministrador();
+
+        $usuarios = Usuario::with('establecimientoAsignado.tipoEstablecimiento')
+            ->orderBy('apellido')
+            ->orderBy('nombre')
+            ->get();
+
+        $columnas = [
+            'rut', 'nombre', 'apellido', 'usuario', 'email', 'rol', 'estado',
+            'profesion', 'especialidad', 'horas_semana', 'disponibilidad', 'horario',
+            'establecimiento', 'tipo_establecimiento', 'codigo_establecimiento',
+        ];
+
+        Bitacora::registrar('Exportación', 'Usuarios', 'Descargó el catálogo de profesionales en CSV');
+
+        return response()->streamDownload(function () use ($usuarios, $columnas) {
+            $salida = fopen('php://output', 'w');
+
+            // BOM para que Excel reconozca el UTF-8.
+            fwrite($salida, "\xEF\xBB\xBF");
+            fputcsv($salida, $columnas, ';');
+
+            foreach ($usuarios as $usuario) {
+                $establecimiento = $usuario->establecimientoAsignado;
+
+                fputcsv($salida, [
+                    $usuario->rut,
+                    $usuario->nombre,
+                    $usuario->apellido,
+                    $usuario->usuario,
+                    $usuario->email,
+                    $usuario->rol,
+                    $usuario->estado ? 'Activo' : 'Inactivo',
+                    $usuario->profesion,
+                    $usuario->especialidad,
+                    $usuario->horas_semana,
+                    implode(',', (array) ($usuario->disponibilidad['dias'] ?? [])),
+                    $usuario->disponibilidad['horario'] ?? '',
+                    $establecimiento?->nombre,
+                    $establecimiento?->tipoEstablecimiento?->nombre,
+                    $establecimiento?->codigo,
+                ], ';');
+            }
+
+            fclose($salida);
+        }, 'catalogo-profesionales-' . now('America/Santiago')->format('Ymd-His') . '.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /** Importa o actualiza el catálogo de profesionales desde CSV o Excel. */
+    public function importarCatalogo(Request $request)
+    {
+        $this->soloAdministrador();
+
+        $request->validate([
+            'archivo' => 'required|file|max:4096',
+        ], [
+            'archivo.required' => 'Debes seleccionar un archivo.',
+            'archivo.file' => 'El archivo no es válido.',
+            'archivo.max' => 'El archivo no puede superar los 4 MB.',
+        ]);
+
+        $archivo = $request->file('archivo');
+        $extension = strtolower((string) $archivo->getClientOriginalExtension());
+
+        if (!in_array($extension, ['csv', 'txt', 'xlsx'], true)) {
+            return back()->with('error', 'Formato no admitido. Usa un archivo CSV o XLSX.');
+        }
+
+        try {
+            $filas = $this->leerFilasCatalogo($archivo->getRealPath(), $extension);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'No se pudo leer el archivo. Revisa que el formato sea CSV o XLSX.');
+        }
+
+        if ($filas === []) {
+            return back()->with('error', 'El archivo no contiene filas para importar.');
+        }
+
+        if (count($filas) > 2000) {
+            return back()->with('error', 'El archivo supera el máximo de 2000 filas por importación.');
+        }
+
+        $establecimientosPorNombre = Establecimiento::all()
+            ->keyBy(fn ($e) => $this->normalizarClave((string) $e->nombre));
+
+        $establecimientosPorCodigo = Establecimiento::whereNotNull('codigo')
+            ->get()
+            ->keyBy(fn ($e) => $this->normalizarClave((string) $e->codigo));
+
+        // El RUT puede estar guardado con o sin puntos; se compara sin formato.
+        $usuariosPorRut = Usuario::query()
+            ->get(['id', 'rut'])
+            ->mapWithKeys(fn ($u) => [$this->normalizarRutComparacion($u->rut) => $u->id]);
+
+        $errores = [];
+        $creados = 0;
+        $actualizados = 0;
+
+        DB::beginTransaction();
+
+        try {
+            foreach ($filas as $fila) {
+                $linea = $fila['_linea'];
+
+                $nombre = trim((string) ($fila['nombre'] ?? ''));
+                $apellido = trim((string) ($fila['apellido'] ?? ''));
+                $rut = RutValido::formatear(trim((string) ($fila['rut'] ?? '')));
+                $email = mb_strtolower(trim((string) ($fila['email'] ?? '')));
+                $rol = trim((string) ($fila['rol'] ?? '')) ?: 'Usuario';
+                $profesion = trim((string) ($fila['profesion'] ?? ''));
+                $especialidad = trim((string) ($fila['especialidad'] ?? ''));
+                $horasSemana = trim((string) ($fila['horas_semana'] ?? ''));
+                $horario = trim((string) ($fila['horario'] ?? ''));
+                $dias = $this->parsearDiasDisponibilidad((string) ($fila['disponibilidad'] ?? ''));
+                $estado = $this->parsearEstado((string) ($fila['estado'] ?? ''));
+                $usuarioLogin = trim((string) ($fila['usuario'] ?? ''));
+                $nombreEstablecimiento = $this->normalizarClave((string) ($fila['establecimiento'] ?? ''));
+                $codigoEstablecimiento = $this->normalizarClave((string) ($fila['codigo_establecimiento'] ?? ''));
+
+                $validador = Validator::make([
+                    'nombre' => $nombre,
+                    'apellido' => $apellido,
+                    'rut' => $rut,
+                    'email' => $email,
+                    'rol' => $rol,
+                    'profesion' => $profesion,
+                    'especialidad' => $especialidad,
+                    'horas_semana' => $horasSemana !== '' ? $horasSemana : null,
+                    'usuario' => $usuarioLogin,
+                    'horario' => $horario,
+                ], [
+                    'nombre' => 'required|string|max:50',
+                    'apellido' => 'required|string|max:50',
+                    'rut' => ['required', 'string', 'max:12', new RutValido()],
+                    'email' => 'required|email|max:100',
+                    'rol' => 'required|in:Administrador,Usuario',
+                    'profesion' => 'nullable|string|max:80',
+                    'especialidad' => 'nullable|string|max:100',
+                    'horas_semana' => 'nullable|integer|min:1|max:44',
+                    'usuario' => 'nullable|string|max:30',
+                    'horario' => 'nullable|string|max:60',
+                ], $this->mensajesValidacion(), $this->nombresCampos());
+
+                if ($validador->fails()) {
+                    $errores[] = 'Fila ' . $linea . ': ' . implode(' ', $validador->errors()->all());
+
+                    continue;
+                }
+
+                $establecimiento = $establecimientosPorNombre->get($nombreEstablecimiento)
+                    ?? ($codigoEstablecimiento !== '' ? $establecimientosPorCodigo->get($codigoEstablecimiento) : null);
+
+                if (!$establecimiento && $rol !== 'Administrador') {
+                    $errores[] = 'Fila ' . $linea . ': el establecimiento "' . trim((string) ($fila['establecimiento'] ?? '')) . '" no existe en el catálogo.';
+
+                    continue;
+                }
+
+                $existenteId = $usuariosPorRut->get($this->normalizarRutComparacion($rut));
+                $existente = $existenteId ? Usuario::find($existenteId) : null;
+
+                $emailEnUso = Usuario::where('email', $email)
+                    ->when($existente, fn ($q) => $q->where('id', '!=', $existente->id))
+                    ->exists();
+
+                if ($emailEnUso) {
+                    $errores[] = 'Fila ' . $linea . ': el correo ' . $email . ' ya pertenece a otra cuenta.';
+
+                    continue;
+                }
+
+                if ($usuarioLogin === '') {
+                    $usuarioLogin = $existente?->usuario
+                        ?: Str::limit(Str::slug(strstr($email, '@', true), '.'), 30, '');
+                }
+
+                $usuarioEnUso = Usuario::where('usuario', $usuarioLogin)
+                    ->when($existente, fn ($q) => $q->where('id', '!=', $existente->id))
+                    ->exists();
+
+                if ($usuarioEnUso) {
+                    $errores[] = 'Fila ' . $linea . ': el nombre de usuario "' . $usuarioLogin . '" ya está registrado.';
+
+                    continue;
+                }
+
+                $disponibilidad = ($dias === [] && $horario === '') ? null : [
+                    'dias' => $dias,
+                    'horario' => $horario !== '' ? $horario : null,
+                ];
+
+                if ($existente) {
+                    $existente->nombre = $nombre;
+                    $existente->apellido = $apellido;
+                    $existente->email = $email;
+                    $existente->usuario = $usuarioLogin;
+                    $existente->rol = $rol;
+                    if ($rol !== 'Administrador' || $establecimiento !== null) {
+                        $existente->establecimiento_id = $establecimiento?->id;
+                    }
+                    $existente->profesion = $profesion !== '' ? $profesion : null;
+                    $existente->especialidad = $especialidad !== '' ? $especialidad : null;
+                    $existente->horas_semana = $horasSemana !== '' ? (int) $horasSemana : null;
+                    $existente->disponibilidad = $disponibilidad;
+
+                    if ($estado !== null) {
+                        $existente->estado = $estado;
+                    }
+
+                    $existente->save();
+                    $actualizados++;
+
+                    continue;
+                }
+
+                $nuevo = new Usuario();
+                $nuevo->nombre = $nombre;
+                $nuevo->apellido = $apellido;
+                $nuevo->rut = $rut;
+                $nuevo->usuario = $usuarioLogin;
+                $nuevo->email = $email;
+                $nuevo->password = Hash::make($rut);
+                $nuevo->rol = $rol;
+                $nuevo->estado = $estado ?? true;
+                $nuevo->establecimiento_id = $establecimiento?->id;
+                $nuevo->profesion = $profesion !== '' ? $profesion : null;
+                $nuevo->especialidad = $especialidad !== '' ? $especialidad : null;
+                $nuevo->horas_semana = $horasSemana !== '' ? (int) $horasSemana : null;
+                $nuevo->disponibilidad = $disponibilidad;
+                $nuevo->save();
+
+                $usuariosPorRut->put($this->normalizarRutComparacion($rut), $nuevo->id);
+
+                $creados++;
+            }
+
+            if ($errores !== []) {
+                DB::rollBack();
+
+                return back()
+                    ->with('error', 'No se importó ningún registro porque se encontraron errores. Corrige el archivo y vuelve a intentarlo.')
+                    ->with('import_errores', array_slice($errores, 0, 50))
+                    ->with('import_total', count($errores));
+            }
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            report($e);
+
+            return back()->with('error', 'Ocurrió un error al importar. No se guardó ningún cambio.');
+        }
+
+        Bitacora::registrar(
+            'Importación',
+            'Usuarios',
+            'Importó el catálogo de profesionales: ' . $creados . ' creados y ' . $actualizados . ' actualizados'
+        );
+
+        return redirect()->route('usuarios')
+            ->with('success', 'Importación completada: ' . $creados . ' creados y ' . $actualizados . ' actualizados.');
+    }
+
+    /** Lee el archivo y devuelve filas asociativas con el número de línea original. */
+    private function leerFilasCatalogo(string $ruta, string $extension): array
+    {
+        $matriz = [];
+
+        if ($extension === 'xlsx') {
+            $matriz = IOFactory::load($ruta)->getActiveSheet()->toArray(null, true, true, false);
+        } else {
+            $contenido = (string) file_get_contents($ruta);
+            $contenido = preg_replace('/^\xEF\xBB\xBF/', '', $contenido);
+            $lineas = preg_split('/\r\n|\n|\r/', (string) $contenido);
+
+            $primera = $lineas[0] ?? '';
+            $delimitador = substr_count($primera, ';') > substr_count($primera, ',') ? ';' : ',';
+
+            foreach ($lineas as $linea) {
+                // Se conservan las líneas vacías para que el número informado
+                // en los errores coincida con el del archivo original.
+                $matriz[] = str_getcsv($linea, $delimitador);
+            }
+        }
+
+        return $this->asociarColumnas($matriz);
+    }
+
+    /** Convierte la matriz en filas con encabezados normalizados. */
+    private function asociarColumnas(array $matriz): array
+    {
+        $alias = [
+            'correo' => 'email',
+            'jornada' => 'horas_semana',
+            'horas' => 'horas_semana',
+            'codigo' => 'codigo_establecimiento',
+            'tipo_de_establecimiento' => 'tipo_establecimiento',
+        ];
+
+        $encabezados = null;
+        $filas = [];
+
+        foreach ($matriz as $indice => $fila) {
+            $valores = array_map(fn ($v) => trim((string) $v), $fila);
+
+            if (implode('', $valores) === '') {
+                continue;
+            }
+
+            if ($encabezados === null) {
+                $encabezados = array_map(function ($valor) use ($alias) {
+                    $clave = $this->normalizarClave($valor);
+
+                    return $alias[$clave] ?? $clave;
+                }, $valores);
+
+                continue;
+            }
+
+            $asociada = ['_linea' => $indice + 1];
+
+            foreach ($encabezados as $posicion => $columna) {
+                if ($columna === '') {
+                    continue;
+                }
+
+                $asociada[$columna] = $valores[$posicion] ?? '';
+            }
+
+            $filas[] = $asociada;
+        }
+
+        return $filas;
+    }
+
+    private function normalizarClave(string $valor): string
+    {
+        $valor = strtolower(Str::ascii(trim($valor)));
+
+        return trim((string) preg_replace('/[^a-z0-9]+/', '_', $valor), '_');
+    }
+
+    /** Deja solo dígitos y dígito verificador para comparar RUT con o sin puntos. */
+    private function normalizarRutComparacion(?string $rut): string
+    {
+        return strtolower((string) preg_replace('/[^0-9kK]/', '', (string) $rut));
+    }
+
+    /** Convierte "lun, mar, mié" en los códigos guardados en el JSON. */
+    private function parsearDiasDisponibilidad(string $valor): array
+    {
+        $mapa = [
+            'lun' => 'lun', 'lunes' => 'lun',
+            'mar' => 'mar', 'martes' => 'mar',
+            'mie' => 'mie', 'miercoles' => 'mie',
+            'jue' => 'jue', 'jueves' => 'jue',
+            'vie' => 'vie', 'viernes' => 'vie',
+            'sab' => 'sab', 'sabado' => 'sab',
+            'dom' => 'dom', 'domingo' => 'dom',
+        ];
+
+        $partes = preg_split('/[_,;|\/\s]+/', $this->normalizarClave($valor));
+
+        $dias = [];
+
+        foreach ((array) $partes as $parte) {
+            if (isset($mapa[$parte]) && !in_array($mapa[$parte], $dias, true)) {
+                $dias[] = $mapa[$parte];
+            }
+        }
+
+        return $dias;
+    }
+
+    private function parsearEstado(string $valor): ?bool
+    {
+        $valor = $this->normalizarClave($valor);
+
+        if (in_array($valor, ['activo', 'activa', 'si', '1', 'true'], true)) {
+            return true;
+        }
+
+        if (in_array($valor, ['inactivo', 'inactiva', 'no', '0', 'false'], true)) {
+            return false;
+        }
+
+        return null;
+    }
+
+    /** Normaliza los días y el horario de disponibilidad en un solo arreglo. */
+    private function armarDisponibilidad(Request $request): ?array
+    {
+        $dias = array_values(array_unique((array) $request->input('disponibilidad_dias', [])));
+        $horario = trim((string) $request->input('disponibilidad_horario', ''));
+
+        if ($dias === [] && $horario === '') {
+            return null;
+        }
+
+        return [
+            'dias' => $dias,
+            'horario' => $horario !== '' ? $horario : null,
+        ];
+    }
+
     /** Mensajes de validación en español para los formularios de usuarios. */
     private function mensajesValidacion(): array
     {
@@ -429,6 +874,12 @@ public function actualizar(Request $request, $id)
             'image' => 'La foto debe ser una imagen.',
             'mimes' => 'La foto debe ser JPG o PNG.',
             'foto.max' => 'La foto no puede pesar más de 2 MB.',
+            'horas_semana.integer' => 'La jornada semanal debe ser un número entero.',
+            'horas_semana.min' => 'La jornada semanal debe ser de al menos 1 hora.',
+            'horas_semana.max' => 'La jornada semanal no puede superar las 44 horas.',
+            'disponibilidad_dias.array' => 'La disponibilidad seleccionada no es válida.',
+            'disponibilidad_dias.*.in' => 'Uno de los días de disponibilidad no es válido.',
+            'disponibilidad_horario.max' => 'El horario de disponibilidad no puede tener más de 60 caracteres.',
         ];
     }
 
@@ -443,6 +894,11 @@ public function actualizar(Request $request, $id)
             'email' => 'correo',
             'rol' => 'rol',
             'establecimiento_id' => 'establecimiento',
+            'profesion' => 'profesión',
+            'especialidad' => 'especialidad',
+            'horas_semana' => 'jornada semanal',
+            'disponibilidad_dias' => 'disponibilidad',
+            'disponibilidad_horario' => 'horario de disponibilidad',
         ];
     }
 

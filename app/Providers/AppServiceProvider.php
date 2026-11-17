@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Agenda;
 use App\Models\AsignacionHora;
 use App\Models\Bitacora;
 use App\Models\Consulta;
@@ -38,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         Consulta::observe(BitacoraObserver::class);
         AsignacionHora::observe(BitacoraObserver::class);
         Establecimiento::observe(BitacoraObserver::class);
+        Agenda::observe(BitacoraObserver::class);
 
         // Notificaciones: avisar cuando una tarea asignada se completa.
         AsignacionHora::updated(function (AsignacionHora $asignacion) {

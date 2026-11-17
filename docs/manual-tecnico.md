@@ -58,7 +58,10 @@ Todas las rutas internas están dentro de `Route::middleware('auth')`. Las de ad
 | `/login` | POST | Público, con rate limit |
 | `/dashboard` | GET | Autenticado (usuario es redirigido a mis consultas) |
 | `/mis-consultas` | GET | Autenticado |
+| `/mi-agenda` | GET | Autenticado (solo la agenda propia, lectura) |
 | `/asignacion-horas` | GET | Autenticado (admin ve todo; usuario solo lo propio) |
+| `/programacion-anual` | GET/POST | Administrador |
+| `/agendas*` | GET/POST/PUT/DELETE | Administrador |
 | `/perfil`, `/perfil/foto` | GET/PUT/POST | Autenticado |
 | `/usuarios*` | GET/POST/PUT/PATCH | Administrador |
 | `/roles` | GET | Administrador |
@@ -69,7 +72,7 @@ Todas las rutas internas están dentro de `Route::middleware('auth')`. Las de ad
 | `/alertas` | GET | Administrador |
 | `/alertas/{regla}`, `/alertas/evaluar` | PUT/POST | Administrador |
 
-Defensa en profundidad: además del middleware, `UserController`, `ConsultaController`, `ExportacionController`, `ConfiguracionController`, `NotificacionController` y `AlertaController` verifican el rol y responden `403` cuando corresponde.
+Defensa en profundidad: además del middleware, `UserController`, `ConsultaController`, `ExportacionController`, `ConfiguracionController`, `NotificacionController`, `AlertaController`, `ProgramacionAnualController` y `AgendaController` verifican el rol y responden `403` cuando corresponde.
 
 ### Login
 
@@ -87,14 +90,18 @@ Defensa en profundidad: además del middleware, `UserController`, `ConsultaContr
 | `tipos_actividad` | Clasificación del catálogo (consulta médica, prestación preventiva, capacitación, etc.) |
 | `actividades` | Catálogo de actividades: tipo, código único, nombre único, establecimiento opcional y estado activo |
 | `asignacion_horas` | Programación mensual: usuario, actividad del catálogo, mes, año, horas programadas/ejecutadas, fecha límite |
-| `consultas` | Registro legado de consultas por usuario (meta mensual, realizadas y horas); no está conectado a `asignacion_horas` |
+| `agendas` | Bloques semanales recurrentes por usuario, mes y año: actividad, día de la semana, hora inicio/fin y cupos |
+| `consultas` | Metas mensuales de consultas por usuario (nombre, meta, realizadas); se administran desde Usuarios y se muestran en Mis consultas. No se conecta con `asignacion_horas` |
 | `notificaciones` | Avisos por usuario, leída/no leída |
 | `reglas_alerta` | Reglas del motor de alertas: clave, tipo, parámetros JSON y estado activo |
+| `alertas_generadas` | Historial de alertas disparadas: regla, referencia, período, valores y estado del correo |
 | `bitacoras` | Auditoría de acciones |
 | `configuraciones` | Parámetros del sistema (clave/valor) |
 | `sessions`, `cache`, `jobs` | Infraestructura Laravel |
 
 Restricción relevante: `asignacion_horas` tiene índice único (`usuario_id`, `actividad_id`, `mes`, `anio`), por lo que un profesional puede tener **varias actividades distintas en el mismo mes**, pero no la misma actividad duplicada. `actividad_id` es obligatorio (FK `restrictOnDelete`).
+
+Agendas: `agendas` tiene índice único (`usuario_id`, `anio`, `mes`, `dia_semana`, `hora_inicio`) y valida en el controlador que dos bloques del mismo profesional no se superpongan (`hora_inicio`/`hora_fin`). Las horas y cupos del mes se calculan con `Agenda::ocurrenciasEnMes()`, `duracionHoras()` y `horasDelMes()`, sin guardar totales. Los cambios de agenda se auditan con `BitacoraObserver` (módulo «Agendas»).
 
 Catálogo (MI1):
 - `actividades.establecimiento_id` nulo significa que la actividad está disponible en toda la red; si tiene valor, solo se ofrece a usuarios de ese establecimiento (`Actividad::disponibleEn()`).
@@ -110,6 +117,8 @@ Las migraciones reconstruyen el esquema completo en una base vacía. Las piezas 
 - `2026_09_24_175513_create_consultas_table` — crea la tabla base si no existe (en instalaciones históricas se omite).
 - `2026_10_29_120000_add_email_and_establecimiento_id_to_usuarios_table` — agrega correo y establecimiento con FK si faltan.
 - `2026_10_29_120100_add_horas_to_consultas_table` — agrega horas programadas/ejecutadas si faltan.
+- `2026_11_12_120000_create_agendas_table` — crea los bloques de agenda con sus claves foráneas e índices.
+- `2026_11_12_130000_drop_establecimiento_from_agendas_table` — quita el establecimiento del bloque (el campo se eliminó del módulo).
 
 Reglas de operación:
 
@@ -162,10 +171,18 @@ Dos servicios se reparten la evaluación:
 
 - **`App\Services\MotorNotificaciones`** — reglas de plazo (`por_vencer`, `vencida`) y aviso de tarea completada. Se dispara al crear/actualizar una `AsignacionHora` y al renderizar la barra superior o el menú lateral. Lee `dias` y los indicadores `activa` de `tarea_por_vencer` y `tarea_vencida`; si una regla está inactiva, no genera ese tipo.
 - **`App\Services\MotorAlertas`** — reglas de brecha (`brecha_mensual`, `establecimiento_bajo`, `sin_ejecucion`). Evalúa solo reglas activas y omite los tipos de plazo.
+- **`App\Services\RegistroAlertas`** — deja cada alerta nueva en `alertas_generadas` y decide si corresponde enviar correo.
 
 Período evaluado por las reglas de brecha: el mes anterior si tiene asignaciones; si no, el mes en curso desde el día 20. `sin_ejecucion` revisa los N meses cerrados anteriores al mes en curso.
 
-Cada aviso se crea con `firstOrCreate` por administrador, tipo y referencia (`brecha_mensual_AAAA_M`, `establecimiento_bajo_AAAA_M`, `sin_ejecucion_AAAA_M`), por lo que reevaluar no duplica notificaciones. Solo se notifica a cuentas con `rol = Administrador` y `estado = true`.
+Cada aviso se crea con `firstOrCreate` por administrador, tipo y referencia (`brecha_mensual_AAAA_M`, `establecimiento_bajo_AAAA_M`, `sin_ejecucion_AAAA_M`), por lo que reevaluar no duplica notificaciones. Solo se notifica a cuentas con `rol = Administrador` y `estado = true`. El historial (`alertas_generadas`) se registra una sola vez por aviso nuevo, con la referencia (`tipo#origen#id`), período, valor, umbral y estado del correo (`sin_correo`, `sin_configurar`, `sin_destinatarios`, `enviado`, `error`).
+
+### Historial y envío por correo
+
+- El correo solo se envía en evaluaciones explícitas: `php artisan alertas:evaluar` o el botón **Evaluar ahora**. La revisión al abrir páginas y al crear/editar tareas registra el aviso en el sistema, pero no envía correo.
+- El canal se configura en `/configuracion` con `alertas_correo_activo` y `alertas_correo_destinatarios` (direcciones separadas por comas, punto y coma o espacios; cada una se valida). Si la lista está vacía se usan los correos de las cuentas `Administrador` activas.
+- El mensaje usa `App\Mail\AlertaMail` y la vista `emails.alerta`, con la configuración `MAIL_*` del `.env`. Con `MAIL_MAILER=log` queda en `storage/logs/laravel.log`.
+- `/alertas` muestra el historial (últimas 25 alertas), el total generado, el estado del canal con sus destinatarios y la fecha de la última evaluación.
 
 ### Evaluación programada
 
@@ -173,13 +190,17 @@ Cada aviso se crea con `firstOrCreate` por administrador, tipo y referencia (`br
 php artisan alertas:evaluar
 ```
 
-El comando ejecuta `MotorAlertas::evaluar()` y `MotorNotificaciones::revisarVencimientos()`, e informa cuántas notificaciones nuevas creó. Está registrado en `routes/console.php` como tarea diaria a las 07:00 (`America/Santiago`). En el servidor debe existir la entrada de cron de Laravel; sin ella la evaluación diaria no ocurre:
+El comando ejecuta `MotorAlertas::evaluar('programada', true)` y `MotorNotificaciones::revisarVencimientos(true, true)`, guarda la fecha y el origen de la última evaluación e informa cuántas notificaciones nuevas creó. Está registrado en `routes/console.php` como tarea diaria a las 07:00 (`America/Santiago`). En el servidor debe existir la entrada de cron de Laravel; sin ella la evaluación diaria no ocurre:
 
 ```cron
 * * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-El botón **Evaluar ahora** de `/alertas` y la carga de `/notificaciones` también disparan la evaluación. No hay envío por correo ni push: los avisos solo aparecen en la campana y en `/notificaciones`.
+El botón **Evaluar ahora** de `/alertas` hace lo mismo con origen `manual` y muestra cuántos correos salieron. La carga de `/notificaciones` y de los menús también revisa vencimientos, pero sin enviar correo. No hay notificación push.
+
+### Zona horaria
+
+La base de datos guarda los timestamps en **UTC** (`config/app.php`); la hora de Chile se aplica al mostrar datos, al calcular vencimientos y al programar tareas (`America/Santiago`). No cambies `app.timezone` sin migrar los registros existentes.
 
 ## 8. Assets locales
 
@@ -241,13 +262,13 @@ php artisan test
 
 `alertas:evaluar` es idempotente: la segunda ejecución seguida debe informar 0 notificaciones nuevas. Para probar el acceso, entrar como administrador a `/alertas` (200) y como usuario estándar (403).
 
-Las pruebas automáticas actuales son las de ejemplo de Laravel. Para pruebas de acceso con base de datos, usar una base MySQL de prueba creada con `php artisan migrate --seed`; no apuntar las pruebas a la base operativa.
+Las pruebas automáticas incluyen `tests/Feature/CharterVerificacionTest.php`, que cubre la matriz anual de programación, la carga de 12 meses y los bloques de semáforo por profesional y brecha de prestaciones del dashboard; y `tests/Feature/AgendaTest.php`, que cubre alta, edición, eliminación, permisos, solapes, disponibilidad de la actividad y cálculo de horas por ocurrencias. Usan SQLite en memoria (`phpunit.xml`), por lo que no tocan la base operativa.
 
 ## 12. Problemas conocidos
 
+- La agenda usa un supuesto funcional pendiente de validar con la DAS: bloques semanales recurrentes por mes con actividad y cupos. No genera automáticamente tareas en `asignacion_horas` ni descuenta horas ejecutadas; el cálculo de horas del mes incluye todos los días de la semana del período, sin descontar feriados.
 - Una tarea por profesional, actividad y mes (índice único).
-- Sin serie histórica de 12 meses ni gráficos en el dashboard.
-- La brecha de prestaciones (volumen de atenciones) no está implementada; solo se calcula la brecha de horas.
-- Las alertas no se envían por correo ni push; requieren cron con `schedule:run` para evaluarse a diario.
-- KPI-2: 15 establecimientos registrados frente a 16 mencionados en el documento del proyecto.
-- `app/Models/ExportacionController.php` es un archivo duplicado sin uso; se puede eliminar en una limpieza posterior.
+- Dos bloques de agenda del mismo profesional no pueden superponerse el mismo día; el control se hace en el controlador y se refuerza con un índice único por hora de inicio.
+- El envío de alertas por correo es opcional y depende de la configuración `MAIL_*`; no hay notificación push. La evaluación diaria requiere cron con `schedule:run`.
+- KPI-2: 15 establecimientos registrados frente a 16 mencionados en el documento del proyecto. Falta que la contraparte DAS confirme el establecimiento restante; no se debe inventar para no distorsionar los indicadores.
+- La brecha de prestaciones usa la meta mensual vigente de cada consulta, porque las consultas no guardan período histórico.
