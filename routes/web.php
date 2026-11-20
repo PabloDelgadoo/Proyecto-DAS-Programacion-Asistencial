@@ -13,6 +13,7 @@ use App\Http\Controllers\MiCumplimientoController;
 use App\Http\Controllers\MisConsultasController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\ProgramacionAnualController;
+use App\Http\Controllers\RegistroDiarioController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,11 @@ Route::middleware('auth')->group(function () {
 
     // Agenda propia del profesional: bloques semanales del mes, solo lectura.
     Route::get('/mi-agenda', [AgendaController::class, 'miAgenda'])->name('mi-agenda');
+
+    // Registro diario de horas del trabajador
+    Route::get('/registro-diario', [RegistroDiarioController::class, 'index'])->name('registro-diario.index');
+    Route::post('/registro-diario', [RegistroDiarioController::class, 'store'])->name('registro-diario.store');
+    Route::delete('/registro-diario/{registro}', [RegistroDiarioController::class, 'destroy'])->name('registro-diario.destroy');
 
     Route::get('/perfil', fn () => view('perfil'))->name('perfil');
     Route::put('/perfil', [UserController::class, 'actualizarPerfil'])->name('perfil.actualizar');

@@ -70,10 +70,16 @@
                 </h2>
                 <p class="mt-0.5 text-[12.5px] text-slate-500">{{ $agendaHoy['fecha'] }}</p>
             </div>
-            <a href="{{ route('mi-agenda') }}"
-               class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
-                <i class="bi bi-calendar3"></i> Ver mi agenda del mes
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('registro-diario.index') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-teal-700">
+                    <i class="bi bi-pencil-square"></i> Registrar mis horas de hoy
+                </a>
+                <a href="{{ route('mi-agenda') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+                    <i class="bi bi-calendar3"></i> Ver mi agenda del mes
+                </a>
+            </div>
         </div>
 
         @if($agendaHoy['bloques']->isEmpty())
