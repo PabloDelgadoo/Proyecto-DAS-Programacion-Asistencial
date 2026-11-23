@@ -77,6 +77,76 @@
     </div>
 </div>
 
+{{-- Semáforo de cumplimiento personal (tareas del mes actual) --}}
+@php
+    $s = $semaforo ?? null;
+    $tonosSemaforo = [
+        'verde' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+        'amarillo' => 'border-amber-200 bg-amber-50 text-amber-700',
+        'rojo' => 'border-rose-200 bg-rose-50 text-rose-700',
+        'sin' => 'border-slate-200 bg-slate-100 text-slate-600',
+    ];
+    $etiquetasSemaforo = ['verde' => 'En verde', 'amarillo' => 'En amarillo', 'rojo' => 'En rojo', 'sin' => 'Sin tareas'];
+    $coloresLuz = ['rojo' => '#ef4444', 'amarillo' => '#f59e0b', 'verde' => '#22c55e'];
+@endphp
+@if($s)
+<div class="mb-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+        <div>
+            <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                <i class="bi bi-stoplights text-teal-600"></i>
+                Mi semáforo de cumplimiento
+            </h2>
+            <p class="mt-0.5 text-[12.5px] text-slate-500">
+                Horas ejecutadas de tus tareas de {{ $s['periodo'] }}.
+            </p>
+        </div>
+        <span class="inline-flex items-center rounded-md border px-2.5 py-1 text-[10px] font-extrabold uppercase {{ $tonosSemaforo[$s['estado']] }}">
+            {{ $etiquetasSemaforo[$s['estado']] }}
+        </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-6 px-6 py-5">
+        <div class="flex flex-col gap-2 rounded-2xl bg-slate-900 p-3"
+             role="img" aria-label="Semáforo {{ $etiquetasSemaforo[$s['estado']] }}">
+            @foreach(['rojo', 'amarillo', 'verde'] as $luz)
+                <span class="h-3 w-3 rounded-full"
+                      style="background: {{ $coloresLuz[$luz] }}; opacity: {{ $s['estado'] === $luz ? '1' : '.2' }};"></span>
+            @endforeach
+        </div>
+
+        <div class="min-w-[220px] flex-1">
+            <span class="font-mono-das block text-[28px] font-black leading-none text-slate-900">{{ $s['porcentaje'] }}%</span>
+            <p class="mt-2 text-[13px] text-slate-600">{{ $s['mensaje'] }}</p>
+            @if($s['tareas'] > 0)
+                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-500">
+                    <span>Horas: <strong class="text-slate-700">{{ number_format($s['ejecutadas'], 1, ',', '.') }} de {{ number_format($s['programadas'], 1, ',', '.') }} h</strong></span>
+                    <span>A esta altura del mes deberías llevar cerca del <strong class="text-slate-700">{{ $s['esperado'] }}%</strong></span>
+                </div>
+            @endif
+            <p class="mt-2 text-[11px] text-slate-400">
+                Verde: {{ $s['umbrales']['verde'] }}% o más · Amarillo: {{ $s['umbrales']['amarillo'] }}% a {{ $s['umbrales']['verde'] - 1 }}% · Rojo: menos de {{ $s['umbrales']['amarillo'] }}%
+            </p>
+        </div>
+
+        @if($s['tareas'] > 0)
+            <div class="flex flex-col gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mis tareas del mes</span>
+                <span class="flex items-center gap-2 text-[12.5px] text-slate-600">
+                    <span class="h-2.5 w-2.5 rounded-full" style="background:#22c55e"></span>{{ $s['conteo']['verde'] }} en verde
+                </span>
+                <span class="flex items-center gap-2 text-[12.5px] text-slate-600">
+                    <span class="h-2.5 w-2.5 rounded-full" style="background:#f59e0b"></span>{{ $s['conteo']['amarillo'] }} en amarillo
+                </span>
+                <span class="flex items-center gap-2 text-[12.5px] text-slate-600">
+                    <span class="h-2.5 w-2.5 rounded-full" style="background:#ef4444"></span>{{ $s['conteo']['rojo'] }} en rojo
+                </span>
+            </div>
+        @endif
+    </div>
+</div>
+@endif
+
 <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
         <div>
