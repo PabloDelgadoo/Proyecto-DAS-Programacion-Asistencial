@@ -703,7 +703,33 @@ class AgendaController extends Controller
 
         $porDia = $agendas->groupBy('dia_semana');
 
-        return view('mi_agenda', compact('agendas', 'porDia', 'totales', 'anio', 'mes'));
+        // Calendario del mes: semanas de lunes a domingo con los bloques de cada día.
+        $hoy = Carbon::now('America/Santiago')->startOfDay();
+        $primero = Carbon::create($anio, $mes, 1, 0, 0, 0, 'America/Santiago');
+        $inicio = $primero->copy()->startOfWeek(Carbon::MONDAY);
+        $fin = $primero->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
+
+        $semanas = [];
+        for ($fecha = $inicio->copy(); $fecha->lte($fin); $fecha->addDay()) {
+            $delMes = $fecha->month === $mes;
+            $bloques = $delMes ? $porDia->get($fecha->isoWeekday(), collect()) : collect();
+
+            $semanas[$fecha->copy()->startOfWeek(Carbon::MONDAY)->toDateString()][] = [
+                'fecha' => $fecha->copy(),
+                'del_mes' => $delMes,
+                'es_hoy' => $fecha->isSameDay($hoy),
+                'fin_de_semana' => $fecha->isoWeekday() >= 6,
+                'bloques' => $bloques,
+                'horas' => round($bloques->sum(fn (Agenda $bloque) => $bloque->duracionHoras()), 2),
+            ];
+        }
+        $semanas = array_values($semanas);
+
+        $diasConAtencion = collect($semanas)->flatten(1)
+            ->filter(fn ($dia) => $dia['del_mes'] && $dia['bloques']->isNotEmpty())
+            ->count();
+
+        return view('mi_agenda', compact('agendas', 'porDia', 'totales', 'anio', 'mes', 'semanas', 'diasConAtencion'));
     }
 
     private function validar(Request $request): array

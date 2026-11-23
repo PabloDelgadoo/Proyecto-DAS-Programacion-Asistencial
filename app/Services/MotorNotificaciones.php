@@ -300,6 +300,82 @@ class MotorNotificaciones
         );
     }
 
+    /**
+     * Avisa cuando el trabajador completó todas las horas programadas del mes.
+     * Le llega a él y a los administradores, una sola vez por mes.
+     * Por cada tarea se cuenta como máximo lo programado, así una tarea
+     * con horas de más no tapa a otra que esté atrasada.
+     */
+    public static function revisarMesCumplido(int $usuarioId, int $mes, int $anio): bool
+    {
+        try {
+            $usuario = Usuario::find($usuarioId);
+
+            if (!$usuario || $usuario->rol !== 'Usuario' || !$usuario->estado) {
+                return false;
+            }
+
+            $tareas = AsignacionHora::where('usuario_id', $usuarioId)
+                ->where('mes', $mes)
+                ->where('anio', $anio)
+                ->get();
+
+            $programadas = (float) $tareas->sum('horas_programadas');
+            $cumplidas = (float) $tareas->sum(
+                fn (AsignacionHora $t) => min((float) $t->horas_ejecutadas, (float) $t->horas_programadas)
+            );
+
+            if ($programadas <= 0 || $cumplidas < $programadas) {
+                return false;
+            }
+
+            $meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+                'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+            $periodo = ($meses[$mes] ?? 'el mes') . ' ' . $anio;
+            $clave = $anio * 100 + $mes;
+
+            $aviso = Notificacion::firstOrCreate(
+                [
+                    'usuario_id' => $usuarioId,
+                    'tipo' => 'mes_cumplido',
+                    'referencia_tipo' => 'cumplimiento_mensual',
+                    'referencia_id' => $clave,
+                ],
+                [
+                    'titulo' => '¡Cumpliste tus horas del mes!',
+                    'mensaje' => mb_substr('Completaste las ' . self::horas($programadas) . ' programadas de '
+                        . $periodo . ' en tus ' . $tareas->count() . ' tareas. ¡Buen trabajo!', 0, 255),
+                    'url' => route('registro-diario.index'),
+                ]
+            );
+
+            $nombre = trim($usuario->nombre . ' ' . $usuario->apellido);
+
+            foreach (Usuario::where('rol', 'Administrador')->where('estado', true)->pluck('id') as $adminId) {
+                Notificacion::firstOrCreate(
+                    [
+                        'usuario_id' => $adminId,
+                        'tipo' => 'mes_cumplido',
+                        'referencia_tipo' => 'mes_cumplido_' . $clave,
+                        'referencia_id' => $usuarioId,
+                    ],
+                    [
+                        'titulo' => 'Profesional cumplió sus horas del mes',
+                        'mensaje' => mb_substr($nombre . ' completó las ' . self::horas($programadas)
+                            . ' programadas de ' . $periodo . '.', 0, 255),
+                        'url' => route('asignacion-horas.index'),
+                    ]
+                );
+            }
+
+            return $aviso->wasRecentlyCreated;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
     private static function periodo(AsignacionHora $asignacion): string
     {
         $meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',

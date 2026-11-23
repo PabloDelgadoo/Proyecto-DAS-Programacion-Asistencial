@@ -62,6 +62,10 @@
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('mi-agenda*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-calendar-week w-4 text-center"></i> Mi agenda
                     </a>
+                    <a href="{{ route('registro-diario.index') }}"
+                       class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('registro-diario*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
+                        <i class="bi bi-pencil-square w-4 text-center"></i> Registro diario
+                    </a>
                     <a href="{{ route('notificaciones.index') }}"
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('notificaciones*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-bell w-4 text-center"></i> Notificaciones

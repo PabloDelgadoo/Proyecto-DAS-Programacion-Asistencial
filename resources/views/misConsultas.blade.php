@@ -38,6 +38,123 @@
 @endsection
 
 @section('content')
+@php
+    $agendaHoy = $agendaHoy ?? ['fecha' => '', 'bloques' => collect(), 'horas' => 0, 'cupos' => 0];
+    $semaforo = $semaforo ?? null;
+    $estadoBloque = [
+        'terminado' => ['Terminado', 'border-slate-200 bg-slate-100 text-slate-500'],
+        'en_curso' => ['En curso', 'border-teal-200 bg-teal-50 text-teal-700'],
+        'pendiente' => ['Pendiente', 'border-amber-200 bg-amber-50 text-amber-700'],
+    ];
+    $luz = [
+        'rojo' => 'bg-rose-500',
+        'amarillo' => 'bg-amber-400',
+        'verde' => 'bg-emerald-500',
+    ];
+    $textoColor = [
+        'rojo' => 'text-rose-600',
+        'amarillo' => 'text-amber-600',
+        'verde' => 'text-emerald-600',
+        'sin' => 'text-slate-400',
+    ];
+@endphp
+
+<div class="mb-4 grid gap-4 lg:grid-cols-3">
+    {{-- Lo que tiene que hacer hoy --}}
+    <div id="agenda-hoy" class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div>
+                <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                    <i class="bi bi-calendar-check text-teal-600"></i>
+                    Hoy en tu agenda
+                </h2>
+                <p class="mt-0.5 text-[12.5px] text-slate-500">{{ $agendaHoy['fecha'] }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('registro-diario.index') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-teal-700">
+                    <i class="bi bi-pencil-square"></i> Registrar mis horas de hoy
+                </a>
+                <a href="{{ route('mi-agenda') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+                    <i class="bi bi-calendar3"></i> Ver mi agenda del mes
+                </a>
+            </div>
+        </div>
+
+        @if($agendaHoy['bloques']->isEmpty())
+            <div class="px-6 py-10 text-center">
+                <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[22px] text-slate-300">
+                    <i class="bi bi-calendar-x"></i>
+                </span>
+                <h3 class="mt-3 text-[15px] font-bold text-slate-700">Hoy no tienes bloques de atención</h3>
+                <p class="mx-auto mt-1 max-w-md text-[12.5px] text-slate-500">
+                    Revisa tu agenda del mes para ver los próximos días con atención.
+                </p>
+            </div>
+        @else
+            <div class="divide-y divide-slate-100">
+                @foreach($agendaHoy['bloques'] as $bloque)
+                    @php [$estadoTexto, $estadoClase] = $estadoBloque[$bloque['estado']]; @endphp
+                    <div class="flex flex-wrap items-center gap-4 px-6 py-3 {{ $bloque['estado'] === 'en_curso' ? 'bg-teal-50/60' : '' }}">
+                        <span class="font-mono-das min-w-[110px] text-[13px] font-bold text-teal-700">
+                            {{ $bloque['inicio'] }} – {{ $bloque['fin'] }}
+                        </span>
+                        <span class="flex-1 text-[13px] font-semibold text-slate-800">{{ $bloque['actividad'] }}</span>
+                        <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                            <i class="bi bi-ticket-perforated"></i>
+                            {{ $bloque['cupos'] }} {{ $bloque['cupos'] === 1 ? 'cupo' : 'cupos' }}
+                        </span>
+                        <span class="inline-flex items-center rounded-md border px-2.5 py-1 text-[10px] font-extrabold uppercase {{ $estadoClase }}">
+                            {{ $estadoTexto }}
+                        </span>
+                    </div>
+                @endforeach
+            </div>
+            <div class="flex flex-wrap gap-4 border-t border-slate-100 bg-slate-50 px-6 py-3 text-[12px] text-slate-500">
+                <span><strong class="font-mono-das text-slate-700">{{ number_format($agendaHoy['horas'], 1, ',', '.') }} h</strong> de atención hoy</span>
+                <span><strong class="font-mono-das text-slate-700">{{ $agendaHoy['cupos'] }}</strong> {{ $agendaHoy['cupos'] === 1 ? 'cupo' : 'cupos' }} en total</span>
+            </div>
+        @endif
+    </div>
+
+    {{-- Semáforo de cumplimiento personal --}}
+    @if($semaforo)
+        <div id="mi-semaforo" class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                <i class="bi bi-stoplights text-teal-600"></i>
+                Mi semáforo de cumplimiento
+            </h2>
+            <p class="mt-0.5 text-[12.5px] text-slate-500">Horas ejecutadas de tus tareas de {{ $semaforo['periodo'] }}</p>
+
+            <div class="mt-4 flex items-center gap-4">
+                <div class="flex flex-col gap-1.5 rounded-xl bg-slate-800 p-2">
+                    @foreach(['rojo', 'amarillo', 'verde'] as $c)
+                        <span class="h-4 w-4 rounded-full {{ $semaforo['estado'] === $c ? $luz[$c] : 'bg-slate-700' }}"></span>
+                    @endforeach
+                </div>
+                <div>
+                    <span class="font-mono-das block text-[28px] font-black leading-none {{ $textoColor[$semaforo['estado']] }}">
+                        {{ $semaforo['tareas'] > 0 ? $semaforo['porcentaje'] . '%' : '—' }}
+                    </span>
+                    <p class="mt-1 text-[12px] text-slate-600">{{ $semaforo['mensaje'] }}</p>
+                </div>
+            </div>
+
+            @if($semaforo['tareas'] > 0)
+                <div class="mt-4 space-y-1 text-[12px] text-slate-500">
+                    <p>Horas: <strong class="font-mono-das text-slate-700">{{ number_format($semaforo['ejecutadas'], 1, ',', '.') }} de {{ number_format($semaforo['programadas'], 1, ',', '.') }} h</strong></p>
+                    <p>A esta altura del mes deberías llevar cerca del <strong class="font-mono-das text-slate-700">{{ $semaforo['esperado'] }}%</strong></p>
+                    <p>Tareas: {{ $semaforo['conteo']['verde'] }} en verde · {{ $semaforo['conteo']['amarillo'] }} en amarillo · {{ $semaforo['conteo']['rojo'] }} en rojo</p>
+                </div>
+                <p class="mt-3 border-t border-slate-100 pt-2 text-[11px] text-slate-400">
+                    Verde: {{ $semaforo['umbrales']['verde'] }}% o más · Amarillo: {{ $semaforo['umbrales']['amarillo'] }}% a {{ $semaforo['umbrales']['verde'] - 1 }}% · Rojo: menos de {{ $semaforo['umbrales']['amarillo'] }}%
+                </p>
+            @endif
+        </div>
+    @endif
+</div>
+
 <div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Consultas asignadas</p>
@@ -76,76 +193,6 @@
         </p>
     </div>
 </div>
-
-{{-- Semáforo de cumplimiento personal (tareas del mes actual) --}}
-@php
-    $s = $semaforo ?? null;
-    $tonosSemaforo = [
-        'verde' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-        'amarillo' => 'border-amber-200 bg-amber-50 text-amber-700',
-        'rojo' => 'border-rose-200 bg-rose-50 text-rose-700',
-        'sin' => 'border-slate-200 bg-slate-100 text-slate-600',
-    ];
-    $etiquetasSemaforo = ['verde' => 'En verde', 'amarillo' => 'En amarillo', 'rojo' => 'En rojo', 'sin' => 'Sin tareas'];
-    $coloresLuz = ['rojo' => '#ef4444', 'amarillo' => '#f59e0b', 'verde' => '#22c55e'];
-@endphp
-@if($s)
-<div class="mb-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
-        <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-bold text-slate-900">
-                <i class="bi bi-stoplights text-teal-600"></i>
-                Mi semáforo de cumplimiento
-            </h2>
-            <p class="mt-0.5 text-[12.5px] text-slate-500">
-                Horas ejecutadas de tus tareas de {{ $s['periodo'] }}.
-            </p>
-        </div>
-        <span class="inline-flex items-center rounded-md border px-2.5 py-1 text-[10px] font-extrabold uppercase {{ $tonosSemaforo[$s['estado']] }}">
-            {{ $etiquetasSemaforo[$s['estado']] }}
-        </span>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-6 px-6 py-5">
-        <div class="flex flex-col gap-2 rounded-2xl bg-slate-900 p-3"
-             role="img" aria-label="Semáforo {{ $etiquetasSemaforo[$s['estado']] }}">
-            @foreach(['rojo', 'amarillo', 'verde'] as $luz)
-                <span class="h-3 w-3 rounded-full"
-                      style="background: {{ $coloresLuz[$luz] }}; opacity: {{ $s['estado'] === $luz ? '1' : '.2' }};"></span>
-            @endforeach
-        </div>
-
-        <div class="min-w-[220px] flex-1">
-            <span class="font-mono-das block text-[28px] font-black leading-none text-slate-900">{{ $s['porcentaje'] }}%</span>
-            <p class="mt-2 text-[13px] text-slate-600">{{ $s['mensaje'] }}</p>
-            @if($s['tareas'] > 0)
-                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-500">
-                    <span>Horas: <strong class="text-slate-700">{{ number_format($s['ejecutadas'], 1, ',', '.') }} de {{ number_format($s['programadas'], 1, ',', '.') }} h</strong></span>
-                    <span>A esta altura del mes deberías llevar cerca del <strong class="text-slate-700">{{ $s['esperado'] }}%</strong></span>
-                </div>
-            @endif
-            <p class="mt-2 text-[11px] text-slate-400">
-                Verde: {{ $s['umbrales']['verde'] }}% o más · Amarillo: {{ $s['umbrales']['amarillo'] }}% a {{ $s['umbrales']['verde'] - 1 }}% · Rojo: menos de {{ $s['umbrales']['amarillo'] }}%
-            </p>
-        </div>
-
-        @if($s['tareas'] > 0)
-            <div class="flex flex-col gap-1.5">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mis tareas del mes</span>
-                <span class="flex items-center gap-2 text-[12.5px] text-slate-600">
-                    <span class="h-2.5 w-2.5 rounded-full" style="background:#22c55e"></span>{{ $s['conteo']['verde'] }} en verde
-                </span>
-                <span class="flex items-center gap-2 text-[12.5px] text-slate-600">
-                    <span class="h-2.5 w-2.5 rounded-full" style="background:#f59e0b"></span>{{ $s['conteo']['amarillo'] }} en amarillo
-                </span>
-                <span class="flex items-center gap-2 text-[12.5px] text-slate-600">
-                    <span class="h-2.5 w-2.5 rounded-full" style="background:#ef4444"></span>{{ $s['conteo']['rojo'] }} en rojo
-                </span>
-            </div>
-        @endif
-    </div>
-</div>
-@endif
 
 <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">

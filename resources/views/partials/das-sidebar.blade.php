@@ -44,6 +44,9 @@
                     <a href="{{ route('mi-agenda') }}" class="ds-link {{ request()->is('mi-agenda*') ? 'active' : '' }}">
                         <i class="bi bi-calendar-week"></i>Mi agenda
                     </a>
+                    <a href="{{ route('registro-diario.index') }}" class="ds-link {{ request()->is('registro-diario*') ? 'active' : '' }}">
+                        <i class="bi bi-pencil-square"></i>Registro diario
+                    </a>
                     <a href="{{ route('notificaciones.index') }}" class="ds-link {{ request()->is('notificaciones*') ? 'active' : '' }}">
                         <i class="bi bi-bell"></i>Notificaciones
                         @if(($notifNoLeidas ?? 0) > 0)
