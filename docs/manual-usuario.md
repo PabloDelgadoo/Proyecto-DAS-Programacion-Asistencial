@@ -25,8 +25,9 @@ Es la vista principal de seguimiento. Muestra:
 
 - **Indicadores de cobertura:** establecimientos con datos y profesionales con programación sobre el total, con su porcentaje.
 - **Indicadores de volumen:** horas programadas, horas ejecutadas, tareas del período y brecha total de horas.
-- **Panel de atención prioritaria:** muestra hasta cinco **brechas urgentes** (tareas bajo el umbral amarillo, ordenadas de menor a mayor cumplimiento) y hasta cinco **tareas por vencer o vencidas** (pendientes con fecha límite dentro de los días de aviso configurados). Los contadores indican el total real del período.
+- **Panel de atención prioritaria:** muestra hasta cinco **brechas urgentes** (tareas bajo el umbral amarillo, ordenadas de menor a mayor cumplimiento), hasta cinco **tareas por vencer o vencidas** (pendientes con fecha límite dentro de los días de aviso configurados) y la **brecha de prestaciones** (meta mensual declarada vs. prestaciones realizadas). Los contadores indican el total real del período.
 - **Ranking por establecimiento:** tabla con profesionales, tareas, horas, brecha, porcentaje y estado por centro, ordenada de mayor a menor criticidad. Los establecimientos sin programación aparecen al final como «Sin datos».
+- **Ranking por profesional:** la misma tabla, pero por persona, para identificar quién requiere apoyo. Muestra solo a los profesionales con programación en el período filtrado.
 - **Semáforo general:** estado del cumplimiento del período seleccionado.
 - **Porcentaje de cumplimiento:** horas ejecutadas sobre horas programadas.
 - **Tabla de tareas:** profesional, RUT, establecimiento, tarea, período, horas y estado.
@@ -66,6 +67,8 @@ En **Configuración** se ajustan los umbrales del semáforo:
 
 El umbral verde debe ser mayor que el amarillo. Cada cambio queda registrado en la bitácora y se aplica de inmediato al dashboard y a los reportes.
 
+El mismo formulario incluye **Alertas por correo**: un interruptor para activar el envío y un campo con los destinatarios separados por comas. Si se deja vacío, se usan los correos de los administradores activos. Las direcciones inválidas se rechazan al guardar.
+
 ## 5. Asignación de tareas (administrador)
 
 Permite registrar la programación de un profesional para un mes y año:
@@ -79,11 +82,33 @@ El catálogo solo muestra actividades activas y disponibles para el establecimie
 
 El sistema calcula la brecha y el porcentaje de cumplimiento. Las tareas se pueden editar (horas) o quitar desde el listado y desde **Usuarios**. Las actividades se mantienen en el catálogo: si deja de usarse una, conviene desactivarla en lugar de eliminarla para no perder el historial.
 
-## 6. Consultas (administrador)
+### Programación anual (12 meses)
 
-Permite crear y gestionar consultas o requerimientos internos, asignarlos a un usuario y cambiar su estado y prioridad. Los cambios quedan en la bitácora.
+El menú **Programación anual** muestra una matriz con las horas comprometidas de cada profesional en los 12 meses del año seleccionado, con total anual, horas ejecutadas, brecha, porcentaje y semáforo. Se puede filtrar por establecimiento y año, y exportar el detalle a Excel con los mismos filtros.
 
-## 7. Notificaciones
+El botón **Cargar programación anual** permite definir en una sola operación las horas de un profesional en una actividad para varios meses. Los meses que se dejan en blanco o en cero no se crean; los meses que ya existían se actualizan y conservan sus horas ejecutadas. Cada alta o cambio queda registrado en la bitácora.
+
+## 6. Agendas (administrador)
+
+El menú **Agendas** permite definir la agenda semanal de cada profesional para un mes y año. Cada bloque de agenda representa una atención recurrente:
+
+- Profesional y actividad.
+- Día de la semana, hora de inicio y hora de término.
+- Cupos ofrecidos en cada ocurrencia del bloque.
+
+El bloque se repite todas las semanas del mes; por ejemplo, un bloque de jueves de 08:00 a 12:00 con 6 cupos genera 5 ocurrencias y 20 horas en enero de 2026. La pantalla muestra los indicadores del período (profesionales con agenda, bloques semanales, horas del mes y cupos del mes) y una tabla de carga por profesional que compara las horas semanales de agenda con las horas de contrato registradas.
+
+El sistema rechaza dos bloques del mismo profesional que se superpongan en el mismo día y período, y valida que la actividad esté activa. Los cambios quedan en la bitácora y el profesional ve su agenda en modo lectura en **Mi agenda**.
+
+> **Supuesto funcional:** la agenda se implementó con bloques semanales recurrentes por mes; todavía no genera automáticamente tareas de asignación ni descuenta horas ejecutadas. Debe validarse con la contraparte DAS.
+
+## 7. Consultas (administrador)
+
+Las consultas son metas mensuales de atenciones que el Administrador asigna a un usuario desde **Usuarios → Consultas**. Cada consulta tiene un nombre, una meta mensual y un avance de realizadas; no representan tareas ni horas, que se administran en Asignación de tareas.
+
+En la ventana **Consultas** de cada usuario se puede agregar una consulta nueva, editar su nombre, meta y realizadas, sumar una realizada con **+1 realizada** o quitarla. El usuario ve el resultado en **Mis consultas**, con su avance y estado (cumplida, en curso o sin avance). Los cambios quedan en la bitácora.
+
+## 8. Notificaciones
 
 La campana de la barra superior muestra avisos de:
 
@@ -112,11 +137,15 @@ Cada regla se puede activar o desactivar y guardar por separado. El botón **Eva
 
 Las reglas de brecha evalúan el mes anterior cuando tiene datos; si no, el mes en curso desde el día 20. Cada alerta se genera una sola vez por período.
 
-## 8. Bitácora (administrador)
+**Historial:** debajo de las reglas, la tabla **Historial de alertas generadas** muestra las últimas 25 alertas con fecha, regla, detalle, período y estado del correo (enviado, error, sin destinatarios o sin configuración). El encabezado indica cuántas alertas hay en total y cuándo fue la última evaluación.
 
-Registra automáticamente las acciones relevantes: creación, modificación y eliminación de usuarios, consultas, asignaciones y establecimientos, además de exportaciones y cambios de configuración.
+**Correo:** el envío se configura en **Configuración → Alertas por correo**. Se puede activar o desactivar y definir una lista de destinatarios separados por comas; si la lista queda vacía se usan los correos de los administradores activos. Con el correo desactivado, las alertas solo quedan como notificación en el sistema.
 
-## 9. Usuarios (administrador)
+## 9. Bitácora
+
+Registra automáticamente las acciones relevantes: creación, modificación y eliminación de usuarios, consultas, asignaciones y establecimientos, además de exportaciones y cambios de configuración. El Administrador ve toda la actividad; un Usuario ve únicamente la propia.
+
+## 10. Usuarios (administrador)
 
 Desde **Usuarios** se concentra toda la gestión de cuentas:
 
@@ -131,16 +160,18 @@ La tabla muestra una columna **Asignaciones** con las tareas (nombre y período 
 
 Las cuentas desactivadas conservan su historial pero no pueden iniciar sesión.
 
-## 10. Usuario estándar
+## 11. Usuario estándar
 
 Un usuario con rol **Usuario**:
 
-- Ingresa directamente a **Mis consultas**.
-- Puede revisar sus consultas asignadas.
+- Ingresa directamente a **Mi cumplimiento** (horas, brecha, semáforo y evolución de 12 meses).
+- Puede revisar su agenda mensual de atención en **Mi agenda** (solo lectura).
+- Puede revisar sus consultas asignadas en **Mis consultas**.
 - Puede ver y actualizar sus horas ejecutadas en **Asignación de Tareas**.
-- No accede a usuarios, configuración, bitácora ni exportaciones.
+- Recibe **Notificaciones** y puede revisar **Bitácora** con su propia actividad.
+- No accede a usuarios, establecimientos, configuración, roles, alertas ni exportaciones.
 
-## 11. Problemas frecuentes
+## 12. Problemas frecuentes
 
 | Mensaje | Causa | Solución |
 |---|---|---|
@@ -149,7 +180,7 @@ Un usuario con rol **Usuario**:
 | “Correo electrónico o contraseña incorrectos” | Datos mal ingresados o RUT distinto al registrado | Verificar el correo y el RUT registrado |
 | No aparecen datos en el dashboard | No hay registros para los filtros | Limpiar filtros o cargar la programación del período |
 
-## 12. Recomendaciones de uso
+## 13. Recomendaciones de uso
 
 - Cargar la programación mensual antes del cierre del mes.
 - Revisar el dashboard al menos una vez por semana para detectar brechas a tiempo.

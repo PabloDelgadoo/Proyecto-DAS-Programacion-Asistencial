@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Actividad;
 use App\Models\AsignacionHora;
+use App\Models\RegistroHora;
 use App\Models\TipoActividad;
 use App\Models\Usuario;
+use App\Services\MotorNotificaciones;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AsignacionHorasController extends Controller
@@ -154,15 +157,35 @@ class AsignacionHorasController extends Controller
             ]);
         }
 
-        $asignacion->horas_ejecutadas = (float) $asignacion->horas_ejecutadas + $horas;
-        $asignacion->save();
+        $hoy = now('America/Santiago')->toDateString();
+
+        if (RegistroHora::where('usuario_id', Auth::id())->whereDate('fecha', $hoy)->sum('horas') + $horas > RegistroDiarioController::MAX_HORAS_DIA) {
+            throw ValidationException::withMessages([
+                'horas' => 'En un día no puedes registrar más de ' . RegistroDiarioController::MAX_HORAS_DIA . ' horas.',
+            ]);
+        }
+
+        DB::transaction(function () use ($asignacion, $horas, $hoy) {
+            // Queda también en el registro diario, con la fecha de hoy
+            RegistroHora::create([
+                'usuario_id' => Auth::id(),
+                'asignacion_hora_id' => $asignacion->id,
+                'fecha' => $hoy,
+                'horas' => $horas,
+            ]);
+
+            $asignacion->horas_ejecutadas = (float) $asignacion->horas_ejecutadas + $horas;
+            $asignacion->save();
+        });
 
         $tarea = $asignacion->actividad?->nombre ?? 'la tarea';
+        $mensaje = 'Registraste ' . number_format($horas, 2, ',', '.') . ' h en «' . $tarea . '».';
 
-        return back()->with(
-            'success',
-            'Registraste ' . number_format($horas, 2, ',', '.') . ' h en «' . $tarea . '».'
-        );
+        if (MotorNotificaciones::revisarMesCumplido((int) Auth::id(), (int) $asignacion->mes, (int) $asignacion->anio)) {
+            $mensaje .= ' ¡Con esto cumpliste todas tus horas del mes!';
+        }
+
+        return back()->with('success', $mensaje);
     }
 
     public function store(Request $request)
@@ -217,7 +240,7 @@ class AsignacionHorasController extends Controller
             ->with('success', 'Tarea asignada correctamente.');
     }
 
-    public function destroy(Request $request, $id)
+    public function destroy(Request $request, Usuario $usuario)
     {
         abort_unless(
             auth()->user()?->rol === 'Administrador',
@@ -225,13 +248,10 @@ class AsignacionHorasController extends Controller
         );
 
         $datos = $request->validate([
-            'asignacion_id' => 'required|exists:asignacion_horas,id',
+            'asignacion_id' => 'required|integer|exists:asignacion_horas,id',
         ]);
 
-        $asignacion = AsignacionHora::where('id', $datos['asignacion_id'])
-            ->where('usuario_id', $id)
-            ->firstOrFail();
-
+        $asignacion = $usuario->asignacionesHoras()->findOrFail($datos['asignacion_id']);
         $asignacion->delete();
 
         return back()->with('success', 'Tarea eliminada correctamente.');

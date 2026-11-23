@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Actividad;
+use App\Models\Agenda;
 use App\Models\AsignacionHora;
 use App\Models\Bitacora;
 use App\Models\Consulta;
@@ -42,6 +43,10 @@ class BitacoraObserver
         'horas_programadas' => 'Horas programadas',
         'horas_ejecutadas' => 'Horas ejecutadas',
         'fecha_limite' => 'Fecha límite',
+        'dia_semana' => 'Día de la semana',
+        'hora_inicio' => 'Hora de inicio',
+        'hora_fin' => 'Hora de término',
+        'cupos' => 'Cupos',
         'codigo' => 'Código',
         'asunto' => 'Asunto',
         'descripcion' => 'Descripción',
@@ -189,6 +194,7 @@ class BitacoraObserver
             $modelo instanceof Consulta => 'Consultas',
             $modelo instanceof AsignacionHora => 'Asignación de tareas',
             $modelo instanceof Establecimiento => 'Establecimientos',
+            $modelo instanceof Agenda => 'Agendas',
             default => class_basename($modelo),
         };
     }
@@ -218,6 +224,16 @@ class BitacoraObserver
 
         if ($modelo instanceof Establecimiento) {
             return 'el establecimiento «' . $modelo->nombre . '»';
+        }
+
+        if ($modelo instanceof Agenda) {
+            $periodo = (self::MESES[(int) $modelo->mes] ?? $modelo->mes) . ' ' . $modelo->anio;
+            $dia = Agenda::DIAS[(int) $modelo->dia_semana] ?? 'día ' . $modelo->dia_semana;
+            $inicio = substr((string) $modelo->hora_inicio, 0, 5);
+            $fin = substr((string) $modelo->hora_fin, 0, 5);
+
+            return 'el bloque de agenda de ' . $this->nombreUsuario($modelo->usuario_id)
+                . ' (' . $dia . ' ' . $inicio . '–' . $fin . ', ' . $periodo . ')';
         }
 
         return 'el registro #' . $modelo->getKey();
@@ -251,6 +267,8 @@ class BitacoraObserver
                 'usuario_id', 'asignado_a', 'solicitante_id' => $this->nombreUsuario($valor),
                 'prioridad' => ucfirst((string) $valor),
                 'mes' => self::MESES[(int) $valor] ?? (string) $valor,
+                'dia_semana' => Agenda::DIAS[(int) $valor] ?? (string) $valor,
+                'hora_inicio', 'hora_fin' => substr((string) $valor, 0, 5),
                 'fecha_limite' => Carbon::parse($valor)->format('d/m/Y'),
                 'horas_programadas', 'horas_ejecutadas' => number_format((float) $valor, 2, ',', '.') . ' h',
                 'foto_perfil' => 'Imagen cargada',

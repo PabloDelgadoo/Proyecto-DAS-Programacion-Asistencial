@@ -83,19 +83,21 @@
         @php
             $umbralAmarillo = old('semaforo_umbral_amarillo', $valores['semaforo_umbral_amarillo'] ?? 50);
             $umbralVerde = old('semaforo_umbral_verde', $valores['semaforo_umbral_verde'] ?? 80);
+            $correoActivo = old('alertas_correo_activo', $valores['alertas_correo_activo'] ?? '1') === '1';
+            $destinatariosTexto = old('alertas_correo_destinatarios', $valores['alertas_correo_destinatarios'] ?? '');
         @endphp
 
-        <section class="panel-das mb-4">
-            <div class="panel-head">
-                <div class="panel-icono"><i class="bi bi-stoplights"></i></div>
-                <div>
-                    <h2 class="panel-title">Umbrales del semáforo</h2>
-                    <p class="panel-sub">Define desde qué porcentaje el cumplimiento cambia de color.</p>
-                </div>
-            </div>
+        <form method="POST" action="{{ route('configuracion.update') }}">
+            @csrf
 
-            <form method="POST" action="{{ route('configuracion.update') }}">
-                @csrf
+            <section class="panel-das mb-4">
+                <div class="panel-head">
+                    <div class="panel-icono"><i class="bi bi-stoplights"></i></div>
+                    <div>
+                        <h2 class="panel-title">Umbrales del semáforo</h2>
+                        <p class="panel-sub">Define desde qué porcentaje el cumplimiento cambia de color.</p>
+                    </div>
+                </div>
 
                 <div class="p-4">
                     <div class="row g-4">
@@ -166,8 +168,53 @@
                         <i class="bi bi-save me-1"></i>Guardar cambios
                     </button>
                 </div>
-            </form>
-        </section>
+            </section>
+
+            <section class="panel-das mb-4">
+                <div class="panel-head">
+                    <div class="panel-icono"><i class="bi bi-envelope-at"></i></div>
+                    <div>
+                        <h2 class="panel-title">Alertas por correo</h2>
+                        <p class="panel-sub">Cada alerta nueva puede enviarse por correo a los responsables.</p>
+                    </div>
+                </div>
+
+                <div class="p-4">
+                    <div class="form-check form-switch mb-4">
+                        <input type="hidden" name="alertas_correo_activo" value="0">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               role="switch"
+                               id="alertas_correo_activo"
+                               name="alertas_correo_activo"
+                               value="1"
+                               @checked($correoActivo)>
+                        <label class="form-check-label" for="alertas_correo_activo">
+                            Enviar las alertas por correo electrónico
+                        </label>
+                    </div>
+
+                    <label for="alertas_correo_destinatarios" class="form-label">Destinatarios</label>
+                    <input type="text"
+                           class="form-control"
+                           id="alertas_correo_destinatarios"
+                           name="alertas_correo_destinatarios"
+                           value="{{ $destinatariosTexto }}"
+                           placeholder="jefe.programacion@das.cl, referente.rrhh@das.cl">
+                    <div class="form-text mt-2">
+                        Separa los correos con coma. Si lo dejas vacío, las alertas llegan al correo de los
+                        administradores activos. El envío depende del servidor de correo configurado en el sistema
+                        (variables MAIL_* del archivo .env).
+                    </div>
+                </div>
+
+                <div class="panel-pie">
+                    <button type="submit" class="btn btn-das">
+                        <i class="bi bi-save me-1"></i>Guardar cambios
+                    </button>
+                </div>
+            </section>
+        </form>
 
         <p class="nota-ayuda mb-0">
             <i class="bi bi-info-circle me-1"></i>

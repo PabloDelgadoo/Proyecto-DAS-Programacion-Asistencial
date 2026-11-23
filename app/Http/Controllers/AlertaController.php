@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AlertaGenerada;
 use App\Models\Bitacora;
+use App\Models\Configuracion;
 use App\Models\ReglaAlerta;
 use App\Services\MotorAlertas;
 use App\Services\MotorNotificaciones;
+use App\Services\RegistroAlertas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -17,7 +20,23 @@ class AlertaController extends Controller
 
         $reglas = ReglaAlerta::orderBy('id')->get();
 
-        return view('alertas', compact('reglas'));
+        $historial = AlertaGenerada::with('regla')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(25)
+            ->get();
+
+        $totalAlertas = AlertaGenerada::count();
+
+        return view('alertas', [
+            'reglas' => $reglas,
+            'historial' => $historial,
+            'totalAlertas' => $totalAlertas,
+            'correoActivo' => RegistroAlertas::correoActivo(),
+            'destinatarios' => RegistroAlertas::destinatarios(),
+            'ultimaEvaluacion' => Configuracion::obtener('alertas_ultima_evaluacion'),
+            'ultimaEvaluacionOrigen' => Configuracion::obtener('alertas_ultima_evaluacion_origen'),
+        ]);
     }
 
     public function update(Request $request, ReglaAlerta $regla)
@@ -80,8 +99,8 @@ class AlertaController extends Controller
     {
         $this->soloAdministrador();
 
-        $creadas = MotorAlertas::evaluar();
-        MotorNotificaciones::revisarVencimientos();
+        $creadas = MotorAlertas::evaluar('manual', true);
+        MotorNotificaciones::revisarVencimientos(true, true);
 
         Bitacora::registrar(
             'Alerta',
@@ -89,12 +108,22 @@ class AlertaController extends Controller
             'Evaluó las reglas de alerta: ' . $creadas . ' notificación(es) nueva(s)'
         );
 
-        return redirect()->route('alertas.index')->with(
-            'success',
-            $creadas > 0
-                ? 'Se generaron ' . $creadas . ' notificación(es) nueva(s).'
-                : 'No hubo alertas nuevas para el período evaluado.'
-        );
+        $enviados = AlertaGenerada::whereBetween('created_at', [
+            now('America/Santiago')->startOfDay()->utc(),
+            now('America/Santiago')->endOfDay()->utc(),
+        ])
+            ->where('correo_estado', 'enviado')
+            ->count();
+
+        $mensaje = $creadas > 0
+            ? 'Se generaron ' . $creadas . ' notificación(es) nueva(s).'
+            : 'No hubo alertas nuevas para el período evaluado.';
+
+        if ($enviados > 0) {
+            $mensaje .= ' Se enviaron ' . $enviados . ' correo(s) de aviso.';
+        }
+
+        return redirect()->route('alertas.index')->with('success', $mensaje);
     }
 
     private function soloAdministrador(): void

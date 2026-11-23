@@ -6,6 +6,7 @@ use App\Models\Bitacora;
 use App\Models\Configuracion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class ConfiguracionController extends Controller
 {
@@ -34,6 +35,8 @@ class ConfiguracionController extends Controller
         $datos = $request->validate([
             'semaforo_umbral_amarillo' => ['required', 'integer', 'min:1', 'max:99'],
             'semaforo_umbral_verde' => ['required', 'integer', 'min:2', 'max:100', 'gt:semaforo_umbral_amarillo'],
+            'alertas_correo_activo' => ['nullable', 'boolean'],
+            'alertas_correo_destinatarios' => ['nullable', 'string', 'max:500'],
         ], [
             'semaforo_umbral_amarillo.required' => 'Debes indicar el umbral amarillo.',
             'semaforo_umbral_amarillo.integer' => 'El umbral amarillo debe ser un número entero.',
@@ -46,17 +49,37 @@ class ConfiguracionController extends Controller
             'semaforo_umbral_verde.gt' => 'El umbral verde debe ser mayor que el umbral amarillo.',
         ]);
 
+        $correos = collect(preg_split('/[,;\s]+/', (string) ($datos['alertas_correo_destinatarios'] ?? '')))
+            ->map(fn ($correo) => trim((string) $correo))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $invalidos = $correos->reject(fn ($correo) => filter_var($correo, FILTER_VALIDATE_EMAIL));
+
+        if ($invalidos->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'alertas_correo_destinatarios' => 'Revisa estos correos: ' . $invalidos->implode(', ') . '.',
+            ]);
+        }
+
+        $correoActivo = $request->boolean('alertas_correo_activo');
+
         Configuracion::actualizar('semaforo_umbral_amarillo', (string) $datos['semaforo_umbral_amarillo']);
         Configuracion::actualizar('semaforo_umbral_verde', (string) $datos['semaforo_umbral_verde']);
+        Configuracion::actualizar('alertas_correo_activo', $correoActivo ? '1' : '0');
+        Configuracion::actualizar('alertas_correo_destinatarios', $correos->implode(', '));
 
         Bitacora::registrar(
             'Configuración',
             'Parámetros',
             'Actualizó los umbrales del semáforo: amarillo ' . $datos['semaforo_umbral_amarillo']
-                . '%, verde ' . $datos['semaforo_umbral_verde'] . '%'
+                . '%, verde ' . $datos['semaforo_umbral_verde'] . '%. Alertas por correo: '
+                . ($correoActivo ? 'activas' : 'desactivadas')
+                . ($correos->isEmpty() ? ' (sin destinatarios fijos)' : ' (' . $correos->count() . ' destinatario(s))')
         );
 
         return redirect()->route('configuracion.index')
-            ->with('success', 'Umbrales del semáforo actualizados correctamente.');
+            ->with('success', 'Configuración actualizada correctamente.');
     }
 }

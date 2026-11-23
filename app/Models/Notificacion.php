@@ -40,6 +40,7 @@ class Notificacion extends Model
     {
         return match ($this->tipo) {
             'completada' => ['icono' => 'bi-check2-circle', 'tono' => 'notif-verde'],
+            'mes_cumplido' => ['icono' => 'bi-trophy', 'tono' => 'notif-verde'],
             'asignada' => ['icono' => 'bi-clipboard-plus', 'tono' => 'notif-azul'],
             'aviso_semana' => ['icono' => 'bi-calendar-week', 'tono' => 'notif-amarillo'],
             'por_vencer' => ['icono' => 'bi-hourglass-split', 'tono' => 'notif-amarillo'],

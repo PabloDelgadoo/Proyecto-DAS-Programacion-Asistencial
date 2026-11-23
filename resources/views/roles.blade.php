@@ -10,16 +10,19 @@
         ['grupo' => 'Operación', 'modulo' => 'Asignación de tareas (ver)', 'admin' => true, 'usuario' => true, 'detalle' => 'El Usuario ve solo las tareas asignadas a su cuenta.'],
         ['grupo' => 'Operación', 'modulo' => 'Asignación de tareas (crear, editar, eliminar)', 'admin' => true, 'usuario' => false, 'detalle' => 'Solo el Administrador programa tareas y horarios.'],
         ['grupo' => 'Operación', 'modulo' => 'Mis consultas', 'admin' => true, 'usuario' => true, 'detalle' => 'Cada usuario ve las consultas asignadas a su cuenta.'],
+        ['grupo' => 'Operación', 'modulo' => 'Mi cumplimiento', 'admin' => false, 'usuario' => true, 'detalle' => 'Horas, brecha, semáforo mensual y evolución de 12 meses del propio usuario.'],
         ['grupo' => 'Operación', 'modulo' => 'Bitácora', 'admin' => true, 'usuario' => true, 'detalle' => 'El Administrador ve toda la actividad; el Usuario, solo la suya.'],
         ['grupo' => 'Operación', 'modulo' => 'Mi perfil', 'admin' => true, 'usuario' => true, 'detalle' => 'Cada usuario edita sus propios datos y foto.'],
 
         ['grupo' => 'Administración', 'modulo' => 'Usuarios: ver y editar', 'admin' => true, 'usuario' => false, 'detalle' => 'Incluye asignar el rol de cada cuenta.'],
         ['grupo' => 'Administración', 'modulo' => 'Usuarios: crear y activar/desactivar', 'admin' => true, 'usuario' => false, 'detalle' => 'Las cuentas nuevas nacen activas con el RUT como contraseña.'],
+        ['grupo' => 'Administración', 'modulo' => 'Catálogo profesional: importar y exportar', 'admin' => true, 'usuario' => false, 'detalle' => 'Carga masiva desde CSV/XLSX y descarga del catálogo completo.'],
+        ['grupo' => 'Administración', 'modulo' => 'Establecimientos', 'admin' => true, 'usuario' => false, 'detalle' => 'Tipo, código, comuna, dirección y estado activo de cada establecimiento.'],
         ['grupo' => 'Administración', 'modulo' => 'Consultas asignadas', 'admin' => true, 'usuario' => false, 'detalle' => 'Asignar, actualizar y quitar consultas.'],
         ['grupo' => 'Administración', 'modulo' => 'Roles y permisos', 'admin' => true, 'usuario' => false, 'detalle' => 'Esta página.'],
         ['grupo' => 'Administración', 'modulo' => 'Configuración', 'admin' => true, 'usuario' => false, 'detalle' => 'Parámetros del sistema y umbrales.'],
         ['grupo' => 'Administración', 'modulo' => 'Alertas', 'admin' => true, 'usuario' => false, 'detalle' => 'Reglas automáticas y evaluación de cumplimiento.'],
-        ['grupo' => 'Administración', 'modulo' => 'Notificaciones', 'admin' => true, 'usuario' => false, 'detalle' => 'Avisos generados por las alertas.'],
+        ['grupo' => 'Administración', 'modulo' => 'Notificaciones', 'admin' => true, 'usuario' => true, 'detalle' => 'Cada usuario ve los avisos que las alertas generan para su cuenta.'],
         ['grupo' => 'Administración', 'modulo' => 'Exportaciones (PDF y Excel)', 'admin' => true, 'usuario' => false, 'detalle' => 'Descarga de reportes de programación.'],
     ];
 
@@ -226,8 +229,13 @@
                         <tr class="transition-colors hover:bg-slate-50">
                             <td class="px-6 py-3 font-medium text-slate-700">{{ $permiso['modulo'] }}</td>
                             <td class="px-6 py-3 text-center">
-                                <i class="bi bi-check-circle-fill text-[16px] text-emerald-500"></i>
-                                <span class="sr-only">Permitido</span>
+                                @if($permiso['admin'])
+                                    <i class="bi bi-check-circle-fill text-[16px] text-emerald-500"></i>
+                                    <span class="sr-only">Permitido</span>
+                                @else
+                                    <i class="bi bi-dash-circle text-[16px] text-slate-400"></i>
+                                    <span class="sr-only">No permitido</span>
+                                @endif
                             </td>
                             <td class="px-6 py-3 text-center">
                                 @if($permiso['usuario'])

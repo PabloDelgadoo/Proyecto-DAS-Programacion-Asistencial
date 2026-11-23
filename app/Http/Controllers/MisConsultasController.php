@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Agenda;
 use App\Models\AsignacionHora;
 use App\Models\Configuracion;
 use App\Models\Consulta;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -45,22 +47,65 @@ class MisConsultasController extends Controller
 
         $hayFiltros = $buscar !== '' || $estado !== '';
 
-        // Tareas (asignaciones de horas) del usuario, para que las vea al entrar
-        $tareas = AsignacionHora::with('actividad')
-            ->where('usuario_id', $usuarioActual->id)
-            ->orderByDesc('anio')
-            ->orderByDesc('mes')
-            ->get();
+        // Solo se cuenta lo pendiente para enlazar a Asignación de Tareas;
+        // las tareas se muestran en su propia página, no aquí.
+        $tareasPendientes = AsignacionHora::where('usuario_id', $usuarioActual->id)
+            ->whereColumn('horas_ejecutadas', '<', 'horas_programadas')
+            ->count();
 
+        // Semáforo de cumplimiento personal del mes en curso.
+        $tareas = AsignacionHora::where('usuario_id', $usuarioActual->id)->get();
         $semaforo = $this->semaforoPersonal($tareas);
 
-        return view('misConsultas', compact('consultas', 'metricas', 'usuarioActual', 'hayFiltros', 'tareas', 'semaforo'));
+        // Lo que el profesional tiene que hacer hoy según su agenda.
+        $agendaHoy = $this->agendaDeHoy((int) $usuarioActual->id);
+
+        return view('misConsultas', compact(
+            'consultas', 'metricas', 'usuarioActual', 'hayFiltros', 'tareasPendientes', 'semaforo', 'agendaHoy'
+        ));
     }
 
     /**
-     * Semáforo de cumplimiento personal: compara las horas ejecutadas con las
-     * programadas en las tareas del mes actual, con los mismos umbrales del dashboard.
+     * Bloques de la agenda del profesional que corresponden al día de hoy.
      */
+    private function agendaDeHoy(int $usuarioId): array
+    {
+        $hoy = Carbon::now('America/Santiago');
+
+        $dias = [1 => 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+        $meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+            'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+        try {
+            $bloques = Agenda::with('actividad')
+                ->delUsuario($usuarioId)
+                ->delPeriodo($hoy->year, $hoy->month)
+                ->where('dia_semana', $hoy->isoWeekday())
+                ->orderBy('hora_inicio')
+                ->get();
+        } catch (\Throwable $e) {
+            report($e); // si falta la tabla, la página igual carga
+            $bloques = collect();
+        }
+
+        $horaActual = $hoy->format('H:i:s');
+
+        return [
+            'fecha' => ucfirst($dias[$hoy->isoWeekday()]) . ' ' . $hoy->day . ' de ' . $meses[$hoy->month],
+            'bloques' => $bloques->map(fn (Agenda $bloque) => [
+                'inicio' => substr((string) $bloque->hora_inicio, 0, 5),
+                'fin' => substr((string) $bloque->hora_fin, 0, 5),
+                'actividad' => $bloque->actividad?->nombre ?? 'Sin actividad',
+                'cupos' => (int) $bloque->cupos,
+                'horas' => $bloque->duracionHoras(),
+                'estado' => $horaActual >= (string) $bloque->hora_fin ? 'terminado'
+                    : ($horaActual >= (string) $bloque->hora_inicio ? 'en_curso' : 'pendiente'),
+            ]),
+            'horas' => round($bloques->sum(fn (Agenda $bloque) => $bloque->duracionHoras()), 2),
+            'cupos' => (int) $bloques->sum('cupos'),
+        ];
+    }
+
     private function semaforoPersonal($tareas): array
     {
         try {
@@ -73,7 +118,9 @@ class MisConsultasController extends Controller
         $delMes = $tareas->filter(fn ($t) => (int) $t->mes === $hoy->month && (int) $t->anio === $hoy->year);
 
         $programadas = (float) $delMes->sum('horas_programadas');
-        $ejecutadas = (float) $delMes->sum('horas_ejecutadas');
+        // Las horas que superan lo programado no suman: una tarea con horas de más
+        // no debe compensar a otra atrasada.
+        $ejecutadas = (float) $delMes->sum(fn ($t) => min((float) $t->horas_ejecutadas, (float) $t->horas_programadas));
         $porcentaje = $programadas > 0 ? (int) min(100, round($ejecutadas / $programadas * 100)) : 0;
 
         $color = fn (int $pct) => $pct >= $umbrales['verde'] ? 'verde' : ($pct >= $umbrales['amarillo'] ? 'amarillo' : 'rojo');

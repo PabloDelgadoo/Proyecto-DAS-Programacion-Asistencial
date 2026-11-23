@@ -59,9 +59,9 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Los timestamps se guardan en UTC (recomendación de Laravel) y la hora
+    | de Chile se aplica al mostrar datos y al programar tareas con
+    | America/Santiago. No cambiar este valor sin migrar los datos existentes.
     |
     */
 

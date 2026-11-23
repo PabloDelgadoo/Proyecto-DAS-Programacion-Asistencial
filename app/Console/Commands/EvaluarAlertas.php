@@ -14,8 +14,8 @@ class EvaluarAlertas extends Command
 
     public function handle(): int
     {
-        $creadas = MotorAlertas::evaluar();
-        MotorNotificaciones::revisarVencimientos();
+        $creadas = MotorAlertas::evaluar('programada', true);
+        MotorNotificaciones::revisarVencimientos(true, true);
 
         $this->info('Notificaciones nuevas: ' . $creadas);
 

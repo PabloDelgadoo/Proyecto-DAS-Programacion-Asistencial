@@ -104,11 +104,17 @@ class MotorNotificaciones
 
     /**
      * Revisa las tareas que están por vencer o vencidas.
-     * Se ejecuta como máximo una vez cada 5 minutos para no recargar el sistema.
+     * Se ejecuta como máximo una vez cada 5 minutos para no recargar el sistema,
+     * salvo en las evaluaciones programadas o manuales ($forzar).
+     *
+     * El correo solo se envía en esas evaluaciones explícitas ($enviarCorreo),
+     * nunca al abrir una página.
      */
-    public static function revisarVencimientos(): void
+    public static function revisarVencimientos(bool $forzar = false, bool $enviarCorreo = false): void
     {
-        if (!Cache::add('notificaciones_revision_vencimientos', true, now()->addMinutes(5))) {
+        $enCache = Cache::add('notificaciones_revision_vencimientos', true, now()->addMinutes(5));
+
+        if (!$enCache && !$forzar) {
             return;
         }
 
@@ -125,7 +131,7 @@ class MotorNotificaciones
                 ->reject(fn ($a) => self::completa($a->horas_ejecutadas, $a->horas_programadas));
 
             foreach ($pendientes as $asignacion) {
-                self::revisarVencimientoDe($asignacion, $hoy, $config);
+                self::revisarVencimientoDe($asignacion, $hoy, $config, $enviarCorreo);
                 self::avisarPlazoAlTrabajador($asignacion, $hoy, $config);
             }
         } catch (\Throwable $e) {
@@ -158,7 +164,7 @@ class MotorNotificaciones
     }
 
     /** Crea el aviso de "por vencer" o "vencida" para una tarea pendiente. */
-    private static function revisarVencimientoDe(AsignacionHora $asignacion, Carbon $hoy, array $config): void
+    private static function revisarVencimientoDe(AsignacionHora $asignacion, Carbon $hoy, array $config, bool $enviarCorreo = false): void
     {
         $fecha = Carbon::parse($asignacion->fecha_limite->toDateString(), self::ZONA)->startOfDay();
         $porcentaje = self::porcentaje($asignacion);
@@ -173,7 +179,9 @@ class MotorNotificaciones
                 'Tarea vencida',
                 'La tarea «' . self::nombreTarea($asignacion) . '» de ' . self::nombreUsuario($asignacion)
                     . ' venció el ' . $fecha->format('d/m/Y') . ' sin completarse (' . $porcentaje . '%).',
-                $asignacion
+                $asignacion,
+                'tarea_vencida',
+                $enviarCorreo
             );
         } else {
             if (!$config['por_vencer']) {
@@ -196,7 +204,9 @@ class MotorNotificaciones
                 'Tarea por vencer',
                 'La tarea «' . self::nombreTarea($asignacion) . '» de ' . self::nombreUsuario($asignacion)
                     . ' ' . $cuando . ' (' . $fecha->format('d/m/Y') . ') y lleva ' . $porcentaje . '%.',
-                $asignacion
+                $asignacion,
+                'tarea_por_vencer',
+                $enviarCorreo
             );
         }
     }
@@ -290,6 +300,82 @@ class MotorNotificaciones
         );
     }
 
+    /**
+     * Avisa cuando el trabajador completó todas las horas programadas del mes.
+     * Le llega a él y a los administradores, una sola vez por mes.
+     * Por cada tarea se cuenta como máximo lo programado, así una tarea
+     * con horas de más no tapa a otra que esté atrasada.
+     */
+    public static function revisarMesCumplido(int $usuarioId, int $mes, int $anio): bool
+    {
+        try {
+            $usuario = Usuario::find($usuarioId);
+
+            if (!$usuario || $usuario->rol !== 'Usuario' || !$usuario->estado) {
+                return false;
+            }
+
+            $tareas = AsignacionHora::where('usuario_id', $usuarioId)
+                ->where('mes', $mes)
+                ->where('anio', $anio)
+                ->get();
+
+            $programadas = (float) $tareas->sum('horas_programadas');
+            $cumplidas = (float) $tareas->sum(
+                fn (AsignacionHora $t) => min((float) $t->horas_ejecutadas, (float) $t->horas_programadas)
+            );
+
+            if ($programadas <= 0 || $cumplidas < $programadas) {
+                return false;
+            }
+
+            $meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+                'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+            $periodo = ($meses[$mes] ?? 'el mes') . ' ' . $anio;
+            $clave = $anio * 100 + $mes;
+
+            $aviso = Notificacion::firstOrCreate(
+                [
+                    'usuario_id' => $usuarioId,
+                    'tipo' => 'mes_cumplido',
+                    'referencia_tipo' => 'cumplimiento_mensual',
+                    'referencia_id' => $clave,
+                ],
+                [
+                    'titulo' => '¡Cumpliste tus horas del mes!',
+                    'mensaje' => mb_substr('Completaste las ' . self::horas($programadas) . ' programadas de '
+                        . $periodo . ' en tus ' . $tareas->count() . ' tareas. ¡Buen trabajo!', 0, 255),
+                    'url' => route('registro-diario.index'),
+                ]
+            );
+
+            $nombre = trim($usuario->nombre . ' ' . $usuario->apellido);
+
+            foreach (Usuario::where('rol', 'Administrador')->where('estado', true)->pluck('id') as $adminId) {
+                Notificacion::firstOrCreate(
+                    [
+                        'usuario_id' => $adminId,
+                        'tipo' => 'mes_cumplido',
+                        'referencia_tipo' => 'mes_cumplido_' . $clave,
+                        'referencia_id' => $usuarioId,
+                    ],
+                    [
+                        'titulo' => 'Profesional cumplió sus horas del mes',
+                        'mensaje' => mb_substr($nombre . ' completó las ' . self::horas($programadas)
+                            . ' programadas de ' . $periodo . '.', 0, 255),
+                        'url' => route('asignacion-horas.index'),
+                    ]
+                );
+            }
+
+            return $aviso->wasRecentlyCreated;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
     private static function periodo(AsignacionHora $asignacion): string
     {
         $meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
@@ -300,13 +386,24 @@ class MotorNotificaciones
 
     /* ----------------------------------------------------------------- */
 
-    /** Crea el aviso para cada administrador, solo si no lo tenía ya. */
-    private static function avisarAdministradores(string $tipo, string $titulo, string $mensaje, AsignacionHora $asignacion): void
-    {
+    /**
+     * Crea el aviso para cada administrador, solo si no lo tenía ya.
+     * Si la regla está en el catálogo ($reglaClave), la alerta queda en el historial
+     * y, en las evaluaciones explícitas, sale también por correo.
+     */
+    private static function avisarAdministradores(
+        string $tipo,
+        string $titulo,
+        string $mensaje,
+        AsignacionHora $asignacion,
+        ?string $reglaClave = null,
+        bool $enviarCorreo = false
+    ): void {
         $administradores = Usuario::where('rol', 'Administrador')->where('estado', true)->pluck('id');
+        $creadas = 0;
 
         foreach ($administradores as $adminId) {
-            Notificacion::firstOrCreate(
+            $notificacion = Notificacion::firstOrCreate(
                 [
                     'usuario_id' => $adminId,
                     'tipo' => $tipo,
@@ -319,7 +416,41 @@ class MotorNotificaciones
                     'url' => route('asignacion-horas.index'),
                 ]
             );
+
+            if ($notificacion->wasRecentlyCreated) {
+                $creadas++;
+            }
         }
+
+        if ($creadas === 0 || $reglaClave === null) {
+            return;
+        }
+
+        $regla = ReglaAlerta::where('clave', $reglaClave)->first();
+
+        if (!$regla) {
+            return;
+        }
+
+        RegistroAlertas::registrar(
+            $regla,
+            $tipo,
+            $titulo,
+            $mensaje,
+            route('asignacion-horas.index'),
+            $tipo . '#asignacion_horas#' . $asignacion->id,
+            'asignacion_horas',
+            (int) $asignacion->id,
+            sprintf('%04d-%02d', (int) $asignacion->anio, (int) $asignacion->mes),
+            $asignacion->fecha_limite
+                ? (float) now(self::ZONA)->startOfDay()->diffInDays(
+                    Carbon::parse($asignacion->fecha_limite->toDateString(), self::ZONA)->startOfDay(),
+                    false
+                )
+                : null,
+            (float) $regla->parametro('dias', 3),
+            $enviarCorreo
+        );
     }
 
     private static function completa($ejecutadas, $programadas): bool

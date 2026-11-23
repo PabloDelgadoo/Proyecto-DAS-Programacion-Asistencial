@@ -1,14 +1,19 @@
 <?php
 
 use App\Http\Controllers\AlertaController;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AsignacionHorasController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BitacoraController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\ConsultaController;
 use App\Http\Controllers\ExportacionController;
+use App\Http\Controllers\EstablecimientoController;
+use App\Http\Controllers\MiCumplimientoController;
 use App\Http\Controllers\MisConsultasController;
 use App\Http\Controllers\NotificacionController;
+use App\Http\Controllers\ProgramacionAnualController;
+use App\Http\Controllers\RegistroDiarioController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +28,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [UserController::class, 'dashboard'])->name('dashboard');
     Route::get('/bitacora', [BitacoraController::class, 'index'])->name('bitacora');
     Route::get('/mis-consultas', [MisConsultasController::class, 'index'])->name('mis-consultas');
+
+    // Cumplimiento propio del usuario: horas, brecha y evolución de 12 meses.
+    Route::get('/mi-cumplimiento', [MiCumplimientoController::class, 'index'])->name('mi-cumplimiento');
+
+    // Agenda propia del profesional: bloques semanales del mes, solo lectura.
+    Route::get('/mi-agenda', [AgendaController::class, 'miAgenda'])->name('mi-agenda');
+
+    // Registro diario de horas del trabajador
+    Route::get('/registro-diario', [RegistroDiarioController::class, 'index'])->name('registro-diario.index');
+    Route::post('/registro-diario', [RegistroDiarioController::class, 'store'])->name('registro-diario.store');
+    Route::delete('/registro-diario/{registro}', [RegistroDiarioController::class, 'destroy'])->name('registro-diario.destroy');
 
     Route::get('/perfil', fn () => view('perfil'))->name('perfil');
     Route::put('/perfil', [UserController::class, 'actualizarPerfil'])->name('perfil.actualizar');
@@ -44,10 +60,16 @@ Route::middleware('auth')->group(function () {
     Route::middleware('admin')->group(function () {
         Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios');
         Route::post('/usuarios', [UserController::class, 'store'])->name('usuarios.store');
+        Route::get('/usuarios/exportar', [UserController::class, 'exportarCatalogo'])->name('usuarios.exportar');
+        Route::post('/usuarios/importar', [UserController::class, 'importarCatalogo'])->name('usuarios.importar');
         Route::put('/usuarios/{id}', [UserController::class, 'actualizar'])->name('usuarios.actualizar');
         Route::patch('/usuarios/{usuario}/estado', [UserController::class, 'cambiarEstado'])->name('usuarios.estado');
         Route::patch('/usuarios/{usuario}/restablecer-password', [UserController::class, 'restablecerPassword'])->name('usuarios.restablecer-password');
         Route::get('/roles', [UserController::class, 'roles'])->name('roles');
+
+        Route::get('/establecimientos', [EstablecimientoController::class, 'index'])->name('establecimientos');
+        Route::post('/establecimientos', [EstablecimientoController::class, 'store'])->name('establecimientos.store');
+        Route::put('/establecimientos/{establecimiento}', [EstablecimientoController::class, 'actualizar'])->name('establecimientos.actualizar');
 
         Route::get('/configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
         Route::post('/configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
@@ -56,9 +78,19 @@ Route::middleware('auth')->group(function () {
         Route::put('/alertas/{regla}', [AlertaController::class, 'update'])->name('alertas.update');
         Route::post('/alertas/evaluar', [AlertaController::class, 'evaluar'])->name('alertas.evaluar');
 
+        // Programación anual: matriz de 12 meses y carga de horas comprometidas.
+        Route::get('/programacion-anual', [ProgramacionAnualController::class, 'index'])->name('programacion-anual.index');
+        Route::post('/programacion-anual', [ProgramacionAnualController::class, 'guardar'])->name('programacion-anual.guardar');
+
+        // Agendas: bloques semanales por profesional, mes y año.
+        Route::get('/agendas', [AgendaController::class, 'index'])->name('agendas.index');
+        Route::post('/agendas', [AgendaController::class, 'store'])->name('agendas.store');
+        Route::put('/agendas/{agenda}', [AgendaController::class, 'update'])->name('agendas.update');
+        Route::delete('/agendas/{agenda}', [AgendaController::class, 'destroy'])->name('agendas.destroy');
+
         Route::post('/asignacion-horas', [AsignacionHorasController::class, 'store'])->name('asignacion-horas.store');
         Route::put('/asignacion-horas/{asignacionHora}', [AsignacionHorasController::class, 'update'])->name('asignacion-horas.update');
-        Route::delete('/asignacion-horas/{asignacionHora}', [AsignacionHorasController::class, 'destroy'])->name('asignacion-horas.destroy');
+        Route::delete('/usuarios/{usuario}/asignaciones', [AsignacionHorasController::class, 'destroy'])->name('asignacion-horas.destroy');
 
         Route::post('/consultas', [ConsultaController::class, 'store'])->name('consultas.store');
         Route::put('/consultas/{consulta}', [ConsultaController::class, 'actualizar'])->name('consultas.actualizar');

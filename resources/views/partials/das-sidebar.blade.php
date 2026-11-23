@@ -25,6 +25,9 @@
                     <a href="{{ route('asignacion-horas.index') }}" class="ds-link {{ request()->is('asignacion-horas*') ? 'active' : '' }}">
                         <i class="bi bi-clock-history"></i>Asignación de Tareas
                     </a>
+                    <a href="{{ route('agendas.index') }}" class="ds-link {{ request()->is('agendas*') ? 'active' : '' }}">
+                        <i class="bi bi-calendar-week"></i>Agendas
+                    </a>
                 @endif
 
                 @if(Auth::user()?->rol === 'Usuario')
@@ -34,6 +37,15 @@
                     {{-- El usuario solo ve sus propias tareas y su propia actividad --}}
                     <a href="{{ route('asignacion-horas.index') }}" class="ds-link {{ request()->is('asignacion-horas*') ? 'active' : '' }}">
                         <i class="bi bi-clock-history"></i>Asignación de Tareas
+                    </a>
+                    <a href="{{ route('mi-cumplimiento') }}" class="ds-link {{ request()->is('mi-cumplimiento*') ? 'active' : '' }}">
+                        <i class="bi bi-graph-up-arrow"></i>Mi cumplimiento
+                    </a>
+                    <a href="{{ route('mi-agenda') }}" class="ds-link {{ request()->is('mi-agenda*') ? 'active' : '' }}">
+                        <i class="bi bi-calendar-week"></i>Mi agenda
+                    </a>
+                    <a href="{{ route('registro-diario.index') }}" class="ds-link {{ request()->is('registro-diario*') ? 'active' : '' }}">
+                        <i class="bi bi-pencil-square"></i>Registro diario
                     </a>
                     <a href="{{ route('notificaciones.index') }}" class="ds-link {{ request()->is('notificaciones*') ? 'active' : '' }}">
                         <i class="bi bi-bell"></i>Notificaciones
@@ -55,6 +67,9 @@
                 <div class="ds-sidebar-grupo">
                     <a href="{{ route('usuarios') }}" class="ds-link {{ request()->is('usuarios*') ? 'active' : '' }}">
                         <i class="bi bi-people"></i>Usuarios
+                    </a>
+                    <a href="{{ route('establecimientos') }}" class="ds-link {{ request()->is('establecimientos*') ? 'active' : '' }}">
+                        <i class="bi bi-building"></i>Establecimientos
                     </a>
                     <a href="{{ route('roles') }}" class="ds-link {{ request()->is('roles*') ? 'active' : '' }}">
                         <i class="bi bi-shield-lock"></i>Roles

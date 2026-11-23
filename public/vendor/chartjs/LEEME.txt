@@ -1,0 +1,7 @@
+Chart.js 4.4.6 (UMD, minificado)
+https://www.chartjs.org/ · Licencia MIT
+Descargado desde https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js
+
+Se sirve localmente (public/vendor/chartjs) para que el sistema funcione sin
+conexión a internet en el servidor de la DAS. Para actualizar, reemplazar
+chart.umd.min.js por la misma distribución de la versión nueva.
