@@ -95,6 +95,10 @@
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('establecimientos*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-building w-4 text-center"></i> Establecimientos
                     </a>
+                    <a href="{{ route('actividades') }}"
+                       class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('actividades*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
+                        <i class="bi bi-list-check w-4 text-center"></i> Actividades
+                    </a>
                     <a href="{{ route('roles') }}"
                        class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors {{ request()->is('roles*') ? 'bg-slate-800 font-semibold text-teal-400' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' }}">
                         <i class="bi bi-shield-lock w-4 text-center"></i> Roles

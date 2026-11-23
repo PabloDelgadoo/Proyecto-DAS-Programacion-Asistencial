@@ -8,6 +8,7 @@ use App\Models\AsignacionHora;
 use App\Models\Bitacora;
 use App\Models\Consulta;
 use App\Models\Establecimiento;
+use App\Models\TipoActividad;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -34,6 +35,8 @@ class BitacoraObserver
         'estado' => 'Estado',
         'establecimiento_id' => 'Establecimiento',
         'establecimiento' => 'Establecimiento',
+        'tipo_actividad_id' => 'Tipo de actividad',
+        'activo' => 'Estado',
         'foto_perfil' => 'Foto de perfil',
         'usuario_id' => 'Usuario',
         'meta_mensual' => 'Meta mensual',
@@ -194,6 +197,7 @@ class BitacoraObserver
             $modelo instanceof Consulta => 'Consultas',
             $modelo instanceof AsignacionHora => 'Asignación de tareas',
             $modelo instanceof Establecimiento => 'Establecimientos',
+            $modelo instanceof Actividad => 'Actividades',
             $modelo instanceof Agenda => 'Agendas',
             default => class_basename($modelo),
         };
@@ -224,6 +228,10 @@ class BitacoraObserver
 
         if ($modelo instanceof Establecimiento) {
             return 'el establecimiento «' . $modelo->nombre . '»';
+        }
+
+        if ($modelo instanceof Actividad) {
+            return 'la actividad «' . $modelo->nombre . '»';
         }
 
         if ($modelo instanceof Agenda) {
@@ -262,6 +270,8 @@ class BitacoraObserver
                 'estado' => (is_bool($valor) || is_numeric($valor))
                     ? (((bool) $valor) ? 'Activo' : 'Inactivo')
                     : ucfirst(str_replace('_', ' ', (string) $valor)),
+                'activo' => ((bool) $valor) ? 'Activa' : 'Inactiva',
+                'tipo_actividad_id' => TipoActividad::find($valor)?->nombre ?? ('#' . $valor),
                 'establecimiento_id' => Establecimiento::find($valor)?->nombre ?? ('#' . $valor),
                 'actividad_id' => Actividad::find($valor)?->nombre ?? ('#' . $valor),
                 'usuario_id', 'asignado_a', 'solicitante_id' => $this->nombreUsuario($valor),

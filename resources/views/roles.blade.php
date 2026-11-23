@@ -194,6 +194,101 @@
         </div>
     </div>
 
+    {{-- Cuentas y rol asignado --}}
+    <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div>
+                <h2 class="text-[15px] font-bold text-slate-900">Cuentas y rol asignado</h2>
+                <p class="mt-0.5 text-[12.5px] text-slate-500">
+                    Cambia el rol de cada cuenta. El sistema siempre debe conservar un administrador activo.
+                </p>
+            </div>
+            <span class="{{ $claseBadge }} shrink-0 border-slate-200 bg-slate-100 text-slate-600">
+                {{ $usuarios->count() }} {{ $usuarios->count() === 1 ? 'cuenta' : 'cuentas' }}
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[820px] border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-200 bg-slate-50 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+                        <th class="px-6 py-3 text-left">Profesional</th>
+                        <th class="px-6 py-3 text-left">Establecimiento</th>
+                        <th class="px-6 py-3 text-left">Estado</th>
+                        <th class="px-6 py-3 text-left">Rol actual</th>
+                        <th class="px-6 py-3 text-left">Cambiar rol</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100 text-[13px] text-slate-700">
+                    @forelse($usuarios as $usuario)
+                        @php($esMiCuenta = (int) $usuario->id === (int) Auth::id())
+
+                        <tr class="transition-colors hover:bg-slate-50">
+                            <td class="px-6 py-3.5">
+                                <p class="font-semibold text-slate-800">
+                                    {{ $usuario->nombre }} {{ $usuario->apellido }}
+                                </p>
+                                <p class="text-[11.5px] text-slate-500">
+                                    {{ $usuario->usuario }}{{ $usuario->email ? ' · ' . $usuario->email : '' }}
+                                </p>
+                            </td>
+
+                            <td class="px-6 py-3.5 text-[12.5px] text-slate-600">
+                                {{ $usuario->establecimientoAsignado?->nombre ?? 'Sin establecimiento' }}
+                            </td>
+
+                            <td class="px-6 py-3.5">
+                                <span class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10.5px] font-extrabold uppercase tracking-wide
+                                    {{ $usuario->estado ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700' }}">
+                                    <i class="bi {{ $usuario->estado ? 'bi-check-circle-fill' : 'bi-person-dash' }}"></i>
+                                    {{ $usuario->estado ? 'Activa' : 'Inactiva' }}
+                                </span>
+                            </td>
+
+                            <td class="px-6 py-3.5">
+                                <span class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10.5px] font-extrabold uppercase tracking-wide
+                                    {{ $usuario->rol === 'Administrador' ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-slate-100 text-slate-600' }}">
+                                    <i class="bi {{ $usuario->rol === 'Administrador' ? 'bi-shield-shaded' : 'bi-person-badge' }}"></i>
+                                    {{ $usuario->rol }}
+                                </span>
+                            </td>
+
+                            <td class="px-6 py-3.5">
+                                @if($esMiCuenta)
+                                    <span class="inline-flex items-center gap-1 text-[12px] text-slate-400">
+                                        <i class="bi bi-lock"></i> Tu cuenta
+                                    </span>
+                                @else
+                                    <form method="POST" action="{{ route('roles.actualizar', $usuario) }}"
+                                          class="flex items-center gap-2">
+                                        @csrf
+                                        @method('PATCH')
+                                        <select name="rol" aria-label="Rol de {{ $usuario->nombre }}"
+                                                class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-slate-700 outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20">
+                                            <option value="Administrador" @selected($usuario->rol === 'Administrador')>Administrador</option>
+                                            <option value="Usuario" @selected($usuario->rol === 'Usuario')>Usuario</option>
+                                        </select>
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-teal-700">
+                                            <i class="bi bi-check2"></i> Guardar
+                                        </button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-6 py-10 text-center text-[13px] text-slate-500">
+                                Todavía no hay cuentas registradas.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     {{-- Matriz de permisos --}}
     <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <div class="border-b border-slate-100 px-6 py-4">
@@ -264,7 +359,8 @@
                 <p class="text-[13.5px] font-bold text-indigo-800">Los roles están definidos por el sistema</p>
                 <p class="mt-1 text-[12.5px] leading-relaxed text-indigo-700">
                     El sistema usa dos roles fijos, Administrador y Usuario, que cubren los permisos diferenciados exigidos para la
-                    programación asistencial. El rol se cambia por cuenta desde <strong>Usuarios → Editar</strong>.
+                    programación asistencial. El rol se cambia por cuenta en la tabla <strong>Cuentas y rol asignado</strong> de esta
+                    página o desde <strong>Usuarios → Editar</strong>; el sistema impide dejar la aplicación sin un administrador activo.
                     Agregar un rol nuevo implica definir su matriz de permisos y las validaciones correspondientes en el código,
                     por eso esta página no permite crearlos.
                 </p>

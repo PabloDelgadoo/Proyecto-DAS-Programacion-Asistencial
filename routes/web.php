@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActividadController;
 use App\Http\Controllers\AlertaController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AsignacionHorasController;
@@ -60,13 +61,23 @@ Route::middleware('auth')->group(function () {
         Route::patch('/usuarios/{usuario}/estado', [UserController::class, 'cambiarEstado'])->name('usuarios.estado');
         Route::patch('/usuarios/{usuario}/restablecer-password', [UserController::class, 'restablecerPassword'])->name('usuarios.restablecer-password');
         Route::get('/roles', [UserController::class, 'roles'])->name('roles');
+        Route::patch('/roles/{usuario}', [UserController::class, 'actualizarRol'])->name('roles.actualizar');
 
         Route::get('/establecimientos', [EstablecimientoController::class, 'index'])->name('establecimientos');
         Route::post('/establecimientos', [EstablecimientoController::class, 'store'])->name('establecimientos.store');
         Route::put('/establecimientos/{establecimiento}', [EstablecimientoController::class, 'actualizar'])->name('establecimientos.actualizar');
 
+        // Catálogo de actividades asistenciales: se ofrecen en agendas y programación.
+        Route::get('/actividades', [ActividadController::class, 'index'])->name('actividades');
+        Route::post('/actividades', [ActividadController::class, 'store'])->name('actividades.store');
+        Route::put('/actividades/{actividad}', [ActividadController::class, 'actualizar'])->name('actividades.actualizar');
+        Route::patch('/actividades/{actividad}/estado', [ActividadController::class, 'estado'])->name('actividades.estado');
+
         Route::get('/configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
         Route::post('/configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+        Route::post('/configuracion/tipos', [ConfiguracionController::class, 'storeTipo'])->name('configuracion.tipos.store');
+        Route::patch('/configuracion/tipos/{tipo}/estado', [ConfiguracionController::class, 'cambiarEstadoTipo'])->name('configuracion.tipos.estado');
+        Route::post('/configuracion/probar-correo', [ConfiguracionController::class, 'probarCorreo'])->name('configuracion.probar-correo');
 
         Route::get('/alertas', [AlertaController::class, 'index'])->name('alertas.index');
         Route::put('/alertas/{regla}', [AlertaController::class, 'update'])->name('alertas.update');
@@ -79,7 +90,10 @@ Route::middleware('auth')->group(function () {
         // Agendas: bloques semanales por profesional, mes y año.
         Route::get('/agendas', [AgendaController::class, 'index'])->name('agendas.index');
         Route::post('/agendas', [AgendaController::class, 'store'])->name('agendas.store');
-        Route::put('/agendas/{agenda}', [AgendaController::class, 'update'])->name('agendas.update');
+        Route::get('/agendas/exportar', [AgendaController::class, 'exportar'])->name('agendas.exportar');
+        Route::get('/agendas/plantilla', [AgendaController::class, 'plantilla'])->name('agendas.plantilla');
+        Route::post('/agendas/importar', [AgendaController::class, 'importar'])->name('agendas.importar');
+        Route::put('/agendas/profesional/{usuario}', [AgendaController::class, 'updateProfesional'])->name('agendas.profesional.update');
         Route::delete('/agendas/{agenda}', [AgendaController::class, 'destroy'])->name('agendas.destroy');
 
         Route::post('/asignacion-horas', [AsignacionHorasController::class, 'store'])->name('asignacion-horas.store');

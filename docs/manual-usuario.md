@@ -96,7 +96,15 @@ El menú **Agendas** permite definir la agenda semanal de cada profesional para 
 - Día de la semana, hora de inicio y hora de término.
 - Cupos ofrecidos en cada ocurrencia del bloque.
 
+**Nuevo bloque** abre un asistente en dos pasos. Primero se elige el profesional; al pulsar **Continuar** aparecen los siete días de la semana. Cada día funciona como una pestaña: al pulsar uno se muestra solo el panel de ese día con su **actividad, hora de inicio, hora de término y cupos**, y al pulsar otro día se muestra solo el de ese, conservando los valores ya escritos en cada uno. Así cada día puede tener una actividad y un horario distintos (por ejemplo, lunes de 08:00 a 10:00 con una actividad y martes de 13:00 a 17:00 con otra). El mes y el año son comunes a todos los días seleccionados. El botón indica cuántos bloques se van a crear y un día se elimina volviendo a pulsarlo o con **Quitar**. Si un día se superpone con otro bloque del profesional, no se crea ninguno.
+
+El botón **Editar** de una fila abre la agenda completa de ese profesional para el período: el nombre queda fijo y se listan todos sus bloques, cada uno con su día, actividad, hora de inicio, hora de término y cupos. Se puede cambiar cualquier valor, quitar un día con el botón de la fila y agregar uno nuevo con **Agregar día** (sugiere el primer día de la semana que aún no está en la lista). Al guardar se aplica todo el conjunto: lo modificado se actualiza, lo nuevo se crea y los bloques que ya no están en la lista se eliminan del período. Los otros meses del profesional no se tocan.
+
 El bloque se repite todas las semanas del mes; por ejemplo, un bloque de jueves de 08:00 a 12:00 con 6 cupos genera 5 ocurrencias y 20 horas en enero de 2026. La pantalla muestra los indicadores del período (profesionales con agenda, bloques semanales, horas del mes y cupos del mes) y una tabla de carga por profesional que compara las horas semanales de agenda con las horas de contrato registradas.
+
+La tabla principal muestra una fila por profesional con la cantidad de bloques. **Ver** abre el detalle de todos sus bloques del período (día, horario, actividad, cupos y horas del mes), donde también se puede eliminar un bloque; desde ese detalle, **Editar agenda** abre el editor completo.
+
+**Exportar** descarga en CSV la agenda del período y profesional filtrados, y **Importar** carga bloques desde un archivo CSV o XLSX con las mismas columnas de la plantilla (RUT, actividad, día, horas, cupos, mes y año; día y mes aceptan nombre o número). La importación omite los bloques que ya existen, informa las filas con problemas indicando el número de línea y no modifica nada si el archivo tiene errores de formato. La plantilla se descarga desde el mismo cuadro de importación.
 
 El sistema rechaza dos bloques del mismo profesional que se superpongan en el mismo día y período, y valida que la actividad esté activa. Los cambios quedan en la bitácora y el profesional ve su agenda en modo lectura en **Mi agenda**.
 

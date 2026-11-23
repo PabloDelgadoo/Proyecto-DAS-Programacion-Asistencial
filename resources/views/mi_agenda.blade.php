@@ -59,9 +59,9 @@
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Bloques semanales</p>
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Bloques del mes</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">{{ $totales['bloques'] }}</span>
-            <p class="mt-3 text-[12px] text-slate-500">se repiten cada semana del mes</p>
+            <p class="mt-3 text-[12px] text-slate-500">semanales o de una fecha puntual</p>
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -118,6 +118,11 @@
                     <div class="flex flex-1 flex-col gap-2 p-3">
                         @forelse($bloques as $bloque)
                             <div class="rounded-xl border border-teal-100 bg-teal-50/60 p-3">
+                                @if($bloque->esFechaUnica())
+                                    <p class="mb-1 text-[10.5px] font-bold uppercase tracking-wider text-teal-600">
+                                        {{ $bloque->etiquetaDia() }}
+                                    </p>
+                                @endif
                                 <p class="font-mono-das text-[12px] font-bold text-teal-700">
                                     {{ $hora($bloque->hora_inicio) }} – {{ $hora($bloque->hora_fin) }}
                                 </p>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Actividad;
 use App\Models\AsignacionHora;
+use App\Models\Establecimiento;
 use App\Models\TipoActividad;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
@@ -12,25 +13,104 @@ use Illuminate\Validation\ValidationException;
 
 class AsignacionHorasController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $esAdmin = auth()->check()
             && auth()->user()->rol === 'Administrador';
 
         $usuarios = $esAdmin
-            ? Usuario::all()
+            ? Usuario::orderBy('nombre')->orderBy('apellido')->get()
             : collect();
 
-        $asignaciones = AsignacionHora::with([
+        $filtros = $esAdmin
+            ? [
+                'buscar' => trim((string) $request->query('buscar', '')),
+                'establecimiento_id' => $request->query('establecimiento_id'),
+                'usuario_id' => $request->query('usuario_id'),
+                'mes' => $request->query('mes'),
+                'anio' => $request->query('anio'),
+                'estado' => $request->query('estado'),
+            ]
+            : [];
+
+        $query = AsignacionHora::with([
             'usuario.establecimientoAsignado',
             'actividad.tipoActividad',
         ])
             ->when(!$esAdmin, function ($query) {
                 $query->where('usuario_id', Auth::id());
-            })
+            });
+
+        if ($esAdmin) {
+            $hoy = now()->toDateString();
+
+            // Una tarea está pendiente cuando aún no alcanza sus horas programadas.
+            $pendiente = fn ($query) => $query->where(function ($w) {
+                $w->where('horas_programadas', '<=', 0)
+                    ->orWhereColumn('horas_ejecutadas', '<', 'horas_programadas');
+            });
+
+            $query
+                ->when($filtros['buscar'] !== '', function ($query) use ($filtros) {
+                    $termino = '%' . $filtros['buscar'] . '%';
+                    $query->whereHas('actividad', fn ($q) => $q->where('nombre', 'like', $termino));
+                })
+                ->when(filled($filtros['establecimiento_id']), function ($query) use ($filtros) {
+                    $query->whereHas('usuario', fn ($q) => $q->where('establecimiento_id', $filtros['establecimiento_id']));
+                })
+                ->when(filled($filtros['usuario_id']), fn ($query) => $query->where('usuario_id', $filtros['usuario_id']))
+                ->when(filled($filtros['mes']), fn ($query) => $query->where('mes', $filtros['mes']))
+                ->when(filled($filtros['anio']), fn ($query) => $query->where('anio', $filtros['anio']))
+                ->when(in_array($filtros['estado'], ['completada', 'vencida', 'seguimiento'], true), function ($query) use ($filtros, $hoy, $pendiente) {
+                    match ($filtros['estado']) {
+                        'completada' => $query->where('horas_programadas', '>', 0)
+                            ->whereColumn('horas_ejecutadas', '>=', 'horas_programadas'),
+                        'vencida' => $query->where($pendiente)
+                            ->whereNotNull('fecha_limite')
+                            ->whereDate('fecha_limite', '<', $hoy),
+                        'seguimiento' => $query->where($pendiente)
+                            ->where(function ($w) use ($hoy) {
+                                $w->whereNull('fecha_limite')
+                                    ->orWhereDate('fecha_limite', '>=', $hoy);
+                            }),
+                    };
+                });
+        }
+
+        // Los totales se calculan sobre todo el filtro, no solo sobre la página visible.
+        $resumen = (clone $query)
+            ->reorder()
+            ->toBase()
+            ->selectRaw('COUNT(*) as total, COALESCE(SUM(horas_programadas), 0) as programadas, COALESCE(SUM(horas_ejecutadas), 0) as ejecutadas')
+            ->first();
+
+        $totales = [
+            'asignaciones' => (int) ($resumen->total ?? 0),
+            'programadas' => (float) ($resumen->programadas ?? 0),
+            'ejecutadas' => (float) ($resumen->ejecutadas ?? 0),
+        ];
+
+        $asignaciones = $query
             ->orderByDesc('anio')
             ->orderByDesc('mes')
-            ->get();
+            ->orderBy('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $establecimientos = $esAdmin
+            ? Establecimiento::whereHas('usuarios.asignacionesHoras')
+                ->orderBy('nombre')
+                ->get()
+            : collect();
+
+        $anios = $esAdmin
+            ? AsignacionHora::query()->distinct()->orderByDesc('anio')->pluck('anio')
+            : collect();
+
+        if ($esAdmin && !$anios->contains((int) now()->year)) {
+            $anios->push((int) now()->year);
+            $anios = $anios->sortDesc()->values();
+        }
 
         $tiposActividad = $esAdmin
             ? TipoActividad::with([
@@ -45,7 +125,11 @@ class AsignacionHorasController extends Controller
             'usuarios',
             'asignaciones',
             'esAdmin',
-            'tiposActividad'
+            'tiposActividad',
+            'filtros',
+            'totales',
+            'establecimientos',
+            'anios'
         ));
     }
 
