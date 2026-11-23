@@ -61,7 +61,9 @@ Todas las rutas internas están dentro de `Route::middleware('auth')`. Las de ad
 | `/mi-agenda` | GET | Autenticado (solo la agenda propia, lectura) |
 | `/asignacion-horas` | GET | Autenticado (admin ve todo; usuario solo lo propio) |
 | `/programacion-anual` | GET/POST | Administrador |
-| `/agendas*` | GET/POST/PUT/DELETE | Administrador |
+| `/agendas`, `/agendas/{agenda}` | GET/POST/DELETE | Administrador (listado, alta multi-día, borrado de un bloque) |
+| `/agendas/profesional/{usuario}` | PUT | Administrador (edita todos los bloques del período en un solo envío) |
+| `/agendas/exportar`, `/agendas/plantilla`, `/agendas/importar` | GET/POST | Administrador (CSV/XLSX) |
 | `/perfil`, `/perfil/foto` | GET/PUT/POST | Autenticado |
 | `/usuarios*` | GET/POST/PUT/PATCH | Administrador |
 | `/roles` | GET | Administrador |
@@ -101,7 +103,7 @@ Defensa en profundidad: además del middleware, `UserController`, `ConsultaContr
 
 Restricción relevante: `asignacion_horas` tiene índice único (`usuario_id`, `actividad_id`, `mes`, `anio`), por lo que un profesional puede tener **varias actividades distintas en el mismo mes**, pero no la misma actividad duplicada. `actividad_id` es obligatorio (FK `restrictOnDelete`).
 
-Agendas: `agendas` tiene índice único (`usuario_id`, `anio`, `mes`, `dia_semana`, `hora_inicio`) y valida en el controlador que dos bloques del mismo profesional no se superpongan (`hora_inicio`/`hora_fin`). Las horas y cupos del mes se calculan con `Agenda::ocurrenciasEnMes()`, `duracionHoras()` y `horasDelMes()`, sin guardar totales. Los cambios de agenda se auditan con `BitacoraObserver` (módulo «Agendas»).
+Agendas: `agendas` tiene índice único (`usuario_id`, `anio`, `mes`, `dia_semana`, `hora_inicio`) y valida en el controlador que dos bloques del mismo profesional no se superpongan (`hora_inicio`/`hora_fin`). El alta acepta varios días (`dias[]`) con actividad, horario y cupos propios por día (`horario[dia][actividad_id|hora_inicio|hora_fin|cupos]`) y crea un bloque por día en una transacción: si un día se superpone, no se guarda ninguno. La edición es **por profesional y período**: `PUT /agendas/profesional/{usuario}` recibe `anio`, `mes` y `bloques[]` (cada uno con `id` opcional, `dia_semana`, `actividad_id`, `hora_inicio`, `hora_fin` y `cupos`) y, en una transacción, actualiza los bloques con `id` propio, crea los que llegan sin `id` y elimina los del período que no vienen en el envío. La validación cubre hora de término posterior a la de inicio, solapes entre los bloques del envío (por día), actividades activas y que cada bloque pertenezca al profesional. Los cambios se aplican con `save()`/`delete()` sobre los modelos para que el observer registre la auditoría. Las horas y cupos del mes se calculan con `Agenda::ocurrenciasEnMes()`, `duracionHoras()` y `horasDelMes()`, sin guardar totales. La exportación (CSV con BOM y separador `;`) respeta los filtros de período y profesional; la importación comparte el lector de CSV/XLSX de `UserController` (`IOFactory`, `str_getcsv`, encabezados normalizados), resuelve RUT y actividad por nombre, omite bloques existentes y reporta errores con número de línea. Los cambios, exportaciones e importaciones de agenda se auditan con `BitacoraObserver` (módulo «Agendas»).
 
 Catálogo (MI1):
 - `actividades.establecimiento_id` nulo significa que la actividad está disponible en toda la red; si tiene valor, solo se ofrece a usuarios de ese establecimiento (`Actividad::disponibleEn()`).
@@ -262,7 +264,7 @@ php artisan test
 
 `alertas:evaluar` es idempotente: la segunda ejecución seguida debe informar 0 notificaciones nuevas. Para probar el acceso, entrar como administrador a `/alertas` (200) y como usuario estándar (403).
 
-Las pruebas automáticas incluyen `tests/Feature/CharterVerificacionTest.php`, que cubre la matriz anual de programación, la carga de 12 meses y los bloques de semáforo por profesional y brecha de prestaciones del dashboard; y `tests/Feature/AgendaTest.php`, que cubre alta, edición, eliminación, permisos, solapes, disponibilidad de la actividad y cálculo de horas por ocurrencias. Usan SQLite en memoria (`phpunit.xml`), por lo que no tocan la base operativa.
+Las pruebas automáticas incluyen `tests/Feature/CharterVerificacionTest.php`, que cubre la matriz anual de programación, la carga de 12 meses y los bloques de semáforo por profesional y brecha de prestaciones del dashboard; y `tests/Feature/AgendaTest.php`, que cubre alta multi-día con horario propio por día, rechazo total cuando un día se superpone, horas inválidas de un día, edición completa por profesional (actualizar un día, agregar otro y eliminar el que no viene en el envío, sin tocar otros períodos), rechazo de solapes sin guardar, borrado de un bloque, permisos, disponibilidad de la actividad, cálculo de horas por ocurrencias, exportación CSV, plantilla e importación con omisión de bloques existentes y reporte de filas inválidas. Usan SQLite en memoria (`phpunit.xml`), por lo que no tocan la base operativa.
 
 ## 12. Problemas conocidos
 

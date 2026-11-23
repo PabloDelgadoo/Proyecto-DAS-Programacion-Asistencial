@@ -152,7 +152,7 @@
                                     <div class="space-y-1">
                                         @foreach($dia['bloques'] as $bloque)
                                             <div class="rounded-md border border-teal-100 bg-teal-50 px-1.5 py-1"
-                                                 title="{{ $resumenBloque($bloque) }} · {{ $bloque->actividad?->nombre ?? 'Sin actividad' }} · {{ $bloque->cupos }} {{ $bloque->cupos === 1 ? 'cupo' : 'cupos' }}">
+                                                 title="{{ $bloque->esFechaUnica() ? $bloque->etiquetaDia() . ' · ' : '' }}{{ $resumenBloque($bloque) }} · {{ $bloque->actividad?->nombre ?? 'Sin actividad' }} · {{ $bloque->cupos }} {{ $bloque->cupos === 1 ? 'cupo' : 'cupos' }}">
                                                 <p class="font-mono-das text-[10.5px] font-bold leading-tight text-teal-700">{{ $resumenBloque($bloque) }}</p>
                                                 <p class="truncate text-[11px] font-semibold leading-tight text-slate-700">{{ $bloque->actividad?->nombre ?? 'Sin actividad' }}</p>
                                             </div>

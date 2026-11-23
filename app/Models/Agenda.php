@@ -15,6 +15,7 @@ class Agenda extends Model
         'actividad_id',
         'anio',
         'mes',
+        'fecha',
         'dia_semana',
         'hora_inicio',
         'hora_fin',
@@ -24,6 +25,7 @@ class Agenda extends Model
     protected $casts = [
         'anio' => 'integer',
         'mes' => 'integer',
+        'fecha' => 'date',
         'dia_semana' => 'integer',
         'cupos' => 'integer',
     ];
@@ -63,6 +65,19 @@ class Agenda extends Model
         return self::DIAS[$this->dia_semana] ?? 'Día no válido';
     }
 
+    /** Nombre del día con su fecha cuando el bloque es de una fecha puntual. */
+    public function etiquetaDia(): string
+    {
+        return $this->fecha !== null
+            ? $this->nombreDia() . ' ' . $this->fecha->day
+            : $this->nombreDia();
+    }
+
+    public function esFechaUnica(): bool
+    {
+        return $this->fecha !== null;
+    }
+
     public function duracionHoras(): float
     {
         $inicio = CarbonImmutable::parse($this->hora_inicio);
@@ -76,6 +91,14 @@ class Agenda extends Model
      */
     public function ocurrenciasEnMes(): array
     {
+        if ($this->fecha !== null) {
+            $fecha = CarbonImmutable::parse($this->fecha->format('Y-m-d'));
+
+            return $fecha->year === $this->anio && $fecha->month === $this->mes
+                ? [$fecha]
+                : [];
+        }
+
         $fechas = [];
         $fecha = CarbonImmutable::create($this->anio, $this->mes, 1);
 

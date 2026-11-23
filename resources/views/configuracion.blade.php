@@ -40,6 +40,14 @@
         .btn-das:hover{background:#0875a9;color:#fff}
         .nota-ayuda{font-size:13px;color:#718394}
 
+        .tabla-tipos{width:100%;border-collapse:collapse}
+        .tabla-tipos th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#718394;font-weight:700;padding:10px 12px;border-bottom:1px solid #e3edf4;background:#fbfdff;text-align:left}
+        .tabla-tipos td{padding:10px 12px;border-bottom:1px solid #eef3f7;font-size:13.5px;color:#263746;vertical-align:middle}
+        .tabla-tipos tr:last-child td{border-bottom:none}
+        .chip-estado{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+        .chip-estado.on{background:#e7f7ef;color:#157347}
+        .chip-estado.off{background:#f1f3f5;color:#6c757d}
+
         @media(max-width:850px){
             .content-das{padding:18px}
             .semaforo-grid{grid-template-columns:1fr}
@@ -65,6 +73,13 @@
         @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show" role="alert">
                 <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle me-1"></i>{{ session('error') }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         @endif
@@ -206,15 +221,115 @@
                         administradores activos. El envío depende del servidor de correo configurado en el sistema
                         (variables MAIL_* del archivo .env).
                     </div>
+
+                    <div class="form-text mt-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        La prueba usa los destinatarios ya guardados. Si no hay ninguno, se envía a los
+                        administradores activos con correo registrado.
+                    </div>
                 </div>
 
-                <div class="panel-pie">
+                <div class="panel-pie gap-2">
+                    <button type="submit" formaction="{{ route('configuracion.probar-correo') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-envelope-check me-1"></i>Enviar correo de prueba
+                    </button>
                     <button type="submit" class="btn btn-das">
                         <i class="bi bi-save me-1"></i>Guardar cambios
                     </button>
                 </div>
             </section>
         </form>
+
+        <section class="panel-das mb-4">
+            <div class="panel-head">
+                <div class="panel-icono"><i class="bi bi-tags"></i></div>
+                <div>
+                    <h2 class="panel-title">Tipos de actividad</h2>
+                    <p class="panel-sub">Clasifican las actividades del catálogo, la programación y las agendas.</p>
+                </div>
+                <span class="badge rounded-pill text-bg-light ms-auto border">
+                    {{ $tipos->count() }} {{ $tipos->count() === 1 ? 'tipo' : 'tipos' }}
+                </span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="tabla-tipos">
+                    <thead>
+                        <tr>
+                            <th>Tipo</th>
+                            <th>Actividades</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($tipos as $tipo)
+                            <tr>
+                                <td>
+                                    <strong>{{ $tipo->nombre }}</strong>
+                                    <div class="text-muted" style="font-size:12px">{{ $tipo->codigo }}</div>
+                                </td>
+                                <td>
+                                    {{ $tipo->actividades_count }}
+                                    {{ $tipo->actividades_count === 1 ? 'actividad' : 'actividades' }}
+                                </td>
+                                <td>
+                                    <span class="chip-estado {{ $tipo->activo ? 'on' : 'off' }}">
+                                        <i class="bi {{ $tipo->activo ? 'bi-check-circle-fill' : 'bi-dash-circle' }}"></i>
+                                        {{ $tipo->activo ? 'Activo' : 'Inactivo' }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <form method="POST" action="{{ route('configuracion.tipos.estado', $tipo) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit"
+                                                class="btn btn-sm {{ $tipo->activo ? 'btn-outline-secondary' : 'btn-outline-success' }}">
+                                            {{ $tipo->activo ? 'Desactivar' : 'Activar' }}
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    Todavía no hay tipos de actividad registrados.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="border-top p-4">
+                <form method="POST" action="{{ route('configuracion.tipos.store') }}" class="row g-2 align-items-end">
+                    @csrf
+                    <div class="col-md-9">
+                        <label for="tipo_nombre" class="form-label">Nuevo tipo de actividad</label>
+                        <input type="text"
+                               class="form-control"
+                               id="tipo_nombre"
+                               name="nombre"
+                               maxlength="80"
+                               value="{{ old('nombre') }}"
+                               placeholder="Ej: Visita domiciliaria"
+                               required>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-das w-100">
+                            <i class="bi bi-plus-lg me-1"></i>Agregar
+                        </button>
+                    </div>
+                </form>
+                @error('nombre')
+                    <div class="text-danger small mt-2">{{ $message }}</div>
+                @enderror
+                <div class="form-text mt-2">
+                    El código interno se genera solo a partir del nombre. Un tipo con actividades asociadas
+                    no se puede eliminar, solo desactivar.
+                </div>
+            </div>
+        </section>
 
         <p class="nota-ayuda mb-0">
             <i class="bi bi-info-circle me-1"></i>

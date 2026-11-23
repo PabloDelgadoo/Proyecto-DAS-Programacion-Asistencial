@@ -31,8 +31,19 @@ html.dark .bg-slate-50\/50 {
     background-color: rgba(32, 43, 61, 0.5);
 }
 
+html.dark .bg-slate-50\/70 {
+    background-color: rgba(32, 43, 61, 0.7);
+}
+
 html.dark .bg-slate-50\/80 {
     background-color: rgba(32, 43, 61, 0.8);
+}
+
+/* La base de los chips de día se oscurece: el día marcado debe conservar su teal. */
+html.dark .peer:checked ~ .peer-checked\:bg-teal-600 {
+    background-color: #0d9488;
+    border-color: #0d9488;
+    color: #fff;
 }
 
 html.dark .bg-slate-100:not(body) {
@@ -768,4 +779,40 @@ html.dark .historial-vacio {
 
 html.dark .historial-vacio .bi {
     color: #475569;
+}
+
+/* Tipos de actividad (Configuración) */
+html.dark .tabla-tipos thead th {
+    background-color: #2b3a52;
+    color: #cbd5e1;
+    border-bottom-color: var(--dark-border);
+}
+
+html.dark .tabla-tipos td {
+    border-color: var(--dark-border);
+    color: #cbd5e1;
+}
+
+html.dark .tabla-tipos td strong {
+    color: var(--dark-text);
+}
+
+html.dark .tabla-tipos .text-muted {
+    color: var(--dark-muted) !important;
+}
+
+html.dark .chip-estado.on {
+    background-color: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+}
+
+html.dark .chip-estado.off {
+    background-color: var(--dark-elevated);
+    color: var(--dark-muted);
+}
+
+html.dark .text-bg-light {
+    background-color: var(--dark-elevated) !important;
+    color: var(--dark-text) !important;
+    border-color: var(--dark-border) !important;
 }

@@ -17,10 +17,14 @@
     $claseLabel = 'mb-1.5 block text-[11.5px] font-bold uppercase tracking-wider text-slate-500';
     $claseBotonSecundario = 'inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50';
 
-    $totalProgramadas = (float) $asignaciones->sum(fn ($a) => (float) ($a->horas_programadas ?? 0));
-    $totalEjecutadas = (float) $asignaciones->sum(fn ($a) => (float) ($a->horas_ejecutadas ?? 0));
+    $totalProgramadas = (float) ($totales['programadas'] ?? 0);
+    $totalEjecutadas = (float) ($totales['ejecutadas'] ?? 0);
+    $totalAsignaciones = (int) ($totales['asignaciones'] ?? $asignaciones->total());
     $totalPendientes = max(0, $totalProgramadas - $totalEjecutadas);
     $cumplimientoGlobal = $totalProgramadas > 0 ? min(100, (int) round($totalEjecutadas / $totalProgramadas * 100)) : 0;
+
+    $filtros = $filtros ?? [];
+    $hayFiltros = collect($filtros)->filter(fn ($valor) => filled($valor))->isNotEmpty();
 
     $hoy = now('America/Santiago')->startOfDay();
 @endphp
@@ -52,7 +56,9 @@
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">
                 {{ number_format($totalProgramadas, 1, ',', '.') }} h
             </span>
-            <p class="mt-3 text-[12px] text-slate-500">Total definido en tus tareas</p>
+            <p class="mt-3 text-[12px] text-slate-500">
+                {{ $hayFiltros ? 'Total con los filtros aplicados' : ($esAdmin ? 'Total de todas las tareas' : 'Total definido en tus tareas') }}
+            </p>
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -85,6 +91,106 @@
         </div>
     </div>
 
+    @if($esAdmin)
+        <form method="GET" action="{{ route('asignacion-horas.index') }}"
+              class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-[15px] font-bold text-slate-900">Filtros</h2>
+                    <p class="mt-0.5 text-[12.5px] text-slate-500">Acota las tareas por actividad, profesional, período o estado.</p>
+                </div>
+                @if($hayFiltros)
+                    <a href="{{ route('asignacion-horas.index') }}"
+                       class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-teal-700 transition-colors hover:text-teal-800">
+                        <i class="bi bi-x-circle"></i> Limpiar filtros
+                    </a>
+                @endif
+            </div>
+
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <div>
+                    <label for="buscar" class="{{ $claseLabel }}">Buscar actividad</label>
+                    <input type="search" id="buscar" name="buscar" value="{{ $filtros['buscar'] ?? '' }}"
+                           placeholder="Ej: consejería" class="{{ $claseInput }}">
+                </div>
+
+                <div>
+                    <label for="establecimiento_id" class="{{ $claseLabel }}">Establecimiento</label>
+                    <select id="establecimiento_id" name="establecimiento_id" class="{{ $claseInput }}">
+                        <option value="">Todos</option>
+                        @foreach($establecimientos as $establecimiento)
+                            <option value="{{ $establecimiento->id }}"
+                                    @selected((string) ($filtros['establecimiento_id'] ?? '') === (string) $establecimiento->id)>
+                                {{ $establecimiento->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="usuario_id" class="{{ $claseLabel }}">Profesional</label>
+                    <select id="usuario_id" name="usuario_id" class="{{ $claseInput }}">
+                        <option value="">Todos</option>
+                        @foreach($usuarios as $usuario)
+                            <option value="{{ $usuario->id }}"
+                                    @selected((string) ($filtros['usuario_id'] ?? '') === (string) $usuario->id)>
+                                {{ $usuario->nombre }} {{ $usuario->apellido }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="mes" class="{{ $claseLabel }}">Mes</label>
+                    <select id="mes" name="mes" class="{{ $claseInput }}">
+                        <option value="">Todos</option>
+                        @foreach($meses as $numero => $nombreMes)
+                            <option value="{{ $numero }}" @selected((string) ($filtros['mes'] ?? '') === (string) $numero)>
+                                {{ $nombreMes }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="anio" class="{{ $claseLabel }}">Año</label>
+                    <select id="anio" name="anio" class="{{ $claseInput }}">
+                        <option value="">Todos</option>
+                        @foreach($anios as $anio)
+                            <option value="{{ $anio }}" @selected((string) ($filtros['anio'] ?? '') === (string) $anio)>
+                                {{ $anio }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="estado" class="{{ $claseLabel }}">Estado</label>
+                    <select id="estado" name="estado" class="{{ $claseInput }}">
+                        <option value="">Todos</option>
+                        <option value="completada" @selected(($filtros['estado'] ?? '') === 'completada')>Completadas</option>
+                        <option value="seguimiento" @selected(($filtros['estado'] ?? '') === 'seguimiento')>En seguimiento</option>
+                        <option value="vencida" @selected(($filtros['estado'] ?? '') === 'vencida')>Vencidas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-teal-700">
+                    <i class="bi bi-funnel"></i> Aplicar filtros
+                </button>
+                <a href="{{ route('asignacion-horas.index') }}" class="{{ $claseBotonSecundario }}">
+                    Restablecer
+                </a>
+                <span class="ml-auto text-[12.5px] text-slate-500">
+                    {{ $totalAsignaciones }} {{ $totalAsignaciones === 1 ? 'tarea' : 'tareas' }}
+                    {{ $hayFiltros ? 'con los filtros aplicados' : 'en total' }}
+                </span>
+            </div>
+        </form>
+    @endif
+
     <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
         <div>
@@ -93,7 +199,7 @@
         </div>
 
         <span class="inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700">
-            {{ $asignaciones->count() }} {{ $asignaciones->count() === 1 ? 'asignación' : 'asignaciones' }}
+            {{ $totalAsignaciones }} {{ $totalAsignaciones === 1 ? 'asignación' : 'asignaciones' }}
         </span>
     </div>
 
@@ -252,12 +358,21 @@
                 @empty
                     <tr>
                         <td colspan="{{ $esAdmin ? 9 : 8 }}" class="px-6 py-12 text-center">
-                            <div class="mx-auto flex max-w-xs flex-col items-center">
+                            <div class="mx-auto flex max-w-sm flex-col items-center">
                                 <span class="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[24px] text-slate-300">
-                                    <i class="bi bi-calendar2-x"></i>
+                                    <i class="bi {{ $hayFiltros ? 'bi-search' : 'bi-calendar2-x' }}"></i>
                                 </span>
-                                <p class="mt-3 text-[15px] font-bold text-slate-600">Sin tareas asignadas</p>
-                                <p class="text-[13px] text-slate-500">Todavía no hay horas registradas para este período.</p>
+                                @if($hayFiltros)
+                                    <p class="mt-3 text-[15px] font-bold text-slate-600">Sin resultados con esos filtros</p>
+                                    <p class="text-[13px] text-slate-500">Prueba con otro profesional, período o estado.</p>
+                                    <a href="{{ route('asignacion-horas.index') }}"
+                                       class="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-teal-700 transition-colors hover:text-teal-800">
+                                        <i class="bi bi-x-circle"></i> Limpiar filtros
+                                    </a>
+                                @else
+                                    <p class="mt-3 text-[15px] font-bold text-slate-600">Sin tareas asignadas</p>
+                                    <p class="text-[13px] text-slate-500">Todavía no hay horas registradas para este período.</p>
+                                @endif
                             </div>
                         </td>
                     </tr>
@@ -265,6 +380,12 @@
             </tbody>
         </table>
     </div>
+
+    @if($asignaciones->hasPages())
+        <div class="border-t border-slate-100 px-6 py-4">
+            {{ $asignaciones->links() }}
+        </div>
+    @endif
     </div>
 </div>
 

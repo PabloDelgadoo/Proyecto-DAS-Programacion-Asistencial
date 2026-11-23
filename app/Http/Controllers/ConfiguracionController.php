@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\AlertaMail;
 use App\Models\Bitacora;
 use App\Models\Configuracion;
+use App\Models\TipoActividad;
+use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ConfiguracionController extends Controller
@@ -25,7 +31,12 @@ class ConfiguracionController extends Controller
 
         $valores = Configuracion::pluck('valor', 'clave');
 
-        return view('configuracion', compact('valores'));
+        $tipos = TipoActividad::withCount('actividades')
+            ->orderByDesc('activo')
+            ->orderBy('nombre')
+            ->get();
+
+        return view('configuracion', compact('valores', 'tipos'));
     }
 
     public function update(Request $request)
@@ -81,5 +92,119 @@ class ConfiguracionController extends Controller
 
         return redirect()->route('configuracion.index')
             ->with('success', 'Configuración actualizada correctamente.');
+    }
+
+    public function storeTipo(Request $request)
+    {
+        $this->soloAdministrador();
+
+        $datos = $request->validate([
+            'nombre' => ['required', 'string', 'max:80', Rule::unique('tipos_actividad', 'nombre')],
+        ], [
+            'nombre.required' => 'Debes indicar el nombre del tipo de actividad.',
+            'nombre.max' => 'El nombre no puede superar los 80 caracteres.',
+            'nombre.unique' => 'Ya existe un tipo de actividad con ese nombre.',
+        ]);
+
+        $tipo = TipoActividad::create([
+            'codigo' => $this->codigoDisponible($datos['nombre']),
+            'nombre' => $datos['nombre'],
+            'activo' => true,
+        ]);
+
+        Bitacora::registrar(
+            'Creación',
+            'Tipos de actividad',
+            'Creó el tipo de actividad «' . $tipo->nombre . '».'
+        );
+
+        return redirect()->route('configuracion.index')
+            ->with('success', 'Tipo de actividad creado correctamente.');
+    }
+
+    public function cambiarEstadoTipo(TipoActividad $tipo)
+    {
+        $this->soloAdministrador();
+
+        if ($tipo->activo && TipoActividad::where('activo', true)->count() <= 1) {
+            return redirect()->route('configuracion.index')
+                ->with('error', 'Debe quedar al menos un tipo de actividad activo para clasificar las actividades.');
+        }
+
+        $tipo->activo = !$tipo->activo;
+        $tipo->save();
+
+        Bitacora::registrar(
+            'Cambio de estado',
+            'Tipos de actividad',
+            ($tipo->activo ? 'Activó' : 'Desactivó') . ' el tipo de actividad «' . $tipo->nombre . '».'
+        );
+
+        return redirect()->route('configuracion.index')
+            ->with('success', 'Tipo de actividad ' . ($tipo->activo ? 'activado' : 'desactivado') . '.');
+    }
+
+    public function probarCorreo()
+    {
+        $this->soloAdministrador();
+
+        $destinatarios = collect(explode(',', (string) Configuracion::obtener('alertas_correo_destinatarios', '')))
+            ->map(fn ($correo) => trim($correo))
+            ->filter(fn ($correo) => filter_var($correo, FILTER_VALIDATE_EMAIL))
+            ->unique()
+            ->values();
+
+        if ($destinatarios->isEmpty()) {
+            $destinatarios = Usuario::where('rol', 'Administrador')
+                ->where('estado', true)
+                ->whereNotNull('email')
+                ->pluck('email')
+                ->map(fn ($correo) => trim((string) $correo))
+                ->filter(fn ($correo) => filter_var($correo, FILTER_VALIDATE_EMAIL))
+                ->unique()
+                ->values();
+        }
+
+        if ($destinatarios->isEmpty()) {
+            return redirect()->route('configuracion.index')
+                ->with('error', 'No hay destinatarios configurados ni administradores activos con correo registrado.');
+        }
+
+        try {
+            Mail::to($destinatarios->all())->send(new AlertaMail(
+                'Correo de prueba',
+                'Este es un correo de prueba del sistema DAS. Si lo recibiste, el envío de alertas está funcionando.',
+                null,
+                now()->format('m/Y')
+            ));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('configuracion.index')
+                ->with('error', 'No se pudo enviar el correo. Revisa el servidor de correo configurado (variables MAIL_*).');
+        }
+
+        Bitacora::registrar(
+            'Prueba',
+            'Configuración',
+            'Envió un correo de prueba a ' . $destinatarios->count() . ' destinatario(s).'
+        );
+
+        return redirect()->route('configuracion.index')
+            ->with('success', 'Correo de prueba enviado a ' . $destinatarios->implode(', ') . '.');
+    }
+
+    private function codigoDisponible(string $nombre): string
+    {
+        $base = Str::limit(Str::slug($nombre, '_') ?: 'tipo', 24, '');
+        $codigo = $base;
+        $contador = 2;
+
+        while (TipoActividad::where('codigo', $codigo)->exists()) {
+            $codigo = $base . '_' . $contador;
+            $contador++;
+        }
+
+        return $codigo;
     }
 }

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Models\Consulta;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Establecimiento;
@@ -194,7 +195,59 @@ return view('dashboard', compact(
             'usuario' => (int) ($conteo['Usuario'] ?? 0),
         ];
 
-        return view('roles', compact('resumen'));
+        $usuarios = Usuario::with('establecimientoAsignado')
+            ->orderBy('rol')
+            ->orderBy('nombre')
+            ->orderBy('apellido')
+            ->get();
+
+        return view('roles', compact('resumen', 'usuarios'));
+    }
+
+    /** Cambia el rol de una cuenta desde la página de Roles. */
+    public function actualizarRol(Request $request, Usuario $usuario)
+    {
+        $this->soloAdministrador();
+
+        $datos = $request->validate([
+            'rol' => ['required', Rule::in(['Administrador', 'Usuario'])],
+        ], [
+            'rol.required' => 'Debes escoger un rol.',
+            'rol.in' => 'El rol debe ser Administrador o Usuario.',
+        ]);
+
+        $rol = $datos['rol'];
+        $nombre = trim($usuario->nombre . ' ' . $usuario->apellido);
+
+        if ($rol === $usuario->rol) {
+            return redirect()->route('roles')
+                ->with('success', 'El rol de ' . $nombre . ' no tuvo cambios.');
+        }
+
+        if ((int) $usuario->id === (int) Auth::id() && $rol !== 'Administrador') {
+            return redirect()->route('roles')
+                ->with('error', 'No puedes quitarte a ti mismo el rol de Administrador.');
+        }
+
+        if ($usuario->rol === 'Administrador' && $usuario->estado && $rol === 'Usuario'
+            && !$this->quedaOtroAdministradorActivo($usuario)) {
+            return redirect()->route('roles')
+                ->with('error', 'Debe quedar al menos un administrador activo. Asigna ese rol a otra cuenta antes de cambiar esta.');
+        }
+
+        $usuario->rol = $rol;
+        $usuario->save();
+
+        return redirect()->route('roles')
+            ->with('success', 'Rol actualizado: ' . $nombre . ' ahora es ' . $rol . '.');
+    }
+
+    private function quedaOtroAdministradorActivo(Usuario $excepto): bool
+    {
+        return Usuario::where('rol', 'Administrador')
+            ->where('estado', true)
+            ->where('id', '!=', $excepto->id)
+            ->exists();
     }
 
     /** El usuario cambia su propia contraseña desde "Mi perfil". */
@@ -260,6 +313,20 @@ return view('dashboard', compact(
     {
         if (Auth::user()?->rol !== 'Administrador') {
             abort(403, 'No tienes permiso para cambiar el estado.');
+        }
+
+        $nombre = trim($usuario->nombre . ' ' . $usuario->apellido);
+
+        if ((int) $usuario->id === (int) Auth::id()) {
+            return redirect()->route('usuarios')
+                ->with('error', 'No puedes activar ni desactivar tu propia cuenta.');
+        }
+
+        // Desactivar al último administrador activo dejaría el sistema sin acceso administrativo.
+        if ($usuario->estado && $usuario->rol === 'Administrador'
+            && !$this->quedaOtroAdministradorActivo($usuario)) {
+            return redirect()->route('usuarios')
+                ->with('error', 'No puedes desactivar a ' . $nombre . ': es el último administrador activo.');
         }
 
         $usuario->estado = !$usuario->estado;
@@ -357,6 +424,29 @@ public function actualizar(Request $request, $id)
         'disponibilidad_dias.*' => 'in:lun,mar,mie,jue,vie,sab,dom',
         'disponibilidad_horario' => 'nullable|string|max:60',
     ], $this->mensajesValidacion(), $this->nombresCampos());
+
+    $esUnoMismo = (int) $usuario->id === (int) Auth::id();
+
+    if ($esUnoMismo && $datos['rol'] !== 'Administrador') {
+        throw ValidationException::withMessages([
+            'rol' => 'No puedes quitarte a ti mismo el rol de Administrador.',
+        ]);
+    }
+
+    if ($esUnoMismo && !(bool) $datos['estado']) {
+        throw ValidationException::withMessages([
+            'estado' => 'No puedes desactivar tu propia cuenta.',
+        ]);
+    }
+
+    $sigueSiendoAdminActivo = $datos['rol'] === 'Administrador' && (bool) $datos['estado'];
+
+    if ($usuario->rol === 'Administrador' && $usuario->estado && !$sigueSiendoAdminActivo
+        && !$this->quedaOtroAdministradorActivo($usuario)) {
+        throw ValidationException::withMessages([
+            'rol' => 'Debe quedar al menos un administrador activo en el sistema.',
+        ]);
+    }
 
     $usuario->nombre = $datos['nombre'];
     $usuario->apellido = $datos['apellido'];

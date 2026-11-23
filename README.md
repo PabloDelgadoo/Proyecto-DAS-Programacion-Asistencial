@@ -86,7 +86,7 @@ El ingreso es con **correo electrónico** y **RUT** como contraseña. Las cuenta
 - **Dashboard de cumplimiento:** filtros por establecimiento, mes y año; semáforo general, por establecimiento y por profesional; brecha de horas y brecha de prestaciones.
 - **Semáforo configurable:** umbrales amarillo y verde editables en `/configuracion` (solo administrador) y almacenados en la tabla `configuraciones`.
 - **Programación de horas:** registro mensual de horas programadas/ejecutadas por profesional, mes y año, más una vista anual con matriz de 12 meses y carga de horas comprometidas en una sola operación (`/programacion-anual`).
-- **Agendas de profesionales:** el administrador define bloques semanales recurrentes por mes (día de la semana, hora de inicio y término) con actividad y cupos (`/agendas`). El sistema rechaza bloques superpuestos del mismo profesional y calcula las horas y cupos del mes según las ocurrencias del día. El profesional ve su agenda en modo lectura en `/mi-agenda`.
+- **Agendas de profesionales:** el administrador define bloques semanales recurrentes por mes (día de la semana, hora de inicio y término) con actividad y cupos (`/agendas`). El alta es un asistente en dos pasos y permite crear varios días con actividad, horario y cupos propios para cada uno. La tabla principal agrupa una fila por profesional y ofrece **Ver** (detalle de sus bloques del período) y **Editar** (modifica, agrega o quita días y guarda todo el conjunto en una sola operación). Se puede exportar el período filtrado a CSV e importar agendas desde CSV o XLSX (omitiendo los bloques ya existentes). El sistema rechaza bloques superpuestos del mismo profesional y calcula las horas y cupos del mes según las ocurrencias del día. El profesional ve su agenda en modo lectura en `/mi-agenda`.
 - **Exportaciones:** PDF y Excel respetando los filtros activos del dashboard.
 - **Alertas configurables:** 5 reglas activas (plazos, brecha mensual, establecimiento bajo y profesional sin ejecución), evaluables desde `/alertas` o con `php artisan alertas:evaluar`. Cada alerta generada queda en el historial y, si el canal está activo, se envía por correo a los destinatarios configurados.
 - **Notificaciones:** avisos de tareas completadas, por vencer, vencidas y desviaciones de cumplimiento.
@@ -114,7 +114,7 @@ docs/                     Manual de usuario y manual técnico
 ## Limitaciones conocidas
 
 - El catálogo de actividades está modelado; establecimientos ya tiene mantenedor visual, pero actividades y jornadas aún no.
-- La agenda usa un supuesto funcional pendiente de validar con la DAS: bloques semanales recurrentes por mes, cada uno con actividad y cupos, editables solo por el administrador. Todavía no genera automáticamente las tareas de asignación ni se descuenta de las horas ejecutadas.
+- La agenda usa un supuesto funcional pendiente de validar con la DAS: bloques semanales recurrentes por mes, cada uno con actividad y cupos, editables solo por el administrador (por profesional y período, con horario propio por día). Todavía no genera automáticamente las tareas de asignación ni se descuenta de las horas ejecutadas.
 - El dashboard muestra el período filtrado y una serie comparativa de 12 meses móviles con gráficos.
 - Las alertas se muestran en la plataforma para administradores y quedan en un historial en `/alertas`; el envío por correo es opcional y se configura en `/configuracion`. No hay notificación push.
 - La evaluación automática requiere que el servidor ejecute el scheduler de Laravel (`schedule:run` vía cron).
