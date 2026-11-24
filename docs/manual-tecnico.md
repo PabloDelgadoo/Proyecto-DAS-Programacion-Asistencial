@@ -59,18 +59,23 @@ Todas las rutas internas están dentro de `Route::middleware('auth')`. Las de ad
 | `/dashboard` | GET | Autenticado (usuario es redirigido a mis consultas) |
 | `/mis-consultas` | GET | Autenticado |
 | `/mi-agenda` | GET | Autenticado (solo la agenda propia, lectura) |
+| `/registro-diario` | GET/POST | Autenticado (registro diario de horas en las tareas propias) |
+| `/registro-diario/{registro}` | DELETE | Autenticado (solo registros propios del mes en curso; ajeno → 404) |
 | `/asignacion-horas` | GET | Autenticado (admin ve todo; usuario solo lo propio) |
+| `/asignacion-horas/{asignacionHora}/registrar-horas` | POST | Autenticado (solo tareas propias; ajena → 404) |
 | `/programacion-anual` | GET/POST | Administrador |
 | `/agendas`, `/agendas/{agenda}` | GET/POST/DELETE | Administrador (listado, alta multi-día, borrado de un bloque) |
 | `/agendas/profesional/{usuario}` | PUT | Administrador (edita todos los bloques del período en un solo envío) |
 | `/agendas/exportar`, `/agendas/plantilla`, `/agendas/importar` | GET/POST | Administrador (CSV/XLSX) |
 | `/perfil`, `/perfil/foto` | GET/PUT/POST | Autenticado |
+| `/perfil/password` | PUT | Autenticado (cambio de la contraseña propia) |
+| `/usuarios/{usuario}/restablecer-password` | PATCH | Administrador (deja la contraseña igual al RUT) |
 | `/usuarios*` | GET/POST/PUT/PATCH | Administrador |
 | `/roles` | GET | Administrador |
 | `/configuracion` | GET/POST | Administrador |
 | `/bitacora` | GET | Autenticado |
 | `/exportar/pdf`, `/exportar/excel` | GET | Administrador |
-| `/notificaciones*` | GET/POST | Administrador |
+| `/notificaciones*` | GET/POST | Autenticado (cada usuario ve y marca solo sus avisos) |
 | `/alertas` | GET | Administrador |
 | `/alertas/{regla}`, `/alertas/evaluar` | PUT/POST | Administrador |
 
@@ -81,7 +86,10 @@ Defensa en profundidad: además del middleware, `UserController`, `ConsultaContr
 - Credencial: correo + RUT (se prueba el valor tal cual y normalizado con `RutValido::formatear`).
 - `RateLimiter`: 5 intentos fallidos por minuto, llave `email|ip`.
 - Cuentas con `estado = false` no autentican, incluso con contraseña correcta.
-- La contraseña inicial de un usuario nuevo es su RUT formateado (`UserController::store`).
+- La contraseña inicial de un usuario nuevo es su RUT formateado (`UserController::store`); se guarda con `Hash::make`.
+- `UserController::cambiarPassword` (`PUT /perfil/password`): valida la contraseña actual (acepta el RUT con o sin puntos), la nueva entre 8 y 100 caracteres con confirmación, distinta del RUT y de la actual. Los errores van al bag `password`.
+- `UserController::restablecerPassword` (`PATCH /usuarios/{usuario}/restablecer-password`, solo administrador): vuelve a dejar la contraseña como el RUT. El observer de bitácora registra «Contraseña: Actualizada» sin mostrar el valor.
+- El RUT se valida con la regla `RutValido` (dígito verificador) y se guarda siempre con `RutValido::formatear()` (`12345678-9`); en formularios se limita a 12 caracteres.
 
 ## 4. Modelo de datos
 
@@ -93,6 +101,7 @@ Defensa en profundidad: además del middleware, `UserController`, `ConsultaContr
 | `actividades` | Catálogo de actividades: tipo, código único, nombre único, establecimiento opcional y estado activo |
 | `asignacion_horas` | Programación mensual: usuario, actividad del catálogo, mes, año, horas programadas/ejecutadas, fecha límite |
 | `agendas` | Bloques semanales recurrentes por usuario, mes y año: actividad, día de la semana, hora inicio/fin y cupos |
+| `registros_horas` | Registro diario de horas: usuario, tarea (`asignacion_hora_id`), fecha, horas y comentario opcional. La suma de sus filas por tarea se refleja en `asignacion_horas.horas_ejecutadas` |
 | `consultas` | Metas mensuales de consultas por usuario (nombre, meta, realizadas); se administran desde Usuarios y se muestran en Mis consultas. No se conecta con `asignacion_horas` |
 | `notificaciones` | Avisos por usuario, leída/no leída |
 | `reglas_alerta` | Reglas del motor de alertas: clave, tipo, parámetros JSON y estado activo |
@@ -121,6 +130,7 @@ Las migraciones reconstruyen el esquema completo en una base vacía. Las piezas 
 - `2026_10_29_120100_add_horas_to_consultas_table` — agrega horas programadas/ejecutadas si faltan.
 - `2026_11_12_120000_create_agendas_table` — crea los bloques de agenda con sus claves foráneas e índices.
 - `2026_11_12_130000_drop_establecimiento_from_agendas_table` — quita el establecimiento del bloque (el campo se eliminó del módulo).
+- `2026_11_18_100000_create_registros_horas_table` — crea el registro diario de horas (FK a `usuarios` y `asignacion_horas` con borrado en cascada, índice `usuario_id`+`fecha`).
 
 Reglas de operación:
 
@@ -148,6 +158,20 @@ Los indicadores del dashboard (`resources/views/dashboard.blade.php`) se calcula
 
 El panel de atención prioritaria usa los umbrales del semáforo para listar brechas urgentes (tareas incompletas bajo el umbral amarillo) y `MotorNotificaciones::diasAviso()` para la ventana de vencimiento (regla `tarea_por_vencer`, 3 días por defecto). Muestra hasta cinco tareas por bloque y compara las fechas en la zona `America/Santiago`.
 
+### Registro de horas del trabajador
+
+El trabajador registra sus horas de dos formas; ambas suman en `asignacion_horas.horas_ejecutadas` y dejan una fila en `registros_horas`:
+
+- **Por tarea:** `AsignacionHorasController@registrarHoras` (botón **Registrar horas** en Asignación de Tareas). Acepta de 0,5 a 24 h por vez, solo en tareas propias, sin superar las horas pendientes, y guarda la fila con la fecha de hoy.
+- **Registro diario:** `RegistroDiarioController` (`/registro-diario`).
+  - `index`: tareas del mes de la fecha elegida, resumen del mes (cada tarea cuenta como máximo lo programado), registros del día, historial del mes agrupado por día y sugerencia de horas según la agenda (`Agenda::duracionHoras()` de los bloques de ese día, por actividad).
+  - `store`: recibe `fecha`, `horas[asignacion_id]` y `comentario`. Valida que la fecha no sea futura ni de un mes anterior, que las tareas sean del usuario (si no, 404), que cada tarea sea del mes de la fecha, que no se supere lo pendiente, tramos de 15 minutos y un máximo de `RegistroDiarioController::MAX_HORAS_DIA` (24) por día sumando lo ya registrado. Guarda todo en una transacción y actualiza cada tarea con `save()`, para que actúen la bitácora y el aviso de tarea completada.
+  - `destroy`: quita un registro propio del mes en curso y descuenta sus horas de la tarea.
+
+Después de registrar, ambos caminos llaman a `MotorNotificaciones::revisarMesCumplido($usuarioId, $mes, $anio)`.
+
+El semáforo personal de **Mis consultas** (`MisConsultasController::semaforoPersonal()`) usa el mismo criterio: suma `min(horas_ejecutadas, horas_programadas)` por tarea, compara con los umbrales de `Configuracion::umbrales()` y muestra el avance esperado a la fecha (día del mes ÷ días del mes).
+
 ## 6. Exportaciones
 
 `ExportacionController` acepta los filtros `establecimiento_id` (también `establecimiento` por compatibilidad), `mes` y `anio`. El dashboard envía esos filtros como query string en los enlaces de exportación y muestra el panel **Exportar reporte** inmediatamente bajo el formulario de filtros.
@@ -172,6 +196,8 @@ Las alertas se definen en la tabla `reglas_alerta` y se editan desde `/alertas` 
 Dos servicios se reparten la evaluación:
 
 - **`App\Services\MotorNotificaciones`** — reglas de plazo (`por_vencer`, `vencida`) y aviso de tarea completada. Se dispara al crear/actualizar una `AsignacionHora` y al renderizar la barra superior o el menú lateral. Lee `dias` y los indicadores `activa` de `tarea_por_vencer` y `tarea_vencida`; si una regla está inactiva, no genera ese tipo.
+- **Avisos al trabajador** (`MotorNotificaciones`): al dueño de la tarea le llegan `asignada` («Nueva tarea asignada», también al reasignar), `aviso_semana` («Queda una semana», 7 días o menos) y `por_vencer` («Tu tarea está por vencer», con los días de la regla `tarea_por_vencer`). Se crean con `firstOrCreate` por usuario, tipo y tarea.
+- **Mes cumplido** (`MotorNotificaciones::revisarMesCumplido`): cuando la suma de `min(ejecutadas, programadas)` de las tareas del mes alcanza el total programado, crea `mes_cumplido` para el trabajador (referencia `cumplimiento_mensual`, id `AAAAMM`) y para cada administrador activo (referencia `mes_cumplido_AAAAMM`, id del trabajador). Es una sola vez por mes: quitar y volver a registrar horas no repite el aviso. Devuelve `true` solo cuando el aviso del trabajador es nuevo, para mostrar el mensaje en pantalla.
 - **`App\Services\MotorAlertas`** — reglas de brecha (`brecha_mensual`, `establecimiento_bajo`, `sin_ejecucion`). Evalúa solo reglas activas y omite los tipos de plazo.
 - **`App\Services\RegistroAlertas`** — deja cada alerta nueva en `alertas_generadas` y decide si corresponde enviar correo.
 
@@ -264,7 +290,7 @@ php artisan test
 
 `alertas:evaluar` es idempotente: la segunda ejecución seguida debe informar 0 notificaciones nuevas. Para probar el acceso, entrar como administrador a `/alertas` (200) y como usuario estándar (403).
 
-Las pruebas automáticas incluyen `tests/Feature/CharterVerificacionTest.php`, que cubre la matriz anual de programación, la carga de 12 meses y los bloques de semáforo por profesional y brecha de prestaciones del dashboard; y `tests/Feature/AgendaTest.php`, que cubre alta multi-día con horario propio por día, rechazo total cuando un día se superpone, horas inválidas de un día, edición completa por profesional (actualizar un día, agregar otro y eliminar el que no viene en el envío, sin tocar otros períodos), rechazo de solapes sin guardar, borrado de un bloque, permisos, disponibilidad de la actividad, cálculo de horas por ocurrencias, exportación CSV, plantilla e importación con omisión de bloques existentes y reporte de filas inválidas. Usan SQLite en memoria (`phpunit.xml`), por lo que no tocan la base operativa.
+Las pruebas automáticas incluyen `tests/Feature/CharterVerificacionTest.php`, que cubre la matriz anual de programación, la carga de 12 meses y los bloques de semáforo por profesional y brecha de prestaciones del dashboard; `tests/Feature/RegistroDiarioTest.php`, que cubre la vista del registro diario, el registro en varias tareas, el rechazo de horas sobre lo pendiente y de días futuros, tareas y registros ajenos (404), el aviso de mes cumplido (trabajador y administrador, una sola vez) y que el registro por tarea quede también en el diario; y `tests/Feature/AgendaTest.php`, que cubre alta multi-día con horario propio por día, rechazo total cuando un día se superpone, horas inválidas de un día, edición completa por profesional (actualizar un día, agregar otro y eliminar el que no viene en el envío, sin tocar otros períodos), rechazo de solapes sin guardar, borrado de un bloque, permisos, disponibilidad de la actividad, cálculo de horas por ocurrencias, exportación CSV, plantilla e importación con omisión de bloques existentes y reporte de filas inválidas. Usan SQLite en memoria (`phpunit.xml`), por lo que no tocan la base operativa.
 
 ## 12. Problemas conocidos
 

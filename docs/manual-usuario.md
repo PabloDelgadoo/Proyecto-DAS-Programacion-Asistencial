@@ -6,7 +6,7 @@ Este manual está dirigido al equipo de la DAS Talcahuano que utiliza el sistema
 
 1. Abrir la URL del sistema en el navegador.
 2. Ingresar el **correo electrónico** registrado.
-3. Ingresar el **RUT** como contraseña (se acepta con o sin puntos y guion).
+3. Ingresar la **contraseña**. En el primer ingreso la contraseña es el **RUT** (se acepta con o sin puntos y guion); después cada persona puede cambiarla en **Mi perfil**.
 4. Presionar **Iniciar sesión**.
 
 Consideraciones:
@@ -14,10 +14,21 @@ Consideraciones:
 - Una cuenta **desactivada** no puede ingresar; el sistema muestra un aviso y hay que contactar al administrador.
 - Después de **5 intentos fallidos** en un minuto, el ingreso se bloquea temporalmente.
 - Al cerrar sesión, usar el menú de usuario en la barra superior.
+- Si una persona olvida su contraseña, el administrador puede dejarla de nuevo como su RUT desde **Usuarios → Restablecer contraseña**.
 
 ## 2. Perfil
 
 En **Mi perfil** se pueden actualizar los datos personales y la foto. La foto debe ser JPG o PNG y pesar menos de 2 MB.
+
+### Cambiar contraseña
+
+La tarjeta **Cambiar contraseña** pide la contraseña actual, la nueva y su confirmación. La nueva contraseña:
+
+- Debe tener entre 8 y 100 caracteres.
+- No puede ser el RUT ni igual a la contraseña actual.
+- Debe escribirse igual en el campo de confirmación.
+
+Si es el primer cambio, la contraseña actual es el RUT (con o sin puntos). El valor de la contraseña nunca se muestra en la bitácora; solo queda registrado que se actualizó.
 
 ## 3. Dashboard (administrador)
 
@@ -80,6 +91,8 @@ Permite registrar la programación de un profesional para un mes y año:
 
 El catálogo solo muestra actividades activas y disponibles para el establecimiento del profesional (las actividades sin establecimiento aplican a toda la red). **Un profesional puede tener varias actividades distintas en el mismo mes**; el sistema bloquea únicamente la repetición de la misma actividad en el mismo período, con el mensaje «El usuario ya tiene esta actividad asignada en el período seleccionado».
 
+Las tareas se crean con el botón **Crear tarea** y se modifican con **Editar tarea**, que permite cambiar el profesional, la actividad, las horas, el mes, el año y la fecha límite. Si una tarea se reasigna a otro profesional, la persona nueva recibe el aviso de tarea asignada.
+
 El sistema calcula la brecha y el porcentaje de cumplimiento. Las tareas se pueden editar (horas) o quitar desde el listado y desde **Usuarios**. Las actividades se mantienen en el catálogo: si deja de usarse una, conviene desactivarla en lugar de eliminarla para no perder el historial.
 
 ### Programación anual (12 meses)
@@ -127,6 +140,15 @@ La campana de la barra superior muestra avisos de:
 - Establecimiento bajo el umbral de cumplimiento.
 - Profesional sin horas ejecutadas durante varios meses.
 
+El **trabajador** (rol Usuario) recibe en su campana los avisos de sus propias tareas:
+
+- **Nueva tarea asignada:** cuando el administrador le asigna una tarea o se la reasigna.
+- **Queda una semana:** cuando falta una semana o menos para la fecha límite.
+- **Tu tarea está por vencer:** cuando faltan los mismos días que usa la regla «Tarea por vencer».
+- **¡Cumpliste tus horas del mes!:** cuando completa todas las horas programadas de sus tareas del mes. Llega una sola vez por mes.
+
+Al administrador, además de los avisos anteriores, le llega **Profesional cumplió sus horas del mes** cuando un trabajador completa sus horas del mes.
+
 Se pueden marcar como leídas individualmente o todas a la vez.
 
 ### Reglas de alerta (administrador)
@@ -160,6 +182,7 @@ Desde **Usuarios** se concentra toda la gestión de cuentas:
 - Crear cuentas (la contraseña inicial es el RUT del usuario).
 - Editar datos, rol y establecimiento.
 - Activar o desactivar cuentas.
+- **Restablecer contraseña:** deja la contraseña del usuario nuevamente como su RUT (pide confirmación). Sirve cuando la persona olvidó la contraseña que había elegido.
 - Quitar una tarea asignada, indicando el período.
 
 La asignación de tareas se realiza desde el módulo **Asignación de Tareas**.
@@ -173,13 +196,35 @@ Las cuentas desactivadas conservan su historial pero no pueden iniciar sesión.
 Un usuario con rol **Usuario**:
 
 - Ingresa directamente a **Mi cumplimiento** (horas, brecha, semáforo y evolución de 12 meses).
-- Puede revisar su agenda mensual de atención en **Mi agenda** (solo lectura).
-- Puede revisar sus consultas asignadas en **Mis consultas**.
-- Puede ver y actualizar sus horas ejecutadas en **Asignación de Tareas**.
+- En **Mis consultas** ve:
+  - **Hoy en tu agenda:** los bloques de atención del día con su horario, actividad, cupos y estado (terminado, en curso o pendiente), y los botones **Registrar mis horas de hoy** y **Ver mi agenda del mes**.
+  - **Mi semáforo de cumplimiento:** el porcentaje de horas ejecutadas sobre las programadas del mes, el avance esperado a la fecha y la cantidad de tareas en verde, amarillo y rojo. Cada tarea cuenta como máximo sus horas programadas, para que una tarea con horas de más no oculte el atraso de otra.
+  - Sus tareas asignadas, con avance, fecha límite y estado, y sus consultas asignadas.
+- En **Mi agenda** ve el calendario del mes completo, de lunes a domingo, con el día de hoy destacado y los bloques de cada día con su horario y actividad (solo lectura). En el celular se muestra como lista día por día.
+- Registra las horas trabajadas en **Registro diario** (ver sección 12) o, tarea por tarea, con el botón **Registrar horas** de **Asignación de Tareas**. En ambos casos no se puede registrar más de lo pendiente de cada tarea.
 - Recibe **Notificaciones** y puede revisar **Bitácora** con su propia actividad.
 - No accede a usuarios, establecimientos, configuración, roles, alertas ni exportaciones.
 
-## 12. Problemas frecuentes
+## 12. Registro diario de horas (usuario)
+
+El menú **Registro diario** (también el botón **Registrar mis horas de hoy** de Mis consultas) permite anotar en un solo paso las horas cumplidas en el día, repartidas en las tareas del mes.
+
+1. Arriba se muestra el avance del mes: horas programadas, cumplidas, pendientes y porcentaje.
+2. En **Día** se elige la fecha. Por defecto es hoy; se puede elegir otro día del mes en curso, pero no un día futuro ni de meses anteriores.
+3. En la tabla aparecen todas las tareas del mes con su avance y sus horas pendientes. En la columna **Horas del día** se escriben las horas trabajadas en cada tarea, en tramos de 15 minutos (por ejemplo 1,25 o 2,5). Las tareas completas aparecen bloqueadas.
+4. Si la agenda tiene bloques ese día para la misma actividad, el botón **Usar X h** llena el casillero con esas horas.
+5. Opcionalmente se agrega un **comentario** y se pulsa **Guardar horas del día**.
+
+Reglas:
+
+- En cada tarea no se puede registrar más de lo pendiente.
+- En un mismo día no se pueden registrar más de 24 horas en total.
+- Si se ingresó un valor por error, en **Lo registrado el día** se puede **Quitar** el registro; las horas se descuentan de la tarea.
+- Al final, **Historial** muestra lo registrado cada día del mes; al pulsar un día se abre ese día.
+
+Cuando con el registro se completan todas las horas programadas del mes, el sistema lo informa en pantalla y envía la notificación **¡Cumpliste tus horas del mes!**. Las horas registradas desde **Asignación de Tareas** también quedan en el registro diario con la fecha del día.
+
+## 13. Problemas frecuentes
 
 | Mensaje | Causa | Solución |
 |---|---|---|
@@ -187,10 +232,16 @@ Un usuario con rol **Usuario**:
 | “Demasiados intentos fallidos” | 5 intentos en un minuto | Esperar un minuto e intentar de nuevo |
 | “Correo electrónico o contraseña incorrectos” | Datos mal ingresados o RUT distinto al registrado | Verificar el correo y el RUT registrado |
 | No aparecen datos en el dashboard | No hay registros para los filtros | Limpiar filtros o cargar la programación del período |
+| “La contraseña actual no es correcta” | Al cambiar la contraseña se escribió mal la actual | Escribir la contraseña actual (en el primer cambio, el RUT) o pedir al administrador que la restablezca |
+| “En «tarea» solo quedan X h pendientes” | Se intentó registrar más horas que las pendientes de la tarea | Registrar como máximo las horas pendientes; si la tarea necesita más horas, el administrador debe editarla |
+| “No puedes registrar horas de un día que todavía no llega” | Se eligió una fecha futura en el Registro diario | Elegir el día de hoy o un día anterior del mes |
+| “En un día no puedes registrar más de 24 h” | La suma de lo registrado ese día supera 24 horas | Revisar los registros del día y quitar el que esté de más |
 
-## 13. Recomendaciones de uso
+## 14. Recomendaciones de uso
 
 - Cargar la programación mensual antes del cierre del mes.
 - Revisar el dashboard al menos una vez por semana para detectar brechas a tiempo.
 - Exportar el reporte PDF antes de reuniones de dirección.
+- Registrar las horas al terminar cada jornada en **Registro diario**, para que el semáforo y los avisos reflejen el avance real.
+- Cambiar la contraseña inicial (RUT) en el primer ingreso.
 - No compartir credenciales; cada usuario debe usar su propia cuenta.

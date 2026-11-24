@@ -256,6 +256,8 @@ class RegistroDiarioController extends Controller
             return Agenda::delUsuario($usuarioId)
                 ->delPeriodo($fecha->year, $fecha->month)
                 ->where('dia_semana', $fecha->isoWeekday())
+                // bloques semanales o de esta fecha puntual
+                ->where(fn ($q) => $q->whereNull('fecha')->orWhereDate('fecha', $fecha->toDateString()))
                 ->get()
                 ->groupBy('actividad_id')
                 ->map(fn ($bloques) => round($bloques->sum(fn (Agenda $b) => $b->duracionHoras()), 2))

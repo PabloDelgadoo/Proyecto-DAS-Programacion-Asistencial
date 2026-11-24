@@ -87,9 +87,11 @@ El ingreso es con **correo electrónico** y **RUT** como contraseña. Las cuenta
 - **Semáforo configurable:** umbrales amarillo y verde editables en `/configuracion` (solo administrador) y almacenados en la tabla `configuraciones`.
 - **Programación de horas:** registro mensual de horas programadas/ejecutadas por profesional, mes y año, más una vista anual con matriz de 12 meses y carga de horas comprometidas en una sola operación (`/programacion-anual`).
 - **Agendas de profesionales:** el administrador define bloques semanales recurrentes por mes (día de la semana, hora de inicio y término) con actividad y cupos (`/agendas`). El alta es un asistente en dos pasos y permite crear varios días con actividad, horario y cupos propios para cada uno. La tabla principal agrupa una fila por profesional y ofrece **Ver** (detalle de sus bloques del período) y **Editar** (modifica, agrega o quita días y guarda todo el conjunto en una sola operación). Se puede exportar el período filtrado a CSV e importar agendas desde CSV o XLSX (omitiendo los bloques ya existentes). El sistema rechaza bloques superpuestos del mismo profesional y calcula las horas y cupos del mes según las ocurrencias del día. El profesional ve su agenda en modo lectura en `/mi-agenda`.
+- **Vista del trabajador:** Mis consultas con la agenda de hoy, el semáforo de cumplimiento personal y sus tareas asignadas; Mi agenda con el calendario del mes; registro de horas por tarea y **Registro diario** (`/registro-diario`) para anotar en un solo paso las horas cumplidas del día, con historial del mes y aviso al cumplir las horas del mes.
+- **Contraseñas:** cambio de contraseña en Mi perfil y restablecimiento al RUT por el administrador desde Usuarios.
 - **Exportaciones:** PDF y Excel respetando los filtros activos del dashboard.
 - **Alertas configurables:** 5 reglas activas (plazos, brecha mensual, establecimiento bajo y profesional sin ejecución), evaluables desde `/alertas` o con `php artisan alertas:evaluar`. Cada alerta generada queda en el historial y, si el canal está activo, se envía por correo a los destinatarios configurados.
-- **Notificaciones:** avisos de tareas completadas, por vencer, vencidas y desviaciones de cumplimiento.
+- **Notificaciones:** avisos de tareas completadas, por vencer, vencidas y desviaciones de cumplimiento; al trabajador le avisan las tareas nuevas, la semana previa a la fecha límite, las tareas por vencer y cuando cumple las horas del mes.
 - **Bitácora:** registro de acciones relevantes del sistema.
 
 ## Estructura relevante

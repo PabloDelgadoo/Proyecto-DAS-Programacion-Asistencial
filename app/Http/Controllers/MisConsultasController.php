@@ -81,6 +81,8 @@ class MisConsultasController extends Controller
                 ->delUsuario($usuarioId)
                 ->delPeriodo($hoy->year, $hoy->month)
                 ->where('dia_semana', $hoy->isoWeekday())
+                // bloques semanales o de la fecha de hoy
+                ->where(fn ($q) => $q->whereNull('fecha')->orWhereDate('fecha', $hoy->toDateString()))
                 ->orderBy('hora_inicio')
                 ->get();
         } catch (\Throwable $e) {
