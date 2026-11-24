@@ -712,7 +712,12 @@ class AgendaController extends Controller
         $semanas = [];
         for ($fecha = $inicio->copy(); $fecha->lte($fin); $fecha->addDay()) {
             $delMes = $fecha->month === $mes;
-            $bloques = $delMes ? $porDia->get($fecha->isoWeekday(), collect()) : collect();
+            // Bloques semanales del día de la semana, o de una fecha puntual solo en esa fecha
+            $bloques = $delMes
+                ? $porDia->get($fecha->isoWeekday(), collect())
+                    ->filter(fn (Agenda $bloque) => $bloque->fecha === null || $bloque->fecha->isSameDay($fecha))
+                    ->values()
+                : collect();
 
             $semanas[$fecha->copy()->startOfWeek(Carbon::MONDAY)->toDateString()][] = [
                 'fecha' => $fecha->copy(),
