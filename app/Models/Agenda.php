@@ -20,6 +20,7 @@ class Agenda extends Model
         'hora_inicio',
         'hora_fin',
         'cupos',
+        'observacion',
     ];
 
     protected $casts = [

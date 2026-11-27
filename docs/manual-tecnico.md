@@ -67,6 +67,7 @@ Todas las rutas internas están dentro de `Route::middleware('auth')`. Las de ad
 | `/agendas`, `/agendas/{agenda}` | GET/POST/DELETE | Administrador (listado, alta multi-día, borrado de un bloque) |
 | `/agendas/profesional/{usuario}` | PUT | Administrador (edita todos los bloques del período en un solo envío) |
 | `/agendas/exportar`, `/agendas/plantilla`, `/agendas/importar` | GET/POST | Administrador (CSV/XLSX) |
+| `/agendas/importar-das` | POST | Administrador (planilla semanal de la DAS) |
 | `/perfil`, `/perfil/foto` | GET/PUT/POST | Autenticado |
 | `/perfil/password` | PUT | Autenticado (cambio de la contraseña propia) |
 | `/usuarios/{usuario}/restablecer-password` | PATCH | Administrador (deja la contraseña igual al RUT) |
@@ -100,7 +101,7 @@ Defensa en profundidad: además del middleware, `UserController`, `ConsultaContr
 | `tipos_actividad` | Clasificación del catálogo (consulta médica, prestación preventiva, capacitación, etc.) |
 | `actividades` | Catálogo de actividades: tipo, código único, nombre único, establecimiento opcional y estado activo |
 | `asignacion_horas` | Programación mensual: usuario, actividad del catálogo, mes, año, horas programadas/ejecutadas, fecha límite |
-| `agendas` | Bloques semanales recurrentes por usuario, mes y año: actividad, día de la semana, hora inicio/fin y cupos |
+| `agendas` | Bloques por usuario, mes y año: actividad, día de la semana o fecha puntual, hora inicio/fin, cupos y observación opcional |
 | `registros_horas` | Registro diario de horas: usuario, tarea (`asignacion_hora_id`), fecha, horas y comentario opcional. La suma de sus filas por tarea se refleja en `asignacion_horas.horas_ejecutadas` |
 | `consultas` | Metas mensuales de consultas por usuario (nombre, meta, realizadas); se administran desde Usuarios y se muestran en Mis consultas. No se conecta con `asignacion_horas` |
 | `notificaciones` | Avisos por usuario, leída/no leída |
@@ -113,6 +114,15 @@ Defensa en profundidad: además del middleware, `UserController`, `ConsultaContr
 Restricción relevante: `asignacion_horas` tiene índice único (`usuario_id`, `actividad_id`, `mes`, `anio`), por lo que un profesional puede tener **varias actividades distintas en el mismo mes**, pero no la misma actividad duplicada. `actividad_id` es obligatorio (FK `restrictOnDelete`).
 
 Agendas: `agendas` tiene índice único (`usuario_id`, `anio`, `mes`, `dia_semana`, `hora_inicio`) y valida en el controlador que dos bloques del mismo profesional no se superpongan (`hora_inicio`/`hora_fin`). El alta acepta varios días (`dias[]`) con actividad, horario y cupos propios por día (`horario[dia][actividad_id|hora_inicio|hora_fin|cupos]`) y crea un bloque por día en una transacción: si un día se superpone, no se guarda ninguno. La edición es **por profesional y período**: `PUT /agendas/profesional/{usuario}` recibe `anio`, `mes` y `bloques[]` (cada uno con `id` opcional, `dia_semana`, `actividad_id`, `hora_inicio`, `hora_fin` y `cupos`) y, en una transacción, actualiza los bloques con `id` propio, crea los que llegan sin `id` y elimina los del período que no vienen en el envío. La validación cubre hora de término posterior a la de inicio, solapes entre los bloques del envío (por día), actividades activas y que cada bloque pertenezca al profesional. Los cambios se aplican con `save()`/`delete()` sobre los modelos para que el observer registre la auditoría. Las horas y cupos del mes se calculan con `Agenda::ocurrenciasEnMes()`, `duracionHoras()` y `horasDelMes()`, sin guardar totales. La exportación (CSV con BOM y separador `;`) respeta los filtros de período y profesional; la importación comparte el lector de CSV/XLSX de `UserController` (`IOFactory`, `str_getcsv`, encabezados normalizados), resuelve RUT y actividad por nombre, omite bloques existentes y reporta errores con número de línea. Los cambios, exportaciones e importaciones de agenda se auditan con `BitacoraObserver` (módulo «Agendas»).
+
+Agenda DAS: `AgendaDasController@importar` recibe `usuario_id`, `mes`, `anio`, `archivo` (XLSX/XLS/ODS) y `reemplazar`. `App\Services\PlantillaAgendaDas` lee la planilla con PhpSpreadsheet:
+- busca la fila con los días de la semana;
+- toma la actividad bajo cada día y la hora de la columna izquierda (fracción de día de Excel o texto `HH:MM`);
+- separa jornadas por filas en blanco;
+- agrupa los cupos seguidos de la misma actividad: `hora_fin` es el inicio del grupo siguiente; para el último grupo, el último intervalo con tope en 13:00 o 17:00;
+- normaliza nombres (minúsculas, sin tildes) y une variantes a distancia de Levenshtein ≤ 2.
+
+Las actividades que no existen se crean con el tipo `otra` y un código `AG-...` único. La nota de la columna derecha queda en `agendas.observacion` (migración `2026_11_26_120000_add_observacion_to_agendas_table`). Los bloques se crean semanales (`fecha` nula) en una transacción. Sin `reemplazar`, cualquier choque con la agenda existente del período cancela la carga; con `reemplazar`, se eliminan antes los bloques del período, uno por uno para que la bitácora los registre. Prueba: `tests/Feature/AgendaDasTest.php` con la planilla de ejemplo `tests/Fixtures/agenda_das_ejemplo.xlsx`.
 
 Catálogo (MI1):
 - `actividades.establecimiento_id` nulo significa que la actividad está disponible en toda la red; si tiene valor, solo se ofrece a usuarios de ese establecimiento (`Actividad::disponibleEn()`).

@@ -50,6 +50,7 @@ class BitacoraObserver
         'hora_inicio' => 'Hora de inicio',
         'hora_fin' => 'Hora de término',
         'cupos' => 'Cupos',
+        'observacion' => 'Observación',
         'codigo' => 'Código',
         'asunto' => 'Asunto',
         'descripcion' => 'Descripción',

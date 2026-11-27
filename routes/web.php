@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActividadController;
 use App\Http\Controllers\AlertaController;
 use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\AgendaDasController;
 use App\Http\Controllers\AsignacionHorasController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BitacoraController;
@@ -99,6 +100,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/agendas/exportar', [AgendaController::class, 'exportar'])->name('agendas.exportar');
         Route::get('/agendas/plantilla', [AgendaController::class, 'plantilla'])->name('agendas.plantilla');
         Route::post('/agendas/importar', [AgendaController::class, 'importar'])->name('agendas.importar');
+        Route::post('/agendas/importar-das', [AgendaDasController::class, 'importar'])->name('agendas.importar-das');
         Route::put('/agendas/profesional/{usuario}', [AgendaController::class, 'updateProfesional'])->name('agendas.profesional.update');
         Route::delete('/agendas/{agenda}', [AgendaController::class, 'destroy'])->name('agendas.destroy');
 

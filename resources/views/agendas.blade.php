@@ -32,6 +32,10 @@
        class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
         <i class="bi bi-download"></i> Exportar
     </a>
+    <button type="button" data-modal-open="cargarAgendaDas"
+            class="inline-flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 px-4 py-2 text-[13px] font-semibold text-teal-700 transition-colors hover:bg-teal-100">
+        <i class="bi bi-file-earmark-spreadsheet"></i> Cargar agenda DAS
+    </button>
     <button type="button" data-modal-open="importarAgendas"
             class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
         <i class="bi bi-upload"></i> Importar
@@ -373,6 +377,9 @@
                                     <p class="font-semibold text-slate-800">{{ $bloque->actividad?->nombre ?? 'Sin actividad' }}</p>
                                     @if($bloque->actividad?->tipoActividad)
                                         <p class="text-[12px] text-slate-500">{{ $bloque->actividad->tipoActividad->nombre }}</p>
+                                    @endif
+                                    @if($bloque->observacion)
+                                        <p class="mt-0.5 text-[12px] text-slate-500"><i class="bi bi-info-circle"></i> {{ $bloque->observacion }}</p>
                                     @endif
                                 </td>
                                 <td class="font-mono-das px-6 py-3 text-center font-semibold text-slate-700">
@@ -883,6 +890,103 @@
                         </button>
                     </div>
                 </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modal: cargar la planilla de agenda semanal que entrega la DAS --}}
+<div id="cargarAgendaDas" data-modal data-modal-backdrop role="dialog" aria-modal="true" aria-hidden="true"
+     class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
+    <div class="das-modal-card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <form action="{{ route('agendas.importar-das') }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            <input type="hidden" name="formulario" value="agenda_das">
+
+            <div class="flex items-center justify-between rounded-t-2xl bg-slate-800 px-6 py-4">
+                <h2 class="flex items-center gap-2 text-[15px] font-bold text-white">
+                    <i class="bi bi-file-earmark-spreadsheet"></i> Cargar agenda DAS
+                </h2>
+                <button type="button" data-modal-close class="text-slate-300 transition-colors hover:text-white" aria-label="Cerrar">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 px-6 py-5">
+                @if(old('formulario') === 'agenda_das' && session('error'))
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">{{ session('error') }}</div>
+                @endif
+                @if(old('formulario') === 'agenda_das' && $errors->any())
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
+                        <ul class="list-disc space-y-1 pl-4">
+                            @foreach($errors->all() as $errorDas)
+                                <li>{{ $errorDas }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <div>
+                    <label for="usuarioDas" class="{{ $claseLabel }}">Profesional</label>
+                    <select name="usuario_id" id="usuarioDas" class="{{ $claseInput }}" required>
+                        <option value="" disabled @selected(!old('usuario_id', $usuarioId))>Selecciona un profesional</option>
+                        @foreach($usuarios as $usuario)
+                            <option value="{{ $usuario->id }}" @selected((int) old('usuario_id', $usuarioId) === $usuario->id)>
+                                {{ $usuario->apellido }} {{ $usuario->nombre }}
+                                @if($usuario->establecimientoAsignado) — {{ $usuario->establecimientoAsignado->nombre }}@endif
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="mesDas" class="{{ $claseLabel }}">Mes</label>
+                        <select name="mes" id="mesDas" class="{{ $claseInput }}" required>
+                            @foreach($meses as $numero => $nombreMes)
+                                <option value="{{ $numero }}" @selected((int) old('mes', $mes) === $numero)>{{ $nombreMes }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="anioDas" class="{{ $claseLabel }}">Año</label>
+                        <input type="number" name="anio" id="anioDas" min="2020" max="2100" value="{{ old('anio', $anio) }}" required class="{{ $claseInput }}">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="{{ $claseLabel }}">Planilla de la agenda</label>
+                    <input type="file" name="archivo" accept=".xlsx,.xls,.ods" required
+                           class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-[12px] file:font-semibold file:text-teal-700 hover:file:bg-teal-100">
+                    <p class="mt-1 text-[11.5px] text-slate-400">Archivo Excel de hasta 4 MB, tal como lo entrega la DAS.</p>
+                </div>
+
+                <label class="flex items-start gap-2 text-[13px] text-slate-700">
+                    <input type="checkbox" name="reemplazar" value="1" @checked(old('reemplazar')) class="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600">
+                    <span>
+                        <span class="font-semibold">Reemplazar la agenda del mes</span>
+                        <span class="block text-[12px] text-slate-500">Quita los bloques que el profesional ya tiene en ese mes antes de cargar la planilla.</span>
+                    </span>
+                </label>
+
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[12px] text-slate-600">
+                    <p class="font-bold text-slate-700">Cómo se lee la planilla</p>
+                    <ul class="mt-1 list-disc space-y-1 pl-4">
+                        <li>Una fila con los días (Lunes, Martes, ...). Bajo cada día va la actividad de cada cupo y, a su izquierda, la hora en que empieza.</li>
+                        <li>Los cupos seguidos de la misma actividad forman un bloque. Por ejemplo, Morbilidad a las 08:00, 08:20 y 08:40 queda como un bloque de 08:00 a 09:00 con 3 cupos.</li>
+                        <li>Una fila en blanco separa la mañana de la tarde. El último bloque termina a las 13:00 o a las 17:00.</li>
+                        <li>Las actividades que no están en el catálogo se agregan solas. Una nota escrita a la derecha del cupo queda como observación del bloque.</li>
+                        <li>Los bloques se repiten todas las semanas del mes elegido.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
+                <button type="button" data-modal-close class="{{ $claseBotonSecundario }}">Cancelar</button>
+                <button type="submit"
+                        class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-teal-700">
+                    <i class="bi bi-upload"></i> Cargar agenda
+                </button>
             </div>
         </form>
     </div>
@@ -1557,6 +1661,10 @@
         @if(session('import_errores'))
             abrirModal('importarAgendas');
         @endif
+
+        if (formulario === 'agenda_das') {
+            abrirModal('cargarAgendaDas');
+        }
     });
 </script>
 @endpush

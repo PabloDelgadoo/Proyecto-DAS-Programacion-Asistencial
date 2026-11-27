@@ -119,6 +119,18 @@ La tabla principal muestra una fila por profesional con la cantidad de bloques. 
 
 **Exportar** descarga en CSV la agenda del período y profesional filtrados, y **Importar** carga bloques desde un archivo CSV o XLSX con las mismas columnas de la plantilla (RUT, actividad, día, horas, cupos, mes y año; día y mes aceptan nombre o número). La importación omite los bloques que ya existen, informa las filas con problemas indicando el número de línea y no modifica nada si el archivo tiene errores de formato. La plantilla se descarga desde el mismo cuadro de importación.
 
+### Cargar agenda DAS
+
+El botón **Cargar agenda DAS** carga de una vez la agenda semanal de un profesional desde la planilla Excel que entrega la DAS, sin cambiarle el formato. Se elige el **profesional**, el **mes**, el **año** y el archivo.
+
+- La planilla trae una fila con los días (Lunes, Martes, ...). Bajo cada día va la actividad de cada cupo y, a su izquierda, la hora en que empieza.
+- Los cupos seguidos de la misma actividad se juntan en un bloque. Por ejemplo, Morbilidad a las 08:00, 08:20 y 08:40 queda como un bloque de 08:00 a 09:00 con 3 cupos.
+- Una fila en blanco separa la mañana de la tarde. El último bloque de cada jornada termina a las 13:00 o a las 17:00.
+- Los nombres se comparan sin importar mayúsculas ni tildes ("PSCV" y "Pscv" son la misma actividad) y se corrigen errores de tipeo de una o dos letras.
+- Las actividades que no están en el catálogo se agregan solas, con el tipo «Otra actividad»; el mensaje final indica cuáles se agregaron.
+- Una nota escrita a la derecha de un cupo queda como **observación** del bloque, y el profesional la ve en **Mi agenda**.
+- Si el profesional ya tiene agenda en ese mes, hay que marcar **Reemplazar la agenda del mes**; si no, el sistema avisa del choque y no carga nada.
+
 El sistema rechaza dos bloques del mismo profesional que se superpongan en el mismo día y período, y valida que la actividad esté activa. Los cambios quedan en la bitácora y el profesional ve su agenda en modo lectura en **Mi agenda**.
 
 > **Supuesto funcional:** la agenda se implementó con bloques semanales recurrentes por mes; todavía no genera automáticamente tareas de asignación ni descuenta horas ejecutadas. Debe validarse con la contraparte DAS.

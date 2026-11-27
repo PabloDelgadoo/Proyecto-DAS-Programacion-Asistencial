@@ -152,9 +152,12 @@
                                     <div class="space-y-1">
                                         @foreach($dia['bloques'] as $bloque)
                                             <div class="rounded-md border border-teal-100 bg-teal-50 px-1.5 py-1"
-                                                 title="{{ $bloque->esFechaUnica() ? $bloque->etiquetaDia() . ' · ' : '' }}{{ $resumenBloque($bloque) }} · {{ $bloque->actividad?->nombre ?? 'Sin actividad' }} · {{ $bloque->cupos }} {{ $bloque->cupos === 1 ? 'cupo' : 'cupos' }}">
+                                                 title="{{ $bloque->esFechaUnica() ? $bloque->etiquetaDia() . ' · ' : '' }}{{ $resumenBloque($bloque) }} · {{ $bloque->actividad?->nombre ?? 'Sin actividad' }} · {{ $bloque->cupos }} {{ $bloque->cupos === 1 ? 'cupo' : 'cupos' }}{{ $bloque->observacion ? ' · ' . $bloque->observacion : '' }}">
                                                 <p class="font-mono-das text-[10.5px] font-bold leading-tight text-teal-700">{{ $resumenBloque($bloque) }}</p>
                                                 <p class="truncate text-[11px] font-semibold leading-tight text-slate-700">{{ $bloque->actividad?->nombre ?? 'Sin actividad' }}</p>
+                                                @if($bloque->observacion)
+                                                    <p class="truncate text-[10.5px] leading-tight text-slate-500"><i class="bi bi-info-circle"></i> {{ $bloque->observacion }}</p>
+                                                @endif
                                             </div>
                                         @endforeach
                                     </div>
@@ -180,6 +183,9 @@
                                     <div class="rounded-md border border-teal-100 bg-teal-50 px-2 py-1">
                                         <span class="font-mono-das text-[11px] font-bold text-teal-700">{{ $resumenBloque($bloque) }}</span>
                                         <span class="text-[12px] font-semibold text-slate-700">· {{ $bloque->actividad?->nombre ?? 'Sin actividad' }}</span>
+                                        @if($bloque->observacion)
+                                            <p class="text-[11.5px] text-slate-500"><i class="bi bi-info-circle"></i> {{ $bloque->observacion }}</p>
+                                        @endif
                                     </div>
                                 @empty
                                     <p class="pt-1 text-[12px] text-slate-400">Sin bloques</p>
