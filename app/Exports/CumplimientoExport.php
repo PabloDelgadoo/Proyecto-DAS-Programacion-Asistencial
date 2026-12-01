@@ -26,11 +26,13 @@ class CumplimientoExport implements FromCollection, WithHeadings, WithMapping
         return [
             'Usuario',
             'Establecimiento',
+            'Actividad',
+            'Tipo de actividad',
             'Mes',
             'Año',
             'Horas programadas',
             'Horas ejecutadas',
-            'Brecha (hrs)',
+            'Brecha (programadas − ejecutadas)',
             'Cumplimiento (%)',
         ];
     }
@@ -39,7 +41,7 @@ class CumplimientoExport implements FromCollection, WithHeadings, WithMapping
     {
         $programadas = (float) ($asignacion->horas_programadas ?? 0);
         $ejecutadas = (float) ($asignacion->horas_ejecutadas ?? 0);
-        $brecha = $ejecutadas - $programadas;
+        $brecha = $programadas - $ejecutadas;
         $cumplimiento = $programadas > 0
             ? round(($ejecutadas / $programadas) * 100, 1)
             : 0;
@@ -60,6 +62,8 @@ class CumplimientoExport implements FromCollection, WithHeadings, WithMapping
         return [
             $nombre !== '' ? $nombre : ($usuario?->usuario ?? 'Sin usuario'),
             $usuario?->establecimientoAsignado?->nombre ?? 'Sin establecimiento',
+            $asignacion->actividad?->nombre ?? 'Sin actividad',
+            $asignacion->actividad?->tipoActividad?->nombre ?? 'Sin tipo',
             $meses[(int) $asignacion->mes] ?? 'Mes no válido',
             $asignacion->anio,
             $programadas,

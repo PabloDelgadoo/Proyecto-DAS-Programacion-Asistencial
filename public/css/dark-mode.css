@@ -1,0 +1,818 @@
+/* modo oscuro: reasigna las utilidades claras de tailwind, sin usar dark: en las vistas */
+
+html.dark {
+    --dark-page: #1a2332;
+    --dark-card: #243044;
+    --dark-subtle: #202b3d;
+    --dark-elevated: #2c3a52;
+    --dark-border: #364560;
+    --dark-text: #e2e8f0;
+    --dark-muted: #94a3b8;
+}
+
+html.dark body {
+    background-color: var(--dark-page);
+    color: var(--dark-text);
+}
+
+html.dark .bg-white {
+    background-color: var(--dark-card) !important;
+}
+
+html.dark .bg-light {
+    background-color: var(--dark-subtle) !important;
+}
+
+html.dark .bg-slate-50 {
+    background-color: var(--dark-subtle);
+}
+
+html.dark .bg-slate-50\/50 {
+    background-color: rgba(32, 43, 61, 0.5);
+}
+
+html.dark .bg-slate-50\/70 {
+    background-color: rgba(32, 43, 61, 0.7);
+}
+
+html.dark .bg-slate-50\/80 {
+    background-color: rgba(32, 43, 61, 0.8);
+}
+
+/* La base de los chips de día se oscurece: el día marcado debe conservar su teal. */
+html.dark .peer:checked ~ .peer-checked\:bg-teal-600 {
+    background-color: #0d9488;
+    border-color: #0d9488;
+    color: #fff;
+}
+
+html.dark .bg-slate-100:not(body) {
+    background-color: var(--dark-elevated);
+}
+
+html.dark .bg-slate-200 {
+    background-color: #3a4a66;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover {
+    background-color: var(--dark-elevated);
+}
+
+html.dark .hover\:bg-teal-100:hover {
+    background-color: rgba(13, 148, 136, 0.28);
+}
+
+html.dark .hover\:bg-indigo-100:hover {
+    background-color: rgba(99, 102, 241, 0.28);
+}
+
+html.dark .hover\:bg-rose-100:hover {
+    background-color: rgba(244, 63, 94, 0.28);
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-300 {
+    border-color: var(--dark-border);
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--dark-border);
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700 {
+    color: var(--dark-text);
+}
+
+html.dark .text-slate-600 {
+    color: #cbd5e1;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+    color: var(--dark-muted);
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100 {
+    background-color: rgba(16, 185, 129, 0.14);
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-100,
+html.dark .bg-red-50 {
+    background-color: rgba(244, 63, 94, 0.14);
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-100 {
+    background-color: rgba(245, 158, 11, 0.16);
+}
+
+html.dark .bg-blue-50,
+html.dark .bg-blue-100 {
+    background-color: rgba(59, 130, 246, 0.16);
+}
+
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100 {
+    background-color: rgba(99, 102, 241, 0.16);
+}
+
+html.dark .bg-teal-50,
+html.dark .bg-teal-100 {
+    background-color: rgba(13, 148, 136, 0.18);
+}
+
+html.dark .bg-purple-50,
+html.dark .bg-purple-100 {
+    background-color: rgba(168, 85, 247, 0.16);
+}
+
+html.dark .text-emerald-500,
+html.dark .text-emerald-600,
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 {
+    color: #6ee7b7;
+}
+
+html.dark .text-teal-500,
+html.dark .text-teal-600,
+html.dark .text-teal-700,
+html.dark .text-teal-800 {
+    color: #5eead4;
+}
+
+html.dark .text-indigo-500,
+html.dark .text-indigo-600,
+html.dark .text-indigo-700,
+html.dark .text-indigo-800 {
+    color: #a5b4fc;
+}
+
+html.dark .text-rose-600,
+html.dark .text-rose-700,
+html.dark .text-rose-800,
+html.dark .text-red-600,
+html.dark .text-red-700 {
+    color: #fda4af;
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800 {
+    color: #fcd34d;
+}
+
+html.dark .text-blue-600,
+html.dark .text-blue-700,
+html.dark .text-blue-800 {
+    color: #93c5fd;
+}
+
+html.dark .border-emerald-200 {
+    border-color: rgba(16, 185, 129, 0.4);
+}
+
+html.dark .border-rose-200 {
+    border-color: rgba(244, 63, 94, 0.4);
+}
+
+html.dark .border-amber-200 {
+    border-color: rgba(245, 158, 11, 0.4);
+}
+
+html.dark .border-blue-200 {
+    border-color: rgba(59, 130, 246, 0.4);
+}
+
+html.dark .border-indigo-200 {
+    border-color: rgba(99, 102, 241, 0.4);
+}
+
+html.dark .border-teal-200 {
+    border-color: rgba(13, 148, 136, 0.45);
+}
+
+html.dark .shadow-sm,
+html.dark .shadow-md,
+html.dark .shadow-xl,
+html.dark .shadow-2xl {
+    --tw-shadow-color: rgba(0, 0, 0, 0.45);
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+    background-color: var(--dark-subtle);
+    border-color: var(--dark-border);
+    color: var(--dark-text);
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: #64748b;
+}
+
+html.dark .das-topbar {
+    background-color: var(--dark-card);
+    border-color: var(--dark-border);
+}
+
+html.dark .das-panel {
+    background-color: var(--dark-subtle);
+    border-color: var(--dark-border);
+}
+
+html.dark .das-dropdown {
+    background-color: var(--dark-card);
+    border-color: var(--dark-border);
+}
+
+html.dark .das-dropdown-item:hover {
+    background-color: var(--dark-elevated);
+}
+
+html.dark .das-modal-card {
+    background-color: var(--dark-card);
+    border-color: var(--dark-border);
+}
+
+html.dark .das-toast-success {
+    background-color: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #6ee7b7;
+}
+
+html.dark .das-toast-error {
+    background-color: rgba(244, 63, 94, 0.14);
+    border-color: rgba(244, 63, 94, 0.4);
+    color: #fda4af;
+}
+
+html.dark .das-crumbs {
+    color: var(--dark-muted);
+}
+
+/* ===== Módulos heredados (Bootstrap 5) ===== */
+
+html.dark {
+    color-scheme: dark;
+    --bs-body-bg: var(--dark-page);
+    --bs-body-color: var(--dark-text);
+    --bs-emphasis-color: #f1f5f9;
+    --bs-heading-color: var(--dark-text);
+    --bs-secondary-color: var(--dark-muted);
+    --bs-tertiary-bg: var(--dark-subtle);
+    --bs-secondary-bg: var(--dark-card);
+    --bs-border-color: var(--dark-border);
+    --bs-card-bg: var(--dark-card);
+    --bs-card-cap-bg: var(--dark-subtle);
+    --bs-modal-bg: var(--dark-card);
+    --bs-dropdown-bg: var(--dark-card);
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--dark-text);
+    --bs-table-border-color: var(--dark-border);
+}
+
+/* Textos de los módulos */
+html.dark .page-title,
+html.dark .panel-title,
+html.dark .profile-heading h4,
+html.dark .resumen-valor,
+html.dark .regla-titulo,
+html.dark .registro-descripcion,
+html.dark .consulta-nombre,
+html.dark .notif-fila-titulo,
+html.dark .semaforo-chip strong,
+html.dark .dato-valor,
+html.dark .modal-title {
+    color: var(--dark-text);
+}
+
+html.dark .page-subtitle,
+html.dark .panel-sub,
+html.dark .resumen-label,
+html.dark .regla-desc,
+html.dark .parametro-vacio,
+html.dark .nota-ayuda,
+html.dark .form-text,
+html.dark .form-label,
+html.dark .parametro-campo .form-label,
+html.dark .regla-switch .form-check-label,
+html.dark .semaforo-chip small,
+html.dark .dato-label,
+html.dark .notif-fila-tiempo,
+html.dark .estado-vacio {
+    color: var(--dark-muted);
+}
+
+html.dark .registro-meta,
+html.dark .notif-fila-mensaje,
+html.dark .registro-hora,
+html.dark .dia-titulo {
+    color: #cbd5e1;
+}
+
+html.dark .dia-titulo .dia-contador {
+    color: var(--dark-muted);
+}
+
+/* Superficies */
+html.dark .panel-das,
+html.dark .resumen-card,
+html.dark .regla-card,
+html.dark .profile-card,
+html.dark .card {
+    background-color: var(--dark-card);
+    border-color: var(--dark-border);
+}
+
+html.dark .panel-head,
+html.dark .panel-pie {
+    background-color: var(--dark-subtle);
+    border-color: var(--dark-border);
+}
+
+html.dark .regla-card.inactiva {
+    background-color: var(--dark-subtle);
+}
+
+html.dark .regla-card.inactiva .regla-titulo {
+    color: #cbd5e1;
+}
+
+html.dark .regla-card:hover {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .regla-parametros,
+html.dark .semaforo-chip,
+html.dark .dato-item {
+    background-color: var(--dark-subtle);
+    border-color: var(--dark-border);
+}
+
+html.dark .aviso-info {
+    background-color: rgba(59, 130, 246, 0.12);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: #bfdbfe;
+}
+
+html.dark .aviso-info .bi {
+    color: #93c5fd;
+}
+
+/* Tonos de iconos y chips */
+html.dark .resumen-azul,
+html.dark .tono-azul,
+html.dark .tono-editar,
+html.dark .notif-azul {
+    background-color: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+}
+
+html.dark .resumen-verde,
+html.dark .tono-crear,
+html.dark .tono-cumplida,
+html.dark .notif-verde,
+html.dark .estado-activo {
+    background-color: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+}
+
+html.dark .tono-ambar,
+html.dark .tono-curso,
+html.dark .tono-estado,
+html.dark .notif-amarillo {
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+}
+
+html.dark .tono-rojo,
+html.dark .tono-eliminar,
+html.dark .tono-sin,
+html.dark .notif-rojo,
+html.dark .estado-inactivo {
+    background-color: rgba(244, 63, 94, 0.16);
+    color: #fda4af;
+}
+
+html.dark .tono-gris,
+html.dark .resumen-gris,
+html.dark .tono-sesion,
+html.dark .tono-neutro {
+    background-color: #33415c;
+    color: #cbd5e1;
+}
+
+html.dark .tono-exportar {
+    background-color: rgba(99, 102, 241, 0.18);
+    color: #a5b4fc;
+}
+
+/* Tablas */
+html.dark .table thead th {
+    background-color: #2b3a52;
+    color: #cbd5e1;
+    border-color: var(--dark-border);
+}
+
+html.dark .table-light {
+    --bs-table-color: #cbd5e1;
+    --bs-table-bg: #2b3a52;
+    --bs-table-border-color: var(--dark-border);
+}
+
+html.dark .table td {
+    border-color: var(--dark-border);
+}
+
+html.dark .table-hover > tbody > tr:hover {
+    --bs-table-bg-state: var(--dark-elevated);
+}
+
+/* Bitácora */
+html.dark .registro {
+    border-top-color: var(--dark-border);
+}
+
+html.dark .registro:hover {
+    background-color: var(--dark-elevated);
+}
+
+html.dark .chip-modulo {
+    background-color: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+}
+
+html.dark .cambios {
+    border-color: var(--dark-border);
+}
+
+html.dark .cambios th {
+    background-color: var(--dark-subtle);
+    color: #cbd5e1;
+}
+
+html.dark .cambios td {
+    border-color: var(--dark-border);
+}
+
+html.dark .valor-antes {
+    background-color: rgba(244, 63, 94, 0.16);
+    color: #fda4af;
+    text-decoration-color: rgba(253, 164, 175, 0.4);
+}
+
+html.dark .valor-despues {
+    background-color: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+}
+
+html.dark .valor-vacio {
+    color: #64748b;
+}
+
+html.dark .btn-detalle {
+    color: #7dd3fc;
+}
+
+html.dark .btn-detalle:hover {
+    color: #bae6fd;
+}
+
+html.dark .estado-vacio .bi {
+    color: #475569;
+}
+
+/* Notificaciones */
+html.dark .pestanas {
+    border-bottom-color: var(--dark-border);
+}
+
+html.dark .pestana {
+    background-color: var(--dark-elevated);
+    color: #cbd5e1;
+}
+
+html.dark .pestana:hover {
+    color: #fff;
+}
+
+html.dark .pestana.activa {
+    background-color: #33415c;
+    color: #5eead4;
+}
+
+html.dark .notif-fila {
+    border-bottom-color: #2f3d54;
+}
+
+html.dark .notif-fila.no-leida {
+    background-color: rgba(13, 148, 136, 0.12);
+}
+
+html.dark .btn-ver {
+    background-color: transparent;
+    border-color: var(--dark-border);
+    color: #cbd5e1;
+}
+
+html.dark .btn-ver:hover {
+    background-color: var(--dark-elevated);
+}
+
+/* Paginación */
+html.dark .page-link {
+    color: #93c5fd;
+}
+
+html.dark .page-link:hover {
+    background-color: var(--dark-elevated);
+    color: #bfdbfe;
+}
+
+html.dark .page-item.active .page-link {
+    background-color: #0d9488;
+    border-color: #0d9488;
+    color: #fff;
+}
+
+/* Formularios */
+html.dark .form-control,
+html.dark .form-select,
+html.dark .regla-parametros .form-control {
+    background-color: var(--dark-subtle);
+    border-color: var(--dark-border);
+    color: var(--dark-text);
+}
+
+html.dark .form-control:focus,
+html.dark .form-select:focus {
+    border-color: #0d9488;
+    box-shadow: 0 0 0 0.2rem rgba(13, 148, 136, 0.25);
+}
+
+html.dark .form-control::placeholder {
+    color: #64748b;
+}
+
+html.dark .input-group-text {
+    background-color: var(--dark-subtle);
+    border-color: var(--dark-border);
+    color: var(--dark-muted);
+}
+
+/* Botones */
+html.dark .btn-light {
+    background-color: var(--dark-elevated);
+    border-color: var(--dark-border);
+    color: var(--dark-text);
+}
+
+html.dark .btn-light:hover {
+    background-color: #3a4a66;
+    border-color: #45566f;
+    color: #fff;
+}
+
+html.dark .btn-light-das,
+html.dark .btn-guardar {
+    background-color: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+}
+
+html.dark .btn-light-das:hover,
+html.dark .btn-guardar:hover {
+    background-color: rgba(59, 130, 246, 0.28);
+    color: #bfdbfe;
+}
+
+html.dark .btn-das-oscuro {
+    background-color: #0d9488;
+}
+
+html.dark .btn-das-oscuro:hover {
+    background-color: #0f766e;
+}
+
+html.dark .btn-outline-secondary {
+    --bs-btn-color: #cbd5e1;
+    --bs-btn-border-color: var(--dark-border);
+    --bs-btn-hover-bg: var(--dark-elevated);
+    --bs-btn-hover-border-color: #45566f;
+    --bs-btn-hover-color: #fff;
+}
+
+/* Perfil */
+html.dark .profile-photo-column {
+    border-right-color: var(--dark-border);
+    border-bottom-color: var(--dark-border);
+}
+
+html.dark .foto-perfil {
+    border-color: #33415c;
+    background-color: var(--dark-subtle);
+}
+
+html.dark .foto-inicial {
+    color: #7dd3fc;
+}
+
+html.dark .foto-sidebar {
+    border-color: var(--dark-border);
+}
+
+html.dark .settings-button {
+    background-color: rgba(59, 130, 246, 0.16);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: #93c5fd;
+}
+
+html.dark .settings-button:hover {
+    background-color: #2563eb;
+    color: #fff;
+}
+
+html.dark .modal-content {
+    background-color: var(--dark-card);
+    border-color: var(--dark-border);
+}
+
+html.dark .modal-header,
+html.dark .modal-footer {
+    border-color: var(--dark-border);
+}
+
+/* Barra superior heredada */
+html.dark .ds-topbar {
+    background-color: var(--dark-card);
+    border-bottom-color: var(--dark-border);
+}
+
+html.dark .ds-topbar-titulo {
+    color: #cbd5e1;
+}
+
+html.dark .ds-user {
+    color: var(--dark-text);
+}
+
+html.dark .ds-menu-btn,
+html.dark .ds-campana,
+html.dark .ds-btn-salir {
+    background-color: var(--dark-card);
+    border-color: var(--dark-border);
+    color: var(--dark-muted);
+}
+
+html.dark .ds-menu-btn:hover,
+html.dark .ds-campana:hover,
+html.dark .ds-campana[aria-expanded="true"],
+html.dark .ds-btn-salir:hover {
+    background-color: var(--dark-elevated);
+    border-color: #45566f;
+    color: #fff;
+}
+
+html.dark .ds-campana-contador {
+    border-color: var(--dark-card);
+}
+
+html.dark .ds-notif-menu {
+    background-color: var(--dark-card);
+    border-color: var(--dark-border);
+}
+
+html.dark .ds-notif-cabecera {
+    border-bottom-color: #2f3d54;
+    color: var(--dark-text);
+}
+
+html.dark .ds-notif-nuevas {
+    background-color: rgba(13, 148, 136, 0.2);
+    color: #5eead4;
+}
+
+html.dark .ds-notif-item {
+    background-color: var(--dark-card);
+    border-bottom-color: #2f3d54;
+}
+
+html.dark .ds-notif-item:hover {
+    background-color: var(--dark-elevated);
+}
+
+html.dark .ds-notif-item.no-leida {
+    background-color: rgba(13, 148, 136, 0.12);
+}
+
+html.dark .ds-notif-titulo {
+    color: var(--dark-text);
+}
+
+html.dark .ds-notif-mensaje {
+    color: #cbd5e1;
+}
+
+html.dark .ds-notif-tiempo {
+    color: var(--dark-muted);
+}
+
+html.dark .ds-notif-vacio {
+    color: var(--dark-muted);
+}
+
+html.dark .ds-notif-pie {
+    background-color: var(--dark-subtle);
+}
+
+html.dark .ds-notif-accion {
+    color: #7dd3fc;
+}
+
+html.dark .ds-notif-accion:hover {
+    color: #bae6fd;
+}
+
+/* Historial de alertas generadas */
+html.dark .historial-panel {
+    background-color: var(--dark-card);
+    border-color: var(--dark-border);
+}
+
+html.dark .historial-head {
+    border-bottom-color: var(--dark-border);
+}
+
+html.dark .historial-head h2 {
+    color: var(--dark-text);
+}
+
+html.dark .historial-head p {
+    color: var(--dark-muted);
+}
+
+html.dark .tabla-historial thead th {
+    background-color: #2b3a52;
+    color: #cbd5e1;
+    border-bottom-color: var(--dark-border);
+}
+
+html.dark .tabla-historial td {
+    border-color: var(--dark-border);
+    color: #cbd5e1;
+}
+
+html.dark .tabla-historial .fecha {
+    color: var(--dark-muted);
+}
+
+html.dark .historial-vacio {
+    color: var(--dark-muted);
+}
+
+html.dark .historial-vacio .bi {
+    color: #475569;
+}
+
+/* Tipos de actividad (Configuración) */
+html.dark .tabla-tipos thead th {
+    background-color: #2b3a52;
+    color: #cbd5e1;
+    border-bottom-color: var(--dark-border);
+}
+
+html.dark .tabla-tipos td {
+    border-color: var(--dark-border);
+    color: #cbd5e1;
+}
+
+html.dark .tabla-tipos td strong {
+    color: var(--dark-text);
+}
+
+html.dark .tabla-tipos .text-muted {
+    color: var(--dark-muted) !important;
+}
+
+html.dark .chip-estado.on {
+    background-color: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+}
+
+html.dark .chip-estado.off {
+    background-color: var(--dark-elevated);
+    color: var(--dark-muted);
+}
+
+html.dark .text-bg-light {
+    background-color: var(--dark-elevated) !important;
+    color: var(--dark-text) !important;
+    border-color: var(--dark-border) !important;
+}

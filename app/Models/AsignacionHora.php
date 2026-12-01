@@ -1,11 +1,7 @@
 <?php
 
 namespace App\Models;
-use App\Models\AsignacionHora;
-use App\Exports\CumplimientoExport;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Request;
-use Maatwebsite\Excel\Facades\Excel;
+
 use Illuminate\Database\Eloquent\Model;
 
 class AsignacionHora extends Model
@@ -14,6 +10,7 @@ class AsignacionHora extends Model
 
     protected $fillable = [
         'usuario_id',
+        'actividad_id',
         'mes',
         'anio',
         'horas_programadas',
@@ -30,5 +27,10 @@ class AsignacionHora extends Model
     public function usuario()
     {
         return $this->belongsTo(Usuario::class);
+    }
+
+    public function actividad()
+    {
+        return $this->belongsTo(Actividad::class);
     }
 }

@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Notificacion;
+use App\Services\MotorAlertas;
+use App\Services\MotorNotificaciones;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class NotificacionController extends Controller
+{
+    /** Página con las notificaciones del usuario que inició sesión. */
+    public function index(Request $request)
+    {
+        $esAdmin = Auth::user()?->rol === 'Administrador';
+
+        MotorNotificaciones::revisarVencimientos();
+
+        // Las alertas de gestión (brechas, establecimientos) son solo para el administrador
+        if ($esAdmin) {
+            try {
+                MotorAlertas::evaluar();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        $soloNoLeidas = $request->query('ver') === 'no_leidas';
+
+        $notificaciones = Notificacion::where('usuario_id', Auth::id())
+            ->when($soloNoLeidas, fn ($q) => $q->noLeidas())
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $totalNoLeidas = Notificacion::where('usuario_id', Auth::id())->noLeidas()->count();
+        $diasAviso = MotorNotificaciones::diasAviso();
+
+        return view('notificaciones', compact('notificaciones', 'soloNoLeidas', 'totalNoLeidas', 'diasAviso', 'esAdmin'));
+    }
+
+    /** Marca una notificación como leída y lleva a la página relacionada. */
+    public function leer(Notificacion $notificacion)
+    {
+        // Solo se puede abrir una notificación propia
+        abort_unless((int) $notificacion->usuario_id === (int) Auth::id(), 403);
+
+        if (!$notificacion->leida_at) {
+            $notificacion->update(['leida_at' => now()]);
+        }
+
+        return redirect($notificacion->url ?: route('notificaciones.index'));
+    }
+
+    /** Marca todas como leídas. */
+    public function leerTodas()
+    {
+        Notificacion::where('usuario_id', Auth::id())
+            ->noLeidas()
+            ->update(['leida_at' => now()]);
+
+        return back()->with('success', 'Todas las notificaciones quedaron como leídas.');
+    }
+}

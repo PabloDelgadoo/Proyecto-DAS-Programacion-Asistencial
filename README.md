@@ -1,59 +1,129 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistema de Control de Programación Asistencial — DAS Talcahuano
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación web para monitorear el cumplimiento de la programación asistencial de la red APS de Talcahuano: compara horas programadas versus ejecutadas por profesional y establecimiento, calcula brechas y muestra el estado mediante un semáforo.
 
-## About Laravel
+Proyecto de práctica profesional — Ingeniería de Ejecución en Informática, IT UCSC Sede Talcahuano, semestre 2-2026.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Backend:** PHP 8.2 + Laravel 12
+- **Base de datos:** MySQL / MariaDB
+- **Frontend:** Blade + Tailwind CSS (layout principal) + Bootstrap 5.3.3 y Bootstrap Icons (módulos heredados), servidos localmente
+- **Reportes:** `barryvdh/laravel-dompdf` (PDF) y `maatwebsite/excel` (Excel)
+- **Servidor objetivo:** Linux en infraestructura DAS Talcahuano
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Requisitos
 
-## Learning Laravel
+- PHP >= 8.2 con `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `fileinfo`
+- Composer
+- MySQL 8 / MariaDB 10.4 o superior
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Instalación
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## Laravel Sponsors
+Configurar la base de datos en `.env`:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=laravel
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-### Premium Partners
+Luego:
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```bash
+php artisan storage:link
+php artisan migrate --seed
+php artisan serve
+```
 
-## Contributing
+La aplicación queda disponible en `http://127.0.0.1:8000`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Cuenta administradora inicial
 
-## Code of Conduct
+`php artisan db:seed` crea el catálogo de establecimientos y actividades. Para crear la primera cuenta administradora, definir en `.env`:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```env
+DAS_ADMIN_NOMBRE=Administrador
+DAS_ADMIN_APELLIDO=DAS
+DAS_ADMIN_RUT=11111111-1
+DAS_ADMIN_USUARIO=admin
+DAS_ADMIN_EMAIL=admin@das.cl
+DAS_ADMIN_PASSWORD=CambiarEstaClave
+```
 
-## Security Vulnerabilities
+Si no se define `DAS_ADMIN_EMAIL`, el sembrado omite la cuenta y avisa por consola. Si ya existe algún administrador, no crea otro.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Base de datos desde cero y base existente
 
-## License
+Las migraciones versionadas reconstruyen el esquema completo en una base vacía, incluidos `establecimientos`, `consultas` y las columnas de `usuarios` que antes se creaban a mano.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- **Entorno nuevo:** `php artisan migrate --seed`.
+- **Entorno existente:** restaurar el respaldo y ejecutar `php artisan migrate`; las migraciones de reconciliación detectan las tablas/columnas ya presentes y no las recrean.
+- **Nunca** ejecutar `migrate:fresh` sobre una base con datos.
+
+Los respaldos contienen datos y credenciales: no deben versionarse ni compartirse.
+
+## Roles y acceso
+
+| Rol | Acceso |
+|---|---|
+| **Administrador** | Dashboard, usuarios, roles, establecimientos, configuración, alertas, bitácora, asignación de tareas, agendas, notificaciones, exportaciones |
+| **Usuario** | Mi cumplimiento, mi agenda (solo lectura), mis consultas, asignación de tareas (solo propias), notificaciones, bitácora (solo su actividad), perfil |
+
+El ingreso es con **correo electrónico** y **RUT** como contraseña. Las cuentas desactivadas no pueden iniciar sesión y el login tiene límite de 5 intentos fallidos por minuto.
+
+## Funcionalidad principal
+
+- **Dashboard de cumplimiento:** filtros por establecimiento, mes y año; semáforo general, por establecimiento y por profesional; brecha de horas y brecha de prestaciones.
+- **Semáforo configurable:** umbrales amarillo y verde editables en `/configuracion` (solo administrador) y almacenados en la tabla `configuraciones`.
+- **Programación de horas:** registro mensual de horas programadas/ejecutadas por profesional, mes y año, más una vista anual con matriz de 12 meses y carga de horas comprometidas en una sola operación (`/programacion-anual`).
+- **Agendas de profesionales:** el administrador define bloques semanales recurrentes por mes (día de la semana, hora de inicio y término) con actividad y cupos (`/agendas`). El alta es un asistente en dos pasos y permite crear varios días con actividad, horario y cupos propios para cada uno. La tabla principal agrupa una fila por profesional y ofrece **Ver** (detalle de sus bloques del período) y **Editar** (modifica, agrega o quita días y guarda todo el conjunto en una sola operación). Se puede exportar el período filtrado a CSV e importar agendas desde CSV o XLSX (omitiendo los bloques ya existentes). El sistema rechaza bloques superpuestos del mismo profesional y calcula las horas y cupos del mes según las ocurrencias del día. El profesional ve su agenda en modo lectura en `/mi-agenda`.
+- **Exportaciones:** PDF y Excel respetando los filtros activos del dashboard.
+- **Alertas configurables:** 5 reglas activas (plazos, brecha mensual, establecimiento bajo y profesional sin ejecución), evaluables desde `/alertas` o con `php artisan alertas:evaluar`. Cada alerta generada queda en el historial y, si el canal está activo, se envía por correo a los destinatarios configurados.
+- **Notificaciones:** avisos de tareas completadas, por vencer, vencidas y desviaciones de cumplimiento.
+- **Bitácora:** registro de acciones relevantes del sistema.
+
+## Estructura relevante
+
+```
+app/Http/Controllers/     Controladores (Auth, User, AsignacionHoras, Agenda, Exportacion, Configuracion…)
+app/Models/               Usuario, Establecimiento, Consulta, AsignacionHora, Agenda, Notificacion, Configuracion
+app/Services/             MotorNotificaciones, MotorAlertas, RegistroAlertas
+app/Console/Commands/     EvaluarAlertas (php artisan alertas:evaluar)
+resources/views/          Vistas Blade (dashboard, usuarios, configuración, reportes)
+routes/web.php            Rutas agrupadas por auth y admin
+public/vendor/            Bootstrap, Bootstrap Icons y fuente Plus Jakarta Sans locales
+docs/                     Manual de usuario y manual técnico
+```
+
+## Documentación
+
+- [Manual de usuario](docs/manual-usuario.md)
+- [Manual técnico](docs/manual-tecnico.md)
+- [Respaldos y restauración](docs/manual-tecnico.md#respaldos)
+
+## Limitaciones conocidas
+
+- El catálogo de actividades está modelado; establecimientos ya tiene mantenedor visual, pero actividades y jornadas aún no.
+- La agenda usa un supuesto funcional pendiente de validar con la DAS: bloques semanales recurrentes por mes, cada uno con actividad y cupos, editables solo por el administrador (por profesional y período, con horario propio por día). Todavía no genera automáticamente las tareas de asignación ni se descuenta de las horas ejecutadas.
+- El dashboard muestra el período filtrado y una serie comparativa de 12 meses móviles con gráficos.
+- Las alertas se muestran en la plataforma para administradores y quedan en un historial en `/alertas`; el envío por correo es opcional y se configura en `/configuracion`. No hay notificación push.
+- La evaluación automática requiere que el servidor ejecute el scheduler de Laravel (`schedule:run` vía cron).
+- La brecha se calcula como **horas programadas − horas ejecutadas** (positivo = déficit) en dashboard, PDF, Excel y alertas.
+- La brecha de prestaciones usa la meta mensual vigente de cada consulta, porque las consultas no guardan período histórico.
+- El KPI-2 del proyecto habla de 16 establecimientos, mientras la base registra 15 (el listado del documento también suma 15). Falta confirmación de la DAS.
+- No se versionan `.env`, `vendor/`, `node_modules/` ni respaldos.
+
+## Flujo de trabajo
+
+- Rama de trabajo: `PabloDelgado` (no se publica directamente en `main`).
+- Antes de cambios de esquema, generar respaldo de base, `.env` y código.

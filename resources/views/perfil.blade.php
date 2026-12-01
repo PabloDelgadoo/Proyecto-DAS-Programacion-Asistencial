@@ -5,83 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DAS - Mi Perfil</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="{{ asset('css/das.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
 
 <style>
     body {
         background: #f5f8fc;
         font-family: Arial, sans-serif;
         color: #343a40;
-    }
-
-    .navbar-das {
-        background: #126dcc;
-        border-bottom: 1px solid #0e5fb5;
-    }
-
-    .navbar-das .navbar-brand {
-        color: #fff;
-        font-weight: 700;
-    }
-
-    .navbar-das .navbar-brand:hover {
-        color: #eaf4ff;
-    }
-
-    .navbar-das .navbar-text,
-    .navbar-das .nav-link {
-        color: #fff;
-    }
-
-    .navbar-das .nav-link:hover {
-        color: #d9ecff;
-    }
-
-    .navbar-das .btn-outline-primary {
-        color: #fff;
-        border-color: rgba(255,255,255,.65);
-    }
-
-    .navbar-das .btn-outline-primary:hover {
-        background: #fff;
-        color: #126dcc;
-    }
-
-    .sidebar {
-        min-height: calc(100vh - 56px);
-        background: #eaf4ff;
-        border-right: 1px solid #cfe4fa;
-        padding: 20px 12px;
-    }
-
-    .sidebar a {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 14px;
-        margin-bottom: 5px;
-        border-radius: 8px;
-        text-decoration: none;
-        color: #34516e;
-        transition: .2s;
-    }
-
-    .sidebar a:hover {
-        background: #d5eaff;
-        color: #126dcc;
-    }
-
-    .sidebar a.active {
-        background: #126dcc;
-        color: #fff;
-        font-weight: 600;
-        box-shadow: 0 3px 8px rgba(18,109,204,.15);
-    }
-
-    .sidebar a i {
-        font-size: 17px;
     }
 
     .main-content {
@@ -217,6 +148,7 @@
         }
     }
 </style>
+    @include('partials.das-estilos')
 </head>
 <body>
     @php
@@ -227,70 +159,13 @@
         $estaActivo = $estadoActual === 'Activo' || $estadoActual == 1;
     @endphp
 
-    <!-- Barra superior -->
-    <nav class="navbar navbar-das px-3">
-        <a class="navbar-brand" href="{{ route('dashboard') }}">
-            <i class="bi bi-grid-1x2-fill me-2"></i>DAS
-        </a>
+@include('partials.das-navbar')
 
-        <div class="ms-auto d-flex align-items-center gap-3">
-            <span class="text-muted d-none d-sm-inline">
-                {{ $nombreMostrar }}
-            </span>
-
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="btn btn-outline-danger btn-sm">
-                    <i class="bi bi-box-arrow-right me-1"></i>Salir
-                </button>
-            </form>
-        </div>
-    </nav>
-
-    <div class="container-fluid">
-        <div class="row">
-            <!-- Menú lateral -->
-            <aside class="col-md-3 col-lg-2 sidebar">
-                <div class="text-center mb-4">
-                    @if($usuarioActual->foto_perfil)
-                        <img
-                            src="{{ asset('storage/' . $usuarioActual->foto_perfil) }}"
-                            alt="Foto de perfil"
-                            class="foto-sidebar mb-2"
-                        >
-                    @else
-                        <div class="foto-sidebar d-inline-flex align-items-center justify-content-center bg-primary-subtle text-primary mb-2">
-                            <i class="bi bi-person-fill fs-5"></i>
-                        </div>
-                    @endif
-
-                    <div class="fw-semibold">{{ $nombreMostrar }}</div>
-                    <small class="text-muted">{{ $usuarioActual->rol ?? 'Usuario' }}</small>
-                </div>
-
-                <a href="/dashboard">
-                    <i class="bi bi-speedometer2 me-2"></i>Dashboard
-                </a>
-
-                <a href="/usuarios">
-                    <i class="bi bi-people me-2"></i>Usuarios
-                </a>
-
-                <a href="/roles">
-                    <i class="bi bi-shield-check me-2"></i>Roles
-                </a>
-
-                <a href="/bitacora">
-                    <i class="bi bi-journal-text me-2"></i>Bitácora
-                </a>
-
-                <a href="{{ route('perfil') }}" class="active">
-                    <i class="bi bi-person-circle me-2"></i>Mi perfil
-                </a>
-            </aside>
+<div class="ds-layout">
+    @include('partials.das-sidebar')
 
             <!-- Contenido principal -->
-            <main class="col-md-9 col-lg-10 main-content">
+            <main class="ds-main main-content">
                 <div class="mb-4">
                     <h3 class="fw-bold mb-1">Mi perfil</h3>
                     <p class="text-muted mb-0">
@@ -454,9 +329,68 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Seguridad: cambiar la contraseña -->
+                <div class="profile-card mt-4" id="cambiar-password">
+                    <div class="p-4 p-lg-5">
+                        <div class="profile-heading">
+                            <div>
+                                <h4><i class="bi bi-shield-lock me-2"></i>Cambiar contraseña</h4>
+                                <p class="text-muted mb-0">
+                                    Tu primera contraseña es tu RUT. Te recomendamos cambiarla por una que solo tú conozcas.
+                                </p>
+                            </div>
+                        </div>
+
+                        @if($errors->password->any())
+                            <div class="alert alert-danger">
+                                <ul class="mb-0">
+                                    @foreach($errors->password->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <form action="{{ route('perfil.password') }}" method="POST" autocomplete="off">
+                            @csrf
+                            @method('PUT')
+
+                            <div class="row g-3">
+                                <div class="col-lg-4">
+                                    <label for="password_actual" class="form-label fw-semibold small">Contraseña actual</label>
+                                    <input type="password" id="password_actual" name="password_actual"
+                                           class="form-control @if($errors->password->has('password_actual')) is-invalid @endif"
+                                           maxlength="100" autocomplete="current-password" required>
+                                </div>
+                                <div class="col-lg-4">
+                                    <label for="password_nueva" class="form-label fw-semibold small">Nueva contraseña</label>
+                                    <input type="password" id="password_nueva" name="password"
+                                           class="form-control @if($errors->password->has('password')) is-invalid @endif"
+                                           minlength="8" maxlength="100" autocomplete="new-password" required>
+                                    <div class="form-text">Mínimo 8 caracteres. No puede ser tu RUT.</div>
+                                </div>
+                                <div class="col-lg-4">
+                                    <label for="password_confirmation" class="form-label fw-semibold small">Repite la nueva contraseña</label>
+                                    <input type="password" id="password_confirmation" name="password_confirmation"
+                                           class="form-control" minlength="8" maxlength="100" autocomplete="new-password" required>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
+                                <p class="text-muted small mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Si olvidas tu contraseña, pídele al administrador que la restablezca.
+                                </p>
+                                <button type="submit" class="btn btn-primary px-4">
+                                    <i class="bi bi-key me-1"></i> Cambiar contraseña
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </main>
-        </div>
-    </div>
+</div>
 
     <!-- Modal para editar datos y foto -->
     <div class="modal fade" id="modalEditarPerfil" tabindex="-1" aria-labelledby="tituloEditarPerfil" aria-hidden="true">
@@ -533,6 +467,7 @@
                                     id="nombre"
                                     class="form-control"
                                     value="{{ old('nombre', $usuarioActual->nombre ?? $usuarioActual->name ?? '') }}"
+                                    maxlength="50"
                                     required
                                 >
                             </div>
@@ -545,6 +480,7 @@
                                     id="apellido"
                                     class="form-control"
                                     value="{{ old('apellido', $usuarioActual->apellido ?? '') }}"
+                                    maxlength="50"
                                     required
                                 >
                             </div>
@@ -557,6 +493,9 @@
                                     id="rut"
                                     class="form-control"
                                     value="{{ old('rut', $usuarioActual->rut ?? '') }}"
+                                    maxlength="12"
+                                    placeholder="12.345.678-9"
+                                    data-rut
                                     required
                                 >
                             </div>
@@ -570,6 +509,7 @@
                                         id="email"
                                         class="form-control"
                                         value="{{ old('email', $usuarioActual->email) }}"
+                                        maxlength="100"
                                         required
                                     >
                                 </div>
@@ -582,6 +522,7 @@
                                         id="usuario"
                                         class="form-control"
                                         value="{{ old('usuario', $usuarioActual->usuario ?? '') }}"
+                                        maxlength="30"
                                         required
                                     >
                                 </div>
@@ -603,7 +544,7 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 
     <script>
         const inputFoto = document.getElementById('foto');
@@ -656,5 +597,6 @@
             });
         }, 3000);
     </script>
+@include('partials.rut-formato')
 </body>
 </html>
