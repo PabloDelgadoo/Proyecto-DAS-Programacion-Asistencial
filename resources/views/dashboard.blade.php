@@ -156,7 +156,7 @@
         ? round($profesionalesConProgramacion / $totalProfesionales * 100, 1)
         : 0;
 
-    $brechaTexto = ($brechaGeneral > 0 ? '+' : '') . number_format($brechaGeneral, 1, ',', '.') . ' h';
+    $brechaTexto = ($brechaGeneral > 0 ? '+' : '') . \App\Support\Horas::formato($brechaGeneral);
     $colorBrecha = $brechaGeneral > 0 ? 'text-rose-600' : ($brechaGeneral < 0 ? 'text-emerald-600' : 'text-slate-500');
     $brechaSignificado = $brechaGeneral > 0
         ? 'Horas programadas no ejecutadas'
@@ -483,7 +483,7 @@
                 <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas programadas</p>
 
                 <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">
-                    {{ number_format($totalProgramadas, 1, ',', '.') }} h
+                    {{ \App\Support\Horas::formato($totalProgramadas) }}
                 </span>
             </div>
 
@@ -493,7 +493,7 @@
         </div>
 
         <p class="mt-4 text-[12px] text-slate-500">
-            Ejecutadas: <strong class="font-semibold text-slate-700">{{ number_format($totalEjecutadas, 1, ',', '.') }} h</strong>
+            Ejecutadas: <strong class="font-semibold text-slate-700">{{ \App\Support\Horas::formato($totalEjecutadas) }}</strong>
         </p>
 
         <p class="mt-1 text-[12px] text-slate-500">
@@ -620,7 +620,7 @@
                             {{ sprintf('%02d', $fila->asignacion->mes) }}/{{ $fila->asignacion->anio }} ·
                             Brecha:
                             <strong class="font-semibold text-rose-600">
-                                {{ $fila->brecha > 0 ? '+' : '' }}{{ number_format($fila->brecha, 1, ',', '.') }} h
+                                {{ $fila->brecha > 0 ? '+' : '' }}{{ \App\Support\Horas::formato($fila->brecha) }}
                             </strong>
                         </p>
                     </div>
@@ -817,15 +817,15 @@
                         <td class="px-6 py-4">{{ $fila->tiene_datos ? $fila->tareas : '—' }}</td>
 
                         <td class="font-mono-das px-6 py-4">
-                            {{ $fila->tiene_datos ? number_format($fila->programadas, 1, ',', '.') . ' h' : '—' }}
+                            {{ $fila->tiene_datos ? \App\Support\Horas::formato($fila->programadas) : '—' }}
                         </td>
 
                         <td class="font-mono-das px-6 py-4">
-                            {{ $fila->tiene_datos ? number_format($fila->ejecutadas, 1, ',', '.') . ' h' : '—' }}
+                            {{ $fila->tiene_datos ? \App\Support\Horas::formato($fila->ejecutadas) : '—' }}
                         </td>
 
                         <td class="font-mono-das px-6 py-4 {{ $fila->tiene_datos && $fila->brecha > 0 ? 'font-semibold text-rose-600' : '' }}">
-                            {{ $fila->tiene_datos ? number_format($fila->brecha, 1, ',', '.') . ' h' : '—' }}
+                            {{ $fila->tiene_datos ? \App\Support\Horas::formato($fila->brecha) : '—' }}
                         </td>
 
                         <td class="min-w-[140px] px-6 py-4">
@@ -906,11 +906,11 @@
 
                         <td class="px-6 py-4">{{ $fila->tareas }}</td>
 
-                        <td class="font-mono-das px-6 py-4">{{ number_format($fila->programadas, 1, ',', '.') }} h</td>
-                        <td class="font-mono-das px-6 py-4">{{ number_format($fila->ejecutadas, 1, ',', '.') }} h</td>
+                        <td class="font-mono-das px-6 py-4">{{ \App\Support\Horas::formato($fila->programadas) }}</td>
+                        <td class="font-mono-das px-6 py-4">{{ \App\Support\Horas::formato($fila->ejecutadas) }}</td>
 
                         <td class="font-mono-das px-6 py-4 {{ $fila->brecha > 0 ? 'font-semibold text-rose-600' : '' }}">
-                            {{ number_format($fila->brecha, 1, ',', '.') }} h
+                            {{ \App\Support\Horas::formato($fila->brecha) }}
                         </td>
 
                         <td class="min-w-[140px] px-6 py-4">
@@ -981,12 +981,12 @@
                 <div class="mt-3 flex flex-wrap justify-between gap-2 text-[12px] text-slate-500">
                     <span>
                         Ejecutadas:
-                        <strong class="font-mono-das font-semibold text-slate-700">{{ number_format($totalEjecutadas, 1, ',', '.') }} h</strong>
+                        <strong class="font-mono-das font-semibold text-slate-700">{{ \App\Support\Horas::formato($totalEjecutadas) }}</strong>
                     </span>
 
                     <span>
                         Programadas:
-                        <strong class="font-mono-das font-semibold text-slate-700">{{ number_format($totalProgramadas, 1, ',', '.') }} h</strong>
+                        <strong class="font-mono-das font-semibold text-slate-700">{{ \App\Support\Horas::formato($totalProgramadas) }}</strong>
                     </span>
                 </div>
             </div>
@@ -1066,9 +1066,9 @@
                                     {{ sprintf('%02d', $asignacion->mes) }}/{{ $asignacion->anio }}
                                 </td>
 
-                                <td class="font-mono-das px-6 py-4">{{ number_format($programadas, 1, ',', '.') }} h</td>
+                                <td class="font-mono-das px-6 py-4">{{ \App\Support\Horas::formato($programadas) }}</td>
 
-                                <td class="font-mono-das px-6 py-4">{{ number_format($ejecutadas, 1, ',', '.') }} h</td>
+                                <td class="font-mono-das px-6 py-4">{{ \App\Support\Horas::formato($ejecutadas) }}</td>
 
                                 <td class="px-6 py-4">
                                     @if ($porcentaje >= $umbralVerde)

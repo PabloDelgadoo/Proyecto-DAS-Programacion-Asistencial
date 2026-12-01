@@ -575,8 +575,8 @@ class AgendaTest extends TestCase
             ->get('/agendas?anio=2026&mes=1')
             ->assertOk()
             // La carga semanal es 4 h; antes se sumaban las dos fechas y mostraba 8 h.
-            ->assertSee('4,0 h por semana', false)
-            ->assertSee('8,0 h', false);
+            ->assertSee('4 h por semana', false)
+            ->assertSee('8 h', false);
     }
 
     public function test_un_bloque_semanal_aporta_su_carga_a_cada_semana(): void
@@ -586,9 +586,9 @@ class AgendaTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/agendas?anio=2026&mes=1')
             ->assertOk()
-            ->assertSee('4,0 h por semana', false)
+            ->assertSee('4 h por semana', false)
             // Enero de 2026 tiene 5 jueves.
-            ->assertSee('20,0 h', false);
+            ->assertSee('20 h', false);
     }
 
     public function test_el_profesional_ve_la_fecha_puntual_en_su_agenda(): void

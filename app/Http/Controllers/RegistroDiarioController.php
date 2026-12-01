@@ -271,6 +271,6 @@ class RegistroDiarioController extends Controller
 
     private function formato($valor): string
     {
-        return rtrim(rtrim(number_format((float) $valor, 2, ',', '.'), '0'), ',') . ' h';
+        return \App\Support\Horas::formato($valor);
     }
 }

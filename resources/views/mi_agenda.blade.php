@@ -67,7 +67,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas por semana</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-teal-600">
-                {{ number_format($totales['horas_semana'], 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($totales['horas_semana']) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">promedio semanal de atención</p>
         </div>
@@ -75,7 +75,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas del mes</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">
-                {{ number_format($totales['horas_mes'], 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($totales['horas_mes']) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">según los días hábiles del mes</p>
         </div>
@@ -144,7 +144,7 @@
                                         </span>
                                         @if($dia['horas'] > 0)
                                             <span class="font-mono-das text-[10.5px] font-semibold text-slate-400">
-                                                {{ number_format($dia['horas'], 1, ',', '.') }} h
+                                                {{ \App\Support\Horas::formato($dia['horas']) }}
                                             </span>
                                         @endif
                                     </div>

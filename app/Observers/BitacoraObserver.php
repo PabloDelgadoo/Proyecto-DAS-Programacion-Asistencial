@@ -281,7 +281,7 @@ class BitacoraObserver
                 'dia_semana' => Agenda::DIAS[(int) $valor] ?? (string) $valor,
                 'hora_inicio', 'hora_fin' => substr((string) $valor, 0, 5),
                 'fecha_limite' => Carbon::parse($valor)->format('d/m/Y'),
-                'horas_programadas', 'horas_ejecutadas' => number_format((float) $valor, 2, ',', '.') . ' h',
+                'horas_programadas', 'horas_ejecutadas' => \App\Support\Horas::formato($valor),
                 'foto_perfil' => 'Imagen cargada',
                 default => is_scalar($valor) ? (string) $valor : json_encode($valor),
             };

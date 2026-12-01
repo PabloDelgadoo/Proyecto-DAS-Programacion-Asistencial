@@ -90,7 +90,7 @@ class AsignacionHorasTest extends TestCase
             ->assertSee('Filtros')
             ->assertSee('Visita domiciliaria')
             ->assertSee('1 asignación')
-            ->assertSee('8,0 h');
+            ->assertSee('8 h');
 
         $this->assertSame(
             ['Visita domiciliaria'],
@@ -151,7 +151,7 @@ class AsignacionHorasTest extends TestCase
             ->get('/asignacion-horas');
 
         $response->assertOk()
-            ->assertSee('100,0 h')
+            ->assertSee('100 h')
             ->assertSee('Mostrando');
 
         $this->assertSame(20, $response->viewData('asignaciones')->total());

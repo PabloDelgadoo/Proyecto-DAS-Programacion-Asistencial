@@ -54,7 +54,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas programadas</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">
-                {{ number_format($totalProgramadas, 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($totalProgramadas) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">
                 {{ $hayFiltros ? 'Total con los filtros aplicados' : ($esAdmin ? 'Total de todas las tareas' : 'Total definido en tus tareas') }}
@@ -64,7 +64,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas ejecutadas</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-emerald-600">
-                {{ number_format($totalEjecutadas, 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($totalEjecutadas) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">Horas ya registradas</p>
         </div>
@@ -72,7 +72,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas pendientes</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none {{ $totalPendientes > 0 ? 'text-amber-600' : 'text-slate-900' }}">
-                {{ number_format($totalPendientes, 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($totalPendientes) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">
                 {{ $totalPendientes > 0 ? 'Aún quedan por registrar' : 'Todo registrado' }}
@@ -298,18 +298,18 @@
 
                         {{-- Horas programadas --}}
                         <td class="font-mono-das whitespace-nowrap px-6 py-4">
-                            {{ number_format($programadas, 2, ',', '.') }} h
+                            {{ \App\Support\Horas::formato($programadas) }}
                         </td>
 
                         {{-- Horas ejecutadas --}}
                         <td class="font-mono-das whitespace-nowrap px-6 py-4">
-                            {{ number_format($ejecutadas, 2, ',', '.') }} h
+                            {{ \App\Support\Horas::formato($ejecutadas) }}
                         </td>
 
                         {{-- Horas pendientes (solo administrador) --}}
                         @if($esAdmin)
                             <td class="font-mono-das whitespace-nowrap px-6 py-4">
-                                {{ number_format($pendientes, 2, ',', '.') }} h
+                                {{ \App\Support\Horas::formato($pendientes) }}
                             </td>
                         @endif
 
@@ -706,9 +706,9 @@
                                 </p>
                                 <p class="font-mono-das mt-1 text-[12px] text-slate-500">
                                     {{ $meses[$asignacion->mes] ?? '' }} {{ $asignacion->anio }} ·
-                                    {{ number_format((float) $asignacion->horas_ejecutadas, 2, ',', '.') }} de
-                                    {{ number_format((float) $asignacion->horas_programadas, 2, ',', '.') }} h ·
-                                    quedan {{ number_format($pendientesTarea, 2, ',', '.') }} h
+                                    {{ \App\Support\Horas::formato($asignacion->horas_ejecutadas) }} de
+                                    {{ \App\Support\Horas::formato((float) $asignacion->horas_programadas) }} ·
+                                    quedan {{ \App\Support\Horas::formato($pendientesTarea) }}
                                 </p>
                             </div>
 

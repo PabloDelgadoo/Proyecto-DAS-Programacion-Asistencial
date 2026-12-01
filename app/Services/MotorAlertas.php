@@ -365,6 +365,6 @@ class MotorAlertas
 
     private static function horas(float $valor): string
     {
-        return number_format($valor, 1, ',', '.') . ' h';
+        return \App\Support\Horas::formato($valor);
     }
 }

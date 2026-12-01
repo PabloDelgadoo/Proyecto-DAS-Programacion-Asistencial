@@ -5,7 +5,7 @@
         'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     $diasSemana = [1 => 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 
-    $h = fn ($valor) => rtrim(rtrim(number_format((float) $valor, 2, ',', '.'), '0'), ',') . ' h';
+    $h = fn ($valor) => \App\Support\Horas::formato($valor);
     $fechaLarga = fn ($f) => ucfirst($diasSemana[$f->isoWeekday()]) . ' ' . $f->day . ' de ' . $meses[$f->month];
     $esHoy = $fecha->isSameDay($hoy);
     $periodo = ucfirst($meses[$fecha->month]) . ' ' . $fecha->year;

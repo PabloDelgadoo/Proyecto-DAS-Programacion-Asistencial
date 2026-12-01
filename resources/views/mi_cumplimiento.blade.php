@@ -73,7 +73,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas programadas</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">
-                {{ number_format($periodo->programadas, 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($periodo->programadas) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">Comprometidas en {{ $periodo->etiqueta_larga }}</p>
         </div>
@@ -81,7 +81,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas ejecutadas</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-emerald-600">
-                {{ number_format($periodo->ejecutadas, 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($periodo->ejecutadas) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">Registradas por ti</p>
         </div>
@@ -89,7 +89,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Brecha de horas</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none {{ $colorBrecha }}">
-                {{ $periodo->brecha > 0 ? '+' : '' }}{{ number_format($periodo->brecha, 1, ',', '.') }} h
+                {{ $periodo->brecha > 0 ? '+' : '' }}{{ \App\Support\Horas::formato($periodo->brecha) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">
                 {{ $tareasPendientes > 0
@@ -180,15 +180,15 @@
                             </td>
 
                             <td class="font-mono-das whitespace-nowrap px-6 py-4">
-                                {{ number_format($mes->programadas, 1, ',', '.') }} h
+                                {{ \App\Support\Horas::formato($mes->programadas) }}
                             </td>
 
                             <td class="font-mono-das whitespace-nowrap px-6 py-4">
-                                {{ number_format($mes->ejecutadas, 1, ',', '.') }} h
+                                {{ \App\Support\Horas::formato($mes->ejecutadas) }}
                             </td>
 
                             <td class="font-mono-das whitespace-nowrap px-6 py-4 {{ $mes->brecha > 0 ? 'text-rose-600' : ($mes->brecha < 0 ? 'text-emerald-600' : 'text-slate-500') }}">
-                                {{ $mes->brecha > 0 ? '+' : '' }}{{ number_format($mes->brecha, 1, ',', '.') }} h
+                                {{ $mes->brecha > 0 ? '+' : '' }}{{ \App\Support\Horas::formato($mes->brecha) }}
                             </td>
 
                             <td class="px-6 py-4">

@@ -65,7 +65,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas programadas</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-slate-900">
-                {{ number_format($totalProgramadas, 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($totalProgramadas) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">Comprometidas en los 12 meses</p>
         </div>
@@ -73,7 +73,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas ejecutadas</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-emerald-600">
-                {{ number_format($totalEjecutadas, 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($totalEjecutadas) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">Registradas en el año</p>
         </div>
@@ -81,7 +81,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Brecha anual</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none {{ $brechaAnual > 0 ? 'text-rose-600' : 'text-slate-900' }}">
-                {{ $brechaAnual > 0 ? '+' : '' }}{{ number_format($brechaAnual, 1, ',', '.') }} h
+                {{ $brechaAnual > 0 ? '+' : '' }}{{ \App\Support\Horas::formato($brechaAnual) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">Programadas − ejecutadas</p>
         </div>
@@ -172,21 +172,21 @@
                             @foreach ($meses as $numeroMes => $nombreMes)
                                 @php($programadasMes = (float) ($fila->programadas_mes[$numeroMes] ?? 0))
                                 <td class="font-mono-das px-2 py-3 text-center {{ $programadasMes > 0 ? 'font-semibold text-slate-800' : 'text-slate-300' }}"
-                                    title="{{ $nombreMes }}: {{ number_format((float) ($fila->ejecutadas_mes[$numeroMes] ?? 0), 1, ',', '.') }} h ejecutadas">
+                                    title="{{ $nombreMes }}: {{ \App\Support\Horas::formato((float) ($fila->ejecutadas_mes[$numeroMes] ?? 0)) }} ejecutadas">
                                     {{ $programadasMes > 0 ? number_format($programadasMes, 0, ',', '.') : '—' }}
                                 </td>
                             @endforeach
 
                             <td class="font-mono-das px-4 py-3 text-right font-semibold text-slate-900">
-                                {{ $fila->programadas > 0 ? number_format($fila->programadas, 1, ',', '.') . ' h' : '—' }}
+                                {{ $fila->programadas > 0 ? \App\Support\Horas::formato($fila->programadas) : '—' }}
                             </td>
 
                             <td class="font-mono-das px-4 py-3 text-right text-slate-600">
-                                {{ $fila->programadas > 0 ? number_format($fila->ejecutadas, 1, ',', '.') . ' h' : '—' }}
+                                {{ $fila->programadas > 0 ? \App\Support\Horas::formato($fila->ejecutadas) : '—' }}
                             </td>
 
                             <td class="font-mono-das px-4 py-3 text-right {{ $fila->programadas > 0 && $fila->brecha > 0 ? 'font-semibold text-rose-600' : 'text-slate-600' }}">
-                                {{ $fila->programadas > 0 ? number_format($fila->brecha, 1, ',', '.') . ' h' : '—' }}
+                                {{ $fila->programadas > 0 ? \App\Support\Horas::formato($fila->brecha) : '—' }}
                             </td>
 
                             <td class="px-4 py-3">

@@ -116,10 +116,10 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Horas del mes</p>
             <span class="font-mono-das mt-2 block text-[28px] font-black leading-none text-teal-600">
-                {{ number_format($totales['horas_mes'], 1, ',', '.') }} h
+                {{ \App\Support\Horas::formato($totales['horas_mes']) }}
             </span>
             <p class="mt-3 text-[12px] text-slate-500">
-                {{ number_format($totales['horas_semana'], 1, ',', '.') }} h por semana
+                {{ \App\Support\Horas::formato($totales['horas_semana']) }} por semana
             </p>
         </div>
 
@@ -264,13 +264,13 @@
                                 </td>
                                 <td class="font-mono-das px-6 py-4 text-center">{{ $fila->bloques }}</td>
                                 <td class="font-mono-das whitespace-nowrap px-6 py-4 text-right font-semibold text-slate-700">
-                                    {{ number_format($fila->horas_semana, 1, ',', '.') }} h
+                                    {{ \App\Support\Horas::formato($fila->horas_semana) }}
                                 </td>
                                 <td class="font-mono-das whitespace-nowrap px-6 py-4 text-right text-slate-500">
-                                    {{ $contrato !== null ? number_format($contrato, 0, ',', '.') . ' h' : '—' }}
+                                    {{ $contrato !== null ? \App\Support\Horas::formato($contrato) : '—' }}
                                 </td>
                                 <td class="font-mono-das whitespace-nowrap px-6 py-4 text-right">
-                                    {{ number_format($fila->horas_mes, 1, ',', '.') }} h
+                                    {{ \App\Support\Horas::formato($fila->horas_mes) }}
                                 </td>
                                 <td class="font-mono-das px-6 py-4 text-center">{{ $fila->cupos_mes }}</td>
                                 <td class="px-6 py-4 text-center">
@@ -338,7 +338,7 @@
                     </h2>
                     <p class="mt-0.5 text-[12.5px] text-slate-300">
                         {{ $meses[$mes] }} {{ $anio }} · {{ $cantidadPerfil }} {{ $cantidadPerfil === 1 ? 'bloque' : 'bloques' }}
-                        · {{ number_format($horasPerfil, 2, ',', '.') }} h del mes
+                        · {{ \App\Support\Horas::formato($horasPerfil) }} del mes
                     </p>
                 </div>
                 <button type="button" data-modal-close class="text-slate-300 transition-colors hover:text-white" aria-label="Cerrar">
@@ -386,7 +386,7 @@
                                     {{ $bloque->cupos }}
                                 </td>
                                 <td class="font-mono-das whitespace-nowrap px-6 py-3 text-right">
-                                    {{ number_format($bloque->horasDelMes(), 2, ',', '.') }} h
+                                    {{ \App\Support\Horas::formato($bloque->horasDelMes()) }}
                                 </td>
                                 <td class="px-6 py-3">
                                     <form action="{{ route('agendas.destroy', $bloque) }}" method="POST"

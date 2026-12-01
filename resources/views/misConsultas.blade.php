@@ -112,7 +112,7 @@
                 @endforeach
             </div>
             <div class="flex flex-wrap gap-4 border-t border-slate-100 bg-slate-50 px-6 py-3 text-[12px] text-slate-500">
-                <span><strong class="font-mono-das text-slate-700">{{ number_format($agendaHoy['horas'], 1, ',', '.') }} h</strong> de atención hoy</span>
+                <span><strong class="font-mono-das text-slate-700">{{ \App\Support\Horas::formato($agendaHoy['horas']) }}</strong> de atención hoy</span>
                 <span><strong class="font-mono-das text-slate-700">{{ $agendaHoy['cupos'] }}</strong> {{ $agendaHoy['cupos'] === 1 ? 'cupo' : 'cupos' }} en total</span>
             </div>
         @endif
@@ -143,7 +143,7 @@
 
             @if($semaforo['tareas'] > 0)
                 <div class="mt-4 space-y-1 text-[12px] text-slate-500">
-                    <p>Horas: <strong class="font-mono-das text-slate-700">{{ number_format($semaforo['ejecutadas'], 1, ',', '.') }} de {{ number_format($semaforo['programadas'], 1, ',', '.') }} h</strong></p>
+                    <p>Horas: <strong class="font-mono-das text-slate-700">{{ \App\Support\Horas::formato($semaforo['ejecutadas']) }} de {{ \App\Support\Horas::formato($semaforo['programadas']) }}</strong></p>
                     <p>A esta altura del mes deberías llevar cerca del <strong class="font-mono-das text-slate-700">{{ $semaforo['esperado'] }}%</strong></p>
                     <p>Tareas: {{ $semaforo['conteo']['verde'] }} en verde · {{ $semaforo['conteo']['amarillo'] }} en amarillo · {{ $semaforo['conteo']['rojo'] }} en rojo</p>
                 </div>
